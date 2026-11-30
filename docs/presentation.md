@@ -343,11 +343,11 @@ same supporting information.
 
 ### Balances
 
-Columns are `Platform`, `Identity`, `Account`, `Asset`, `Equity`, `Price (USD)`,
-`Equity (USD)`, `Liability`, `Unrealized PnL`, `Risk exposure`, and `Issues`.
-Account details start at `Asset`, which shows the native symbol with a secondary
-mapping hint. Withdrawable and tradable remain source/API fields rather than
-displayed columns.
+Columns are `Platform`, `Identity`, `Account`, `Asset`, `Equity`, `Cash`,
+`Price (USD)`, `Equity (USD)`, `Liability`, `Unrealized PnL`, `Risk exposure`,
+and `Issues`. Account details start at `Asset`, which shows the native symbol
+with a secondary mapping hint. Withdrawable and tradable remain source/API
+fields rather than displayed columns.
 
 Issues stays quiet (`—`) when healthy, exposing stale or data issue badges on
 hover and disclosing carried-forward source observation times when applicable.
@@ -359,6 +359,18 @@ pointer hover, keyboard focus, or click as
 `Of which unpaid interest: <amount> <asset>`. It stays inside the liability
 rather than adding a column: interest is a component, never a second amount to
 add.
+
+Cash is the coin amount held before unrealized profit and loss: `Equity` minus
+`Unrealized PnL`. Debt a platform already deducts from equity stays deducted, so
+a borrowed coin shows the net amount. It needs no price, so a missing price does
+not make it unavailable. Every balances table shows the column, and each row
+reads only its own two values: this is a display derivation, not a reported
+availability, a withdrawable or tradable amount, or a new stored fact. Accounts
+that report no per-asset unrealized PnL — spot, funding, earn, dual investment,
+manual, and classic margin balances — show `—` with a disclosure naming the
+reason, as does a row whose equity is unknown. A known zero is `0`. The value
+keeps its sign without a leading `+`, uses quantity precision, and takes no
+profit color. The header discloses the formula and the excluded account types.
 
 Risk exposure shows the account-level signed coin quantity defined by the
 [domain rule](./domain-rules.md#account-level-risk-exposure). It is right

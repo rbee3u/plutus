@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { BalanceRow } from "@/api";
 import { DataTable } from "@/shared/ui/DataTable";
-import { BALANCE_COLUMNS, balanceRow, riskExposureUsd } from "./BalancesTable";
+import { BALANCE_COLUMNS, balanceRow, cashBalance, riskExposureUsd } from "./BalancesTable";
 
 const balance: BalanceRow = {
   interest: null,
@@ -42,6 +42,7 @@ describe("shared balance cells", () => {
     expect(BALANCE_COLUMNS.map(({ key, header }) => [key, header])).toEqual([
       ["symbol", "Asset"],
       ["equity", "Equity"],
+      ["cashBalance", "Cash"],
       ["priceUsd", "Price (USD)"],
       ["equityUsd", "Equity (USD)"],
       ["liability", "Liability"],
@@ -103,6 +104,40 @@ describe("shared balance cells", () => {
     expect(renderToStaticMarkup(<>{row.priceUsd}</>)).toContain("Missing price");
     const issues = renderToStaticMarkup(<>{row.issues}</>);
     expect(issues.replace(/<[^>]*>/g, "")).toBe("—");
+  });
+
+  it("shows the coin amount held before unrealized PnL", () => {
+    expect(cashBalance({ ...balance, unrealizedPnl: "0.023456789" }, "0.123456789")).toEqual({
+      kind: "value",
+      text: "0.1",
+    });
+    expect(cashBalance({ ...balance, unrealizedPnl: "0.5" }, "0.5")).toEqual({
+      kind: "value",
+      text: "0",
+    });
+    expect(cashBalance({ ...balance, unrealizedPnl: "3" }, "1")).toEqual({
+      kind: "value",
+      text: "-2",
+    });
+  });
+
+  it("names why a cash balance is unavailable instead of substituting zero", () => {
+    expect(cashBalance({ ...balance, unrealizedPnl: null }, "0.5")).toEqual({
+      kind: "unavailable",
+      reason: "no_unrealized_pnl",
+    });
+    expect(cashBalance({ ...balance, unrealizedPnl: "1" }, null)).toEqual({
+      kind: "unavailable",
+      reason: "unknown_equity",
+    });
+    expect(cashBalance({ ...balance, unrealizedPnl: "not a decimal" }, "1")).toEqual({
+      kind: "unavailable",
+      reason: "invalid_input",
+    });
+    const row = balanceRow({ ...balance, unrealizedPnl: null }, "Asia/Shanghai");
+    const html = renderToStaticMarkup(<>{row.cashBalance}</>);
+    expect(html).toContain('aria-label="XBT cash balance unavailable"');
+    expect(html.replace(/<[^>]*>/g, "")).toBe("—");
   });
 
   it("renders the signed exposure without profit color and explains an unavailable value", () => {

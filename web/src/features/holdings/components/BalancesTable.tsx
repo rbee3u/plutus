@@ -3,7 +3,7 @@ import { ManualActions, type ManualTarget } from "../dialogs/manual";
 import { IconButton } from "@/shared/ui/IconButton";
 import { iconSize } from "@/shared/icons/iconSizes";
 import { NumericText } from "@/shared/ui/NumericText";
-import type { AccountReport, AccountValuation, BalanceRow, Issue } from "@/api";
+import type { AccountReport, AccountValuation, BalanceRow, Issue, NullableDecimal } from "@/api";
 import {
   formatAmount,
   formatDecimal,
@@ -94,12 +94,43 @@ export function BalancesTable({
   );
 }
 
+const CASH_HEADER = (
+  <HoverDetails
+    name="Cash definition"
+    className={styles.columnHeaderTrigger}
+    label={
+      <span className={styles.columnHeaderLabel}>
+        Cash
+        <Info size={iconSize.xs} aria-hidden="true" />
+      </span>
+    }
+  >
+    <p>Equity minus Unrealized PnL: the coin amount held before unrealized profit and loss.</p>
+    <p>
+      Debt the platform already deducts from Equity stays deducted, so a borrowed coin shows the net
+      amount.
+    </p>
+    <p>
+      A value appears only where the account reports a per-asset unrealized PnL. Spot, funding,
+      earn, dual investment, manual, and classic margin balances show —.
+    </p>
+  </HoverDetails>
+);
+
+const CASH_UNAVAILABLE: Record<string, string> = {
+  no_unrealized_pnl:
+    "This account type reports no per-asset unrealized PnL, so the cash balance is unavailable.",
+  unknown_equity: "This row's equity is unknown, so the cash balance is unavailable.",
+  invalid_input:
+    "The cash balance could not be computed from this row's equity and Unrealized PnL.",
+};
+
 const RISK_EXPOSURE_HEADER = (
   <HoverDetails
     name="Risk exposure definition"
-    className={styles.riskExposureTrigger}
+    className={styles.columnHeaderTrigger}
     label={
-      <span className={styles.riskExposureHeader}>
+      <span className={styles.columnHeaderLabel}>
         Risk exposure
         <Info size={iconSize.xs} aria-hidden="true" />
       </span>
@@ -127,6 +158,13 @@ const RISK_EXPOSURE_UNAVAILABLE: Record<string, string> = {
 export const BALANCE_COLUMNS = [
   { key: "symbol", header: "Asset" },
   { key: "equity", header: "Equity", numeric: true, width: "130px" },
+  {
+    key: "cashBalance",
+    header: "Cash",
+    headerContent: CASH_HEADER,
+    numeric: true,
+    width: "130px",
+  },
   { key: "priceUsd", header: "Price (USD)", numeric: true, width: "120px" },
   { key: "equityUsd", header: "Equity (USD)", numeric: true, width: "130px" },
   { key: "liability", header: "Liability", numeric: true, width: "120px" },
@@ -151,6 +189,40 @@ function balancePnl(value: string | null | undefined) {
     <span className={className}>
       <NumericText>{`${sign}${formatDecimal(value)}`}</NumericText>
     </span>
+  );
+}
+
+export type CashBalance =
+  | { kind: "value"; text: string }
+  | { kind: "unavailable"; reason: "no_unrealized_pnl" | "unknown_equity" | "invalid_input" };
+
+/**
+ * The coin amount held before unrealized PnL: Equity minus Unrealized PnL. A
+ * platform that deducts debt from Equity keeps that deduction, so a borrowed
+ * coin shows the net amount. Accounts that report no per-asset unrealized PnL
+ * cannot produce it, and unknown is never zero.
+ */
+export function cashBalance(item: BalanceRow, quantity: NullableDecimal | undefined): CashBalance {
+  const equity = parseDecimal(quantity);
+  const pnl = parseDecimal(item.unrealizedPnl);
+  if (equity && pnl) return { kind: "value", text: formatDecimal(equity.minus(pnl).toString()) };
+  if (!equity) return { kind: "unavailable", reason: "unknown_equity" };
+  return {
+    kind: "unavailable",
+    reason: item.unrealizedPnl == null ? "no_unrealized_pnl" : "invalid_input",
+  };
+}
+
+function cashCell(item: BalanceRow, quantity: NullableDecimal | undefined) {
+  const balance = cashBalance(item, quantity);
+  if (balance.kind === "value") return balance.text;
+  return (
+    <HoverDetails
+      name={`${item.assetSymbol} cash balance unavailable`}
+      label={<span className={shared.muted}>—</span>}
+    >
+      <p>{CASH_UNAVAILABLE[balance.reason]}</p>
+    </HoverDetails>
   );
 }
 
@@ -305,6 +377,7 @@ export function balanceRow(item: BalanceRow, timezone?: string, issues: Issue[] 
       ) : (
         formatDecimal(quantity)
       ),
+    cashBalance: cashCell(item, quantity),
     liability: balanceLiability(item),
     unrealizedPnl: balancePnl(item.unrealizedPnl),
     riskExposure: riskExposureCell(item),

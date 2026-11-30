@@ -79,6 +79,11 @@ principal or borrowed amount when interest is excluded.
 liability, reported separately only for disclosure. _Avoid_: fee, yield, an
 amount to add to the liability.
 
+**cash balance**: A balance's coin amount held before unrealized profit and
+loss, displayed as `Equity` minus `Unrealized PnL`. Debt a platform already
+deducts from equity stays deducted, so a borrowed coin shows the net amount.
+_Avoid_: available balance, withdrawable or tradable amount, wallet balance.
+
 **price observation**: One stored market quote, retaining the requested
 canonical asset, actual source market, retrieval time, and optional source time.
 A cycle attempt stores one per platform and canonical asset; retrievals in other

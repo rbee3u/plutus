@@ -413,7 +413,8 @@
   margin: -4px 0;
 }
 
-.riskExposureHeader {
+/* A column header that opens a definition disclosure from its info icon. */
+.columnHeaderLabel {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
@@ -430,11 +431,11 @@
   inset: -2px -4px;
 }
 
-.riskExposureTrigger {
+.columnHeaderTrigger {
   text-decoration: none;
 }
 
-.riskExposureTrigger:hover:not(:disabled) {
+.columnHeaderTrigger:hover:not(:disabled) {
   text-decoration: none;
 }
 
