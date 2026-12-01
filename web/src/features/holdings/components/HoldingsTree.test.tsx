@@ -1,17 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AccountValuation, Overview } from "@/api";
-import type { LeverageRiskMap } from "../lib/leverageRisk";
 import { HoldingsTree } from "./HoldingsTree";
-
-const state = vi.hoisted(() => ({
-  risk: new Map() as LeverageRiskMap,
-  isError: false,
-}));
-
-vi.mock("../hooks/useLeverageRisk", () => ({
-  useLeverageRisk: () => state,
-}));
 
 const account: AccountValuation = {
   sourceReportId: "report",
@@ -35,64 +25,67 @@ const account: AccountValuation = {
   initialMarginRatio: "0.1",
   maintenanceMarginRatio: "0.01",
   marginRatio: "4.2",
+  realLeverage: "1.29",
+  highLeverage: false,
   omitted: [],
 };
 
-const tree: Overview = {
-  context: {
-    portfolioId: "portfolio",
-    timezone: "UTC",
-    cycleId: "cycle",
-    evaluatedAt: "2026-10-03T00:00:00Z",
-  },
-  point: {
-    cycleId: "cycle",
-    calculationVersion: 1,
-    detailState: "full",
-    evaluatedAt: "2026-10-03T00:00:00Z",
-    totalUsd: "100",
-    completeness: "complete",
-    accountCount: 1,
-    staleAccountCount: 0,
-    incompleteAccountCount: 0,
-    boundaryContributionUsd: "0",
-    boundaryWithdrawalUsd: "0",
-  },
-  platforms: [
-    {
-      platform: "binance",
-      label: "Binance",
-      valueUsd: "100",
-      completeness: "complete",
-      identities: [
-        {
-          id: "identity",
-          displayName: "main",
-          status: "enabled",
-          connectionStatus: "enabled",
-          valueUsd: "100",
-          completeness: "complete",
-          accounts: [account],
-        },
-      ],
+function treeWithAccount(
+  overrides: Partial<AccountValuation>,
+  issues: Overview["issues"] = [],
+  leverageThreshold = "3",
+) {
+  return {
+    leverageThreshold,
+    context: {
+      portfolioId: "portfolio",
+      timezone: "UTC",
+      cycleId: "cycle",
+      evaluatedAt: "2026-10-03T00:00:00Z",
     },
-  ],
-  issues: [],
-};
+    point: {
+      cycleId: "cycle",
+      calculationVersion: 1,
+      detailState: "full",
+      evaluatedAt: "2026-10-03T00:00:00Z",
+      totalUsd: "100",
+      completeness: "complete",
+      accountCount: 1,
+      staleAccountCount: 0,
+      incompleteAccountCount: 0,
+      boundaryContributionUsd: "0",
+      boundaryWithdrawalUsd: "0",
+    },
+    platforms: [
+      {
+        platform: "binance",
+        label: "Binance",
+        valueUsd: "100",
+        completeness: "complete",
+        identities: [
+          {
+            id: "identity",
+            displayName: "main",
+            status: "enabled",
+            connectionStatus: "enabled",
+            valueUsd: "100",
+            completeness: "complete",
+            accounts: [{ ...account, ...overrides }],
+          },
+        ],
+      },
+    ],
+    issues,
+  } satisfies Overview;
+}
 
-function markup() {
+function markup(tree: Overview) {
   return renderToStaticMarkup(<HoldingsTree portfolioId="portfolio" tree={tree} />);
 }
 
-beforeEach(() => {
-  state.risk = new Map();
-  state.isError = false;
-});
-
 describe("HoldingsTree leverage warning", () => {
-  it("badges the platform and identity rows without expanding the account", () => {
-    state.risk = new Map([["account", { value: "3.24", display: "3.24x" }]]);
-    const html = markup();
+  it("badges the platform and identity rows from the account flag", () => {
+    const html = markup(treeWithAccount({ realLeverage: "3.24", highLeverage: true }));
 
     expect(html.match(/>High leverage</g)).toHaveLength(2);
     expect(html).toContain(
@@ -104,17 +97,37 @@ describe("HoldingsTree leverage warning", () => {
     expect(html).toContain("aria-describedby=");
   });
 
-  it("keeps the same tree when there is no warning", () => {
-    const html = markup();
+  it("names the configured threshold when a rounded ratio equals it", () => {
+    const html = markup(treeWithAccount({ realLeverage: "5.0001", highLeverage: true }, [], "5"));
+
+    expect(html).toContain(
+      'title="High leverage in Portfolio margin (above 5x). Add margin to reduce risk."',
+    );
+  });
+
+  it("trusts the server flag even when the ratio would exceed three", () => {
+    const html = markup(treeWithAccount({ realLeverage: "3.24", highLeverage: false }));
+    expect(html).not.toContain(">High leverage<");
+    expect(html).not.toContain("High leverage in");
+  });
+
+  it("keeps the tree when there is no warning", () => {
+    const html = markup(treeWithAccount({}));
     expect(html).not.toContain(">High leverage<");
     expect(html).not.toContain("High leverage in");
     expect(html).toContain("Binance");
     expect(html).toContain("main");
   });
 
-  it("shows the neutral status when the bulk read fails", () => {
-    state.isError = true;
-    const html = markup();
+  it("shows the neutral status when leverage could not be checked", () => {
+    const html = markup(
+      treeWithAccount({ realLeverage: null, highLeverage: false }, [
+        {
+          code: "leverage_unavailable",
+          detail: "Real leverage could not be checked for every account at this valuation point.",
+        },
+      ]),
+    );
     expect(html).toContain("Leverage warnings could not be checked.");
     expect(html).toContain('role="status"');
     expect(html).not.toContain(">High leverage<");

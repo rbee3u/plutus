@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AccountValuation, Issue, PositionRow } from "@/api";
+import type { AccountValuation, Issue } from "@/api";
 import { AccountDetail } from "./AccountDetail";
 import { NO_ACCOUNT_REPORT } from "@/shared/lib/text";
 
@@ -10,7 +10,7 @@ const report = vi.hoisted(() => ({
   kind: "futures",
   balanceIssues: [] as Issue[],
   productIssues: [] as Issue[],
-  positions: [] as PositionRow[],
+  positions: [],
   hasData: true,
   args: [] as unknown[],
 }));
@@ -80,48 +80,9 @@ const account: AccountValuation = {
   freshness: "fresh",
   completeness: "complete",
   marginRatio: "4.2",
+  realLeverage: null,
+  highLeverage: false,
   omitted: [],
-};
-
-const position: PositionRow = {
-  displayLeverage: "3",
-  marginUnavailableCode: null,
-  contractSize: null,
-  entryPrice: null,
-  liquidationPrice: null,
-  accountId: "account",
-  accountName: "Trading",
-  accountType: "portfolio_margin",
-  identityId: "identity",
-  identityName: "Owner",
-  platform: "binance",
-  positionKey: "BTC-USD-SWAP:net",
-  futuresContractId: "futuresContract",
-  futuresSymbol: "BTC-USD-SWAP",
-  kind: "inverse_perpetual",
-  side: "short",
-  positionMode: "one_way",
-  sourceQuantity: "2",
-  sourceQuantityUnit: "contracts",
-  size: "-200",
-  sizeSymbol: "USD",
-  baseAssetSymbol: "BTC",
-  quoteAssetSymbol: "USD",
-  settlementAssetSymbol: "BTC",
-  markPrice: "50000",
-  unrealizedPnl: "0.000123456789",
-  marginSetting: "cross",
-  portfolioMargin: true,
-  settlementMargin: "0.002",
-  reportedMargin: "100",
-  marginAssetSymbol: "USD",
-  marginBasis: "initial",
-  marginSource: "reported",
-  reportedLeverage: "3",
-  notionalUsd: "50807.4868059",
-  freshness: "fresh",
-  reportObservedAt: "2026-10-03T00:00:00Z",
-  issues: [],
 };
 
 const portfolioMargin: AccountValuation = {
@@ -130,34 +91,7 @@ const portfolioMargin: AccountValuation = {
   accountType: "portfolio_margin",
   adjustedEquityUsd: "39349.44",
   marginRatio: "67.48",
-};
-
-const okxUnified: AccountValuation = {
-  ...account,
-  platform: "okx",
-  accountType: "trading",
-  adjustedEquityUsd: "39349.44",
-  marginRatio: "67.48",
-};
-
-const krakenUnified: AccountValuation = {
-  ...account,
-  platform: "kraken",
-  accountType: "main",
-  adjustedEquityUsd: "39349.44",
-  marginRatio: null,
-  initialMarginRatio: "0.12",
-  maintenanceMarginRatio: "0.04",
-};
-
-const bybitUnified: AccountValuation = {
-  ...account,
-  platform: "bybit",
-  accountType: "unified",
-  adjustedEquityUsd: "39349.44",
-  marginRatio: null,
-  initialMarginRatio: "0.1",
-  maintenanceMarginRatio: "0.01",
+  realLeverage: "1.2900001",
 };
 
 function markup(item: AccountValuation, historical = false, highlightLeverageRisk = false) {
@@ -405,55 +339,21 @@ describe("Account feedback scope", () => {
 });
 
 describe("Account real leverage", () => {
-  it("divides position notional by adjusted equity after UniMMR", () => {
-    report.positions = [position];
+  it("shows the server-provided ratio after UniMMR", () => {
     const text = render(portfolioMargin);
     expect(text).toContain("Real leverage1.29x");
     expect(text.indexOf("Real leverage")).toBeGreaterThan(text.indexOf("UniMMR"));
   });
 
-  it.each([
-    ["binance", "spot"],
-    ["okx", "funding"],
-    ["kraken", "coin_m"],
-    ["bybit", "funding"],
-  ])("omits the measure outside a supported unified scope: %s %s", (platform, accountType) => {
-    report.positions = [position];
-    expect(
-      render({ ...account, platform, accountType, adjustedEquityUsd: "39349.44" }),
-    ).not.toContain("Real leverage");
+  it("shows a server-provided zero", () => {
+    expect(render({ ...portfolioMargin, realLeverage: "0" })).toContain("Real leverage0x");
   });
 
-  it.each([
-    ["okx trading", okxUnified],
-    ["kraken main", krakenUnified],
-    ["bybit unified", bybitUnified],
-  ])("shows the measure for %s", (_label, item) => {
-    report.positions = [{ ...position, platform: item.platform, accountType: item.accountType }];
-    expect(render(item)).toContain("Real leverage1.29x");
-  });
-
-  it("keeps Kraken separate-wallet main unknown", () => {
-    report.positions = [position];
-    expect(render({ ...krakenUnified, adjustedEquityUsd: null })).not.toContain("Real leverage");
-  });
-
-  it("shows zero leverage for a loaded empty position set", () => {
-    expect(render(portfolioMargin)).toContain("Real leverage0x");
-  });
-
-  it("omits the measure when adjusted equity is unknown", () => {
-    report.positions = [position];
-    expect(render({ ...portfolioMargin, adjustedEquityUsd: null })).not.toContain("Real leverage");
-  });
-
-  it("omits the measure when a position notional is unknown", () => {
-    report.positions = [{ ...position, notionalUsd: null }];
-    expect(render(portfolioMargin)).not.toContain("Real leverage");
+  it("omits the measure when the server has no known ratio", () => {
+    expect(render({ ...portfolioMargin, realLeverage: null })).not.toContain("Real leverage");
   });
 
   it("keeps the measure on a stale retained report", () => {
-    report.positions = [position];
     const text = render({
       ...portfolioMargin,
       reportId: "report",
@@ -461,25 +361,23 @@ describe("Account real leverage", () => {
       freshness: "stale",
       status: "failed",
     });
-    expect(text).toContain("Real leverage");
+    expect(text).toContain("Real leverage1.29x");
     expect(text).toContain("Earlier successful account report retained");
   });
 
   it("keeps the measure in history", () => {
-    report.positions = [position];
-    expect(render(portfolioMargin, true)).toContain("Real leverage");
+    expect(render(portfolioMargin, true)).toContain("Real leverage1.29x");
   });
 
-  it("does not render while the account report is loading", () => {
+  it("uses the server ratio while the account report is loading", () => {
     report.hasData = false;
-    expect(render(portfolioMargin)).not.toContain("Real leverage");
+    expect(render(portfolioMargin)).toContain("Real leverage1.29x");
   });
 });
 
 describe("Account real leverage warning", () => {
-  it("reddens the chip only when requested and above 3x", () => {
-    report.positions = [{ ...position, notionalUsd: "324" }];
-    const risky = { ...portfolioMargin, adjustedEquityUsd: "100" };
+  it("reddens the chip only when requested and the server flags high leverage", () => {
+    const risky = { ...portfolioMargin, realLeverage: "3.24", highLeverage: true };
 
     const highlighted = markup(risky, false, true);
     expect(highlighted).toContain('data-leverage-risk="true"');
@@ -492,9 +390,12 @@ describe("Account real leverage warning", () => {
     expect(neutral).toContain("3.24x");
   });
 
-  it("does not warn at exactly 3x", () => {
-    report.positions = [{ ...position, notionalUsd: "300" }];
-    const html = markup({ ...portfolioMargin, adjustedEquityUsd: "100" }, false, true);
+  it("keeps a server ratio at exactly 3x neutral", () => {
+    const html = markup(
+      { ...portfolioMargin, realLeverage: "3", highLeverage: false },
+      false,
+      true,
+    );
     expect(html).toContain("Real leverage");
     expect(html).not.toContain('data-leverage-risk="true"');
   });

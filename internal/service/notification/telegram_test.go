@@ -117,3 +117,59 @@ func TestNewTelegramSenderRequiresSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestTelegramSenderSendMessageReportsReceipt(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name          string
+		title         string
+		username      string
+		firstName     string
+		lastName      string
+		wantChatTitle string
+	}{
+		{"channel title", "Plutus alerts", "", "", "", "Plutus alerts"},
+		{"public username", "", "plutus_alerts", "", "", "@plutus_alerts"},
+		{"private person", "", "", "Owner", "Name", "Owner Name"},
+		{"no chat identity", "", "", "", "", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var path string
+			var payload struct {
+				ChatID string `json:"chat_id"`
+				Text   string `json:"text"`
+			}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				path = r.URL.Path
+				body, _ := io.ReadAll(r.Body)
+				if err := json.Unmarshal(body, &payload); err != nil {
+					t.Errorf("decode payload: %v", err)
+				}
+				_, _ = w.Write([]byte(`{"ok":true,"result":{"message_id":41,"chat":{"title":"` + tc.title + `","username":"` + tc.username + `","first_name":"` + tc.firstName + `","last_name":"` + tc.lastName + `"},"from":{"username":"plutus_bot"}}}`))
+			}))
+			defer server.Close()
+
+			sender, err := NewTelegramSender(TelegramOptions{
+				BotToken: "123:secret",
+				ChatID:   "-100",
+				Client:   server.Client(),
+				BaseURL:  server.URL,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			receipt, err := sender.SendMessage(context.Background(), "123:secret", "-100", "High leverage")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if receipt.MessageID != 41 || receipt.ChatTitle != tc.wantChatTitle || receipt.BotUsername != "plutus_bot" {
+				t.Fatalf("receipt: %+v", receipt)
+			}
+			if path != "/bot123:secret/sendMessage" || payload.ChatID != "-100" || payload.Text != "High leverage" {
+				t.Fatalf("request: path=%q payload=%+v", path, payload)
+			}
+		})
+	}
+}

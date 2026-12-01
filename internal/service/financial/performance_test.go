@@ -220,7 +220,7 @@ func TestOverviewAndDetailQueryBudgets(t *testing.T) {
 	}
 	service := NewService(db, valuation.NewService(db))
 	stats.Queries.Store(0)
-	overview, err := service.Overview(t.Context(), p)
+	overview, err := service.Overview(t.Context(), p, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

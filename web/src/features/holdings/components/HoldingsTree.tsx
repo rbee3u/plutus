@@ -5,13 +5,7 @@ import { type ManualTarget } from "../dialogs/manual";
 import { ManualDialog } from "../dialogs/ManualBalances";
 import { IconButton } from "@/shared/ui/IconButton";
 import { AccountDetail } from "@/features/holdings/components/AccountDetail";
-import { useLeverageRisk } from "../hooks/useLeverageRisk";
-import {
-  highLeverageDescription,
-  type LeverageRiskEntry,
-  type LeverageRiskMap,
-} from "../lib/leverageRisk";
-import { formatAmount, formatPercent, parseDecimal } from "@/shared/lib/amount";
+import { formatAmount, formatLeverage, formatPercent, parseDecimal } from "@/shared/lib/amount";
 import { iconSize } from "@/shared/icons/iconSizes";
 import { Badge } from "@/shared/ui/Badge";
 import { NumericText } from "@/shared/ui/NumericText";
@@ -23,7 +17,8 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
   const [manualTarget, setManualTarget] = useState<ManualTarget | null>(null);
   const titleId = useId();
   const totalUsdDecimal = parseDecimal(tree.point?.totalUsd);
-  const { risk, isError: riskError } = useLeverageRisk(portfolioId, tree);
+  const leverageUnavailable = tree.issues.some((issue) => issue.code === "leverage_unavailable");
+  const thresholdDisplay = tree.leverageThreshold ? formatLeverage(tree.leverageThreshold) : null;
 
   function toggle(key: string) {
     setExpanded((current) => {
@@ -41,7 +36,7 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
           Holdings tree
         </h2>
       </div>
-      {riskError ? (
+      {leverageUnavailable ? (
         <p className={styles.leverageRiskNotice} role="status">
           <CircleAlert size={iconSize.sm} aria-hidden="true" />
           Leverage warnings could not be checked.
@@ -60,14 +55,14 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
               totalUsdDecimal && platformUsdDecimal && !totalUsdDecimal.isZero()
                 ? platformUsdDecimal.dividedBy(totalUsdDecimal).toFixed()
                 : null;
-            const platformRisk = riskEntriesForPlatform(platform, risk);
+            const platformRisk = riskEntriesForPlatform(platform);
             return (
               <TreeNode
                 key={platform.platform}
                 name={platform.label}
                 value={platform.valueUsd}
                 percent={percent}
-                riskDescription={riskDescriptionFor("platform", platformRisk)}
+                riskDescription={riskDescriptionFor("platform", platformRisk, thresholdDisplay)}
                 level="platform"
                 open={!expanded.has(`platform:${platform.platform}`)}
                 onToggle={() => toggle(`platform:${platform.platform}`)}
@@ -79,14 +74,18 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
                       totalUsdDecimal && identityUsdDecimal && !totalUsdDecimal.isZero()
                         ? identityUsdDecimal.dividedBy(totalUsdDecimal).toFixed()
                         : null;
-                    const identityRisk = riskEntriesForAccounts(identity.accounts, risk);
+                    const identityRisk = riskEntriesForAccounts(identity.accounts);
                     return (
                       <TreeNode
                         key={identity.id}
                         name={identity.displayName}
                         value={identity.valueUsd}
                         percent={identityPercent}
-                        riskDescription={riskDescriptionFor("identity", identityRisk)}
+                        riskDescription={riskDescriptionFor(
+                          "identity",
+                          identityRisk,
+                          thresholdDisplay,
+                        )}
                         actions={
                           <IconButton
                             label={`Add manual balance for ${identity.displayName}`}
@@ -101,14 +100,8 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
                       >
                         <ul className={styles.treeChildren}>
                           {identity.accounts.map((account) => {
-                            const accountRisk = risk.get(account.accountId);
-                            const accountRiskDescription = accountRisk
-                              ? highLeverageDescription("account", [
-                                  {
-                                    accountName: account.accountName,
-                                    display: accountRisk.display,
-                                  },
-                                ])
+                            const accountRiskDescription = account.highLeverage
+                              ? highLeverageAccountDescription(account, thresholdDisplay)
                               : undefined;
                             return (
                               <TreeNode
@@ -155,33 +148,68 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
   );
 }
 
-function riskEntriesForAccounts(
-  accounts: ReadonlyArray<AccountValuation>,
-  risk: LeverageRiskMap,
-): LeverageRiskEntry[] {
+type LeverageWarningEntry = {
+  identityName?: string;
+  accountName: string;
+  display: string;
+};
+
+function riskEntriesForAccounts(accounts: ReadonlyArray<AccountValuation>): LeverageWarningEntry[] {
   return accounts.flatMap((account) => {
-    const item = risk.get(account.accountId);
-    return item ? [{ accountName: account.accountName, display: item.display }] : [];
+    if (!account.highLeverage || account.realLeverage == null) {
+      return [];
+    }
+    return [{ accountName: account.accountName, display: formatLeverage(account.realLeverage) }];
   });
 }
 
-function riskEntriesForPlatform(
-  platform: Tree["platforms"][number],
-  risk: LeverageRiskMap,
-): LeverageRiskEntry[] {
+function riskEntriesForPlatform(platform: Tree["platforms"][number]): LeverageWarningEntry[] {
   return platform.identities.flatMap((identity) =>
-    riskEntriesForAccounts(identity.accounts, risk).map((entry) => ({
+    riskEntriesForAccounts(identity.accounts).map((entry) => ({
       ...entry,
       identityName: identity.displayName,
     })),
   );
 }
 
+/** The account names its own known ratio; ancestors only aggregate the flags. */
+function highLeverageAccountDescription(
+  account: AccountValuation,
+  thresholdDisplay: string | null,
+): string {
+  const display = account.realLeverage == null ? null : formatLeverage(account.realLeverage);
+  const limit = thresholdDisplay
+    ? `above ${thresholdDisplay}`
+    : "above your high-leverage threshold";
+  const ambiguous = display !== null && display === thresholdDisplay;
+  return display === null || ambiguous
+    ? `Real leverage is ${limit}. Add margin to reduce risk.`
+    : `Real leverage ${display} is ${limit}. Add margin to reduce risk.`;
+}
+
+/**
+ * Ancestors aggregate flags, never a parent ratio. A ratio whose two-decimal
+ * display equals the threshold would read as "not above", so it names the
+ * threshold value instead.
+ */
 function riskDescriptionFor(
   level: "identity" | "platform",
-  entries: LeverageRiskEntry[],
+  entries: LeverageWarningEntry[],
+  thresholdDisplay: string | null,
 ): string | undefined {
-  return entries.length > 0 ? highLeverageDescription(level, entries) : undefined;
+  if (entries.length === 0) return undefined;
+  const labels = entries.map((entry) => {
+    const account =
+      level === "platform" && entry.identityName
+        ? `${entry.identityName} / ${entry.accountName}`
+        : entry.accountName;
+    const shown =
+      thresholdDisplay !== null && entry.display === thresholdDisplay
+        ? `above ${thresholdDisplay}`
+        : entry.display;
+    return `${account} (${shown})`;
+  });
+  return `High leverage in ${labels.join(", ")}. Add margin to reduce risk.`;
 }
 
 /** Native disclosure buttons keep each level operable without ARIA tree navigation. */

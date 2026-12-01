@@ -2,24 +2,27 @@ package financial
 
 import (
 	"context"
+	"math/big"
 
 	"github.com/rbee3u/plutus/internal/infra/mysql"
+	"github.com/rbee3u/plutus/internal/infra/mysql/sqlcgen"
 
 	"github.com/google/uuid"
 
 	"github.com/rbee3u/plutus/internal/platform/adapter"
 	"github.com/rbee3u/plutus/internal/service/valuation"
 	"github.com/rbee3u/plutus/internal/shared/decimal"
+	"github.com/rbee3u/plutus/internal/shared/leverage"
 )
 
 // Overview reads the latest point and ownership tree from one snapshot.
-func (s *Service) Overview(ctx context.Context, p PortfolioContext) (Overview, error) {
+func (s *Service) Overview(ctx context.Context, p PortfolioContext, threshold *big.Rat) (Overview, error) {
 	return mysql.WithReadContext(ctx, s.db, func(ctx context.Context) (Overview, error) {
 		c, point, accounts, err := s.latestContext(ctx, p)
 		if err != nil {
 			return Overview{}, err
 		}
-		out := Overview{Context: c, Point: point, Platforms: []TreePlatform{}, Issues: []valuation.Issue{}}
+		out := Overview{Context: c, Point: point, LeverageThreshold: decimal.FormatPtr(threshold), Platforms: []TreePlatform{}, Issues: []valuation.Issue{}}
 		if point == nil {
 			out.Issues = append(out.Issues, valuation.Issue{Code: "no_point", Detail: "No collection cycle has produced a valuation point yet."})
 		} else {
@@ -35,6 +38,7 @@ func (s *Service) Overview(ctx context.Context, p PortfolioContext) (Overview, e
 		if err != nil {
 			return Overview{}, err
 		}
+		out.Issues = append(out.Issues, s.applyRealLeverage(ctx, p, point, accounts, threshold)...)
 		current, err := s.currentManualBalances(ctx, p)
 		if err != nil {
 			return Overview{}, err
@@ -105,4 +109,55 @@ func (s *Service) Overview(ctx context.Context, p PortfolioContext) (Overview, e
 		}
 		return out, nil
 	})
+}
+
+// applyRealLeverage fills the derived leverage fields for supported accounts
+// from the point's stored positions. One cycle-scoped read covers every
+// account; a failure leaves the fields unknown and reports one issue rather
+// than failing the read, because the warning is advisory.
+func (s *Service) applyRealLeverage(ctx context.Context, p PortfolioContext, point *valuation.Point, accounts []valuation.AccountValuation, threshold *big.Rat) []valuation.Issue {
+	if point == nil {
+		return nil
+	}
+	supported := make(map[uuid.UUID]*valuation.AccountValuation)
+	for i := range accounts {
+		a := &accounts[i]
+		if a.SourceReportID != nil && leverage.Supports(a.Platform, a.AccountType) {
+			supported[a.AccountID] = a
+		}
+	}
+	if len(supported) == 0 {
+		return nil
+	}
+	unavailable := valuation.Issue{Code: "leverage_unavailable", Detail: "Real leverage could not be checked for every account at this valuation point."}
+	positions, err := mysql.Queries(ctx, s.db).ListPositionsByCycle(ctx, sqlcgen.ListPositionsByCycleParams{PortfolioID: p.ID[:], CycleID: point.CycleID[:]})
+	if err != nil {
+		return []valuation.Issue{unavailable}
+	}
+	notionals := make(map[uuid.UUID][]*string, len(supported))
+	for i := range positions {
+		r := &positions[i]
+		accountID, err := uuid.FromBytes(r.AccountID)
+		if err != nil {
+			return []valuation.Issue{unavailable}
+		}
+		a, ok := supported[accountID]
+		if !ok {
+			continue
+		}
+		row, err := positionRow(a, reportPositionRow(r))
+		if err != nil {
+			return []valuation.Issue{unavailable}
+		}
+		notionals[accountID] = append(notionals[accountID], row.NotionalUSD)
+	}
+	for accountID, a := range supported {
+		measure, ok := leverage.MeasureOf(a.AdjustedEquity, notionals[accountID])
+		if !ok {
+			continue
+		}
+		a.RealLeverage = decimal.FormatPtr(measure.Leverage)
+		a.HighLeverage = leverage.Exceeds(measure.Leverage, threshold)
+	}
+	return nil
 }

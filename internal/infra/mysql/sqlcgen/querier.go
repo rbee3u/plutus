@@ -118,6 +118,8 @@ type Querier interface {
 	GetPrunableManualRevision(ctx context.Context, arg GetPrunableManualRevisionParams) (GetPrunableManualRevisionRow, error)
 	GetReport(ctx context.Context, arg GetReportParams) (GetReportRow, error)
 	GetRetainedSnapshotBefore(ctx context.Context, arg GetRetainedSnapshotBeforeParams) (ValuationPoint, error)
+	// Risk settings are user-owned, so every statement keys on user_id alone.
+	GetRiskSettings(ctx context.Context, userID []byte) (RiskSetting, error)
 	GetSessionByID(ctx context.Context, id []byte) (Session, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetSessionByTokenHashRow, error)
 	GetUserByID(ctx context.Context, id []byte) (User, error)
@@ -148,6 +150,7 @@ type Querier interface {
 	InsertPortfolio(ctx context.Context, arg InsertPortfolioParams) error
 	InsertPosition(ctx context.Context, arg InsertPositionParams) error
 	InsertPriceObservation(ctx context.Context, arg InsertPriceObservationParams) error
+	InsertRiskSettings(ctx context.Context, arg InsertRiskSettingsParams) error
 	InsertSession(ctx context.Context, arg InsertSessionParams) error
 	InsertUser(ctx context.Context, arg InsertUserParams) error
 	InsertValuationPoint(ctx context.Context, arg InsertValuationPointParams) error
@@ -329,6 +332,7 @@ type Querier interface {
 	UpdateCapitalFlow(ctx context.Context, arg UpdateCapitalFlowParams) (int64, error)
 	UpdateIdentity(ctx context.Context, arg UpdateIdentityParams) (int64, error)
 	UpdatePortfolio(ctx context.Context, arg UpdatePortfolioParams) (int64, error)
+	UpdateRiskSettings(ctx context.Context, arg UpdateRiskSettingsParams) (int64, error)
 	UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPasswordHashParams) error
 	UpsertAsset(ctx context.Context, arg UpsertAssetParams) error
 	UpsertFuturesContract(ctx context.Context, arg UpsertFuturesContractParams) error

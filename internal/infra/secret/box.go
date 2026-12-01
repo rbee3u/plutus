@@ -1,4 +1,4 @@
-// Package secret encrypts connection credentials with AES-256-GCM.
+// Package secret encrypts connection credentials and standalone secrets with AES-256-GCM.
 package secret
 
 import (
@@ -14,10 +14,11 @@ import (
 )
 
 const (
-	keySize           = 32
-	nonceSize         = 12
-	documentVersion   = 1
-	currentKeyVersion = 1
+	keySize            = 32
+	nonceSize          = 12
+	credentialsVersion = 1
+	tokenVersion       = 1
+	currentKeyVersion  = 1
 )
 
 var (
@@ -26,7 +27,9 @@ var (
 	// ErrInvalidCredentials is returned when required credential fields are empty.
 	ErrInvalidCredentials = errors.New("connection credentials are invalid")
 	// ErrOpenFailed is returned when ciphertext cannot be authenticated.
-	ErrOpenFailed = errors.New("credential ciphertext could not be opened")
+	ErrOpenFailed = errors.New("secret ciphertext could not be opened")
+	// ErrInvalidSecret is returned when a standalone secret is empty.
+	ErrInvalidSecret = errors.New("secret is empty")
 )
 
 // Credentials is the write-only secret document.
@@ -88,7 +91,7 @@ func (b *Box) Seal(connectionID, portfolioID [16]byte, keyVersion uint16, cred C
 		return nil, nil, ErrInvalidCredentials
 	}
 	doc := document{
-		V:             documentVersion,
+		V:             credentialsVersion,
 		APIKey:        apiKey,
 		APISecret:     apiSecret,
 		Passphrase:    strings.TrimSpace(cred.Passphrase),
@@ -102,7 +105,7 @@ func (b *Box) Seal(connectionID, portfolioID [16]byte, keyVersion uint16, cred C
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
 		return nil, nil, err
 	}
-	ciphertext = b.aead.Seal(nil, nonce, plain, additionalData(connectionID, portfolioID, documentVersion, keyVersion))
+	ciphertext = b.aead.Seal(nil, nonce, plain, additionalData(connectionID, portfolioID, credentialsVersion, keyVersion))
 	return ciphertext, nonce, nil
 }
 
@@ -114,15 +117,56 @@ func (b *Box) Open(connectionID, portfolioID [16]byte, keyVersion uint16, cipher
 	if len(nonce) != nonceSize || len(ciphertext) == 0 {
 		return Credentials{}, ErrOpenFailed
 	}
-	plain, err := b.aead.Open(nil, nonce, ciphertext, additionalData(connectionID, portfolioID, documentVersion, keyVersion))
+	plain, err := b.aead.Open(nil, nonce, ciphertext, additionalData(connectionID, portfolioID, credentialsVersion, keyVersion))
 	if err != nil {
 		return Credentials{}, ErrOpenFailed
 	}
 	var doc document
-	if err := json.Unmarshal(plain, &doc); err != nil || doc.V != documentVersion || !validPairs(doc.APIKey, doc.APISecret, doc.FuturesAPIKey, doc.FuturesAPISecret) {
+	if err := json.Unmarshal(plain, &doc); err != nil || doc.V != credentialsVersion || !validPairs(doc.APIKey, doc.APISecret, doc.FuturesAPIKey, doc.FuturesAPISecret) {
 		return Credentials{}, ErrOpenFailed
 	}
 	return Credentials{APIKey: doc.APIKey, APISecret: doc.APISecret, Passphrase: doc.Passphrase, FuturesAPIKey: doc.FuturesAPIKey, FuturesAPISecret: doc.FuturesAPISecret}, nil
+}
+
+// SealToken seals one write-only secret bound to its owner and purpose. Only
+// the returned ciphertext reaches SQL, so the plaintext never enters SQL logs.
+func (b *Box) SealToken(owner [16]byte, purpose string, keyVersion uint16, value string) (ciphertext, nonce []byte, err error) {
+	if b == nil {
+		return nil, nil, ErrInvalidKey
+	}
+	plain := strings.TrimSpace(value)
+	if plain == "" {
+		return nil, nil, ErrInvalidSecret
+	}
+	nonce = make([]byte, nonceSize)
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return nil, nil, err
+	}
+	return b.aead.Seal(nil, nonce, []byte(plain), boundData(owner, tokenVersion, keyVersion, purpose)), nonce, nil
+}
+
+// OpenToken decrypts a standalone secret and authenticates its owner and purpose.
+func (b *Box) OpenToken(owner [16]byte, purpose string, keyVersion uint16, ciphertext, nonce []byte) (string, error) {
+	if b == nil {
+		return "", ErrInvalidKey
+	}
+	if len(nonce) != nonceSize || len(ciphertext) == 0 {
+		return "", ErrOpenFailed
+	}
+	plain, err := b.aead.Open(nil, nonce, ciphertext, boundData(owner, tokenVersion, keyVersion, purpose))
+	if err != nil || len(plain) == 0 {
+		return "", ErrOpenFailed
+	}
+	return string(plain), nil
+}
+
+// boundData binds a standalone secret to its owner, purpose, and key version.
+func boundData(owner [16]byte, schemaVersion uint32, keyVersion uint16, purpose string) []byte {
+	out := make([]byte, 16+4+2, 16+4+2+len(purpose))
+	copy(out[0:16], owner[:])
+	binary.BigEndian.PutUint32(out[16:20], schemaVersion)
+	binary.BigEndian.PutUint16(out[20:22], keyVersion)
+	return append(out, purpose...)
 }
 
 func additionalData(connectionID, portfolioID [16]byte, schemaVersion uint32, keyVersion uint16) []byte {

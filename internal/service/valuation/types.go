@@ -122,10 +122,19 @@ type AccountValuation struct {
 	InitialMarginRatio     *string
 	MaintenanceMarginRatio *string
 	MarginRatio            *string
-	Omitted                []Omitted
-	valueRat               *big.Rat
-	AccountStructure       string  `json:"-"`
-	SourceMarginMode       *string `json:"-"`
+	// RealLeverage is the unrounded absolute position notional divided by
+	// adjusted equity. It is filled for Overview and point-detail reads, and is
+	// nil when unknown or outside a supported scope.
+	RealLeverage *string
+	// HighLeverage is true only when RealLeverage is strictly above the
+	// configured threshold, not when the ratio is merely displayed as such.
+	// Point-detail reads leave it false because they never evaluate the current
+	// warning.
+	HighLeverage     bool
+	Omitted          []Omitted
+	valueRat         *big.Rat
+	AccountStructure string  `json:"-"`
+	SourceMarginMode *string `json:"-"`
 }
 
 // Completeness returns complete or incomplete for the account.

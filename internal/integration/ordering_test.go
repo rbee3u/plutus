@@ -89,7 +89,7 @@ func TestSharedHierarchyAcrossManagementAndHoldingsReads(t *testing.T) {
 		}
 	}
 	pctx := financial.PortfolioContext{ID: h.portfolioID, Timezone: "Asia/Shanghai"}
-	tree, err := h.financial.Overview(h.ctx, pctx)
+	tree, err := h.financial.Overview(h.ctx, pctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestSharedHierarchyAcrossManagementAndHoldingsReads(t *testing.T) {
 	if !slices.Equal(treeAccounts, visibleAccounts) {
 		t.Fatal("Tree order differs from management order")
 	}
-	overview, err := h.financial.Overview(h.ctx, pctx)
+	overview, err := h.financial.Overview(h.ctx, pctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,117 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: var(--measure-text);
+  padding: var(--space-2xl);
+  gap: var(--space-xl);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-lg);
+  max-width: var(--measure-compact);
+  padding: var(--space-xl);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--line-height-md);
+}
+
+.inputWithUnit {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.unitInput {
+  padding-right: 28px;
+}
+
+.unit {
+  position: absolute;
+  right: 10px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-sm);
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--danger-strong);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--line-height-sm);
+}
+
+.secretRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md) var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+}
+
+.secretIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.secretText {
+  display: grid;
+  flex: 1 1 220px;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.secretTitle {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--line-height-sm);
+}
+
+.secretMeta {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-sm);
+  overflow-wrap: anywhere;
+}
+
+.testRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md) var(--space-lg);
+}
+
+.testStatus {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--line-height-sm);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .page {
+    padding: var(--space-xl) var(--space-lg);
+  }
+}

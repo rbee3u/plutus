@@ -208,18 +208,27 @@ existing database, retain its original credential encryption master key.
 
 ## Telegram alerts
 
-Optional high-leverage alerts need `TG_RISK_TOKEN` in `test.env` or `prod.env`
-and `telegram.chat_id` in the matching TOML. The bot must be a member of the
-target group with permission to send messages. Missing either value disables the
-feature without failing startup.
+Optional high-leverage alerts are configured in the browser under
+`Risk > Config`. The bot must be a member of the target group with permission to
+send messages. The owner sets the high-leverage threshold, bot token, chat id,
+and `Telegram alerts` switch there; the stored token is write-only and is never
+returned. With the switch off, or with either the token or the chat id missing,
+delivery stays disabled without failing startup. The notifier reads the settings
+after every completed collection cycle, so changing them does not require a
+restart.
 
 The test and prod hosts normally reach `api.telegram.org` directly. If egress is
 restricted, configure
 [`telegram.proxy`](./development.md#telegram-high-leverage-alerts) independently
-of `collection.proxy`; the two policies do not share a route. Restart the
-service after changing either the token or the TOML.
+of `collection.proxy`; the two policies do not share a route. Changing the proxy
+policy remains a TOML change and still requires a restart.
 
 Delivery is best-effort: each completed collection cycle evaluates the condition
 again, and a failed send appears in `app.log` as `telegram risk alert failed`.
 The next cycle retries while the condition holds. There is no delivery history,
 outbox, or guaranteed message for a specific cycle.
+
+Before upgrading, delete `[telegram] chat_id` from `test.toml` and `prod.toml`,
+and stop setting `TG_RISK_TOKEN`. Unknown TOML fields fail startup, so the
+service will not start while the old field remains. Enter the bot token once in
+`Risk > Config` after the upgrade.

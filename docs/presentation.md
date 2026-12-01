@@ -136,14 +136,19 @@ when every position notional and a positive adjusted equity are known; otherwise
 it is omitted. A loaded empty position set shows `0x`.
 
 Overview marks a supported unified account as `High leverage` when its known,
-unrounded real leverage is strictly above 3. The warning appears on the account
-row and on every visible identity and platform ancestor; ancestors show no
-aggregate value or count. The `Real leverage` metric chip uses the danger
-treatment only in Overview; at 3 or below it remains the existing neutral chip.
-Warning rows name the affected account and value in their accessible
-description. A known stale report can still warn. Unknown leverage never warns;
-if the positions read needed for the warning fails, a neutral
-`Leverage warnings could not be checked.` status appears. The warning is not
+unrounded real leverage is strictly above the configured threshold (default 3).
+The warning appears on the account row and on every visible identity and
+platform ancestor; ancestors show no aggregate value or count. The
+`Real leverage` metric chip uses the danger treatment only in Overview; at or
+below the threshold it remains the existing neutral chip. Warning rows name the
+affected account and value in their accessible description; an account warning
+reads `Real leverage 3.6x is above 3.5x. Add margin to reduce risk.` When the
+two-decimal display of a ratio equals the threshold, the account warning omits
+the displayed value (`Real leverage is above 3x.`) and an ancestor description
+names the threshold instead, such as `(above 3.5x)`. A known stale report can
+still warn. Unknown leverage never warns; when the read cannot check the
+warning, a `leverage_unavailable` issue and the neutral
+`Leverage warnings could not be checked.` status appear. The warning is not
 conveyed by color alone, and at narrow widths its pill may wrap below the name
 while the USD value stays right-aligned. History and Activity never show the
 warning.
@@ -321,6 +326,22 @@ removes its row immediately. Excluded manual records remain visible and
 editable, with an Excluded hint and no valuation. There is no separate records
 or pending-changes table. Current quantities keep their manual account visible;
 accounts without a report display no invented valuation.
+
+### Risk configuration
+
+`Risk` joins the Portfolio navigation group beside `Holdings`, `History`, and
+`Capital`. Its first subview is `Config` at `/p/{portfolioId}/risk/config`.
+Because the module has one subview today, the shell renders a one-item tab row
+rather than hiding it.
+
+The high-leverage threshold uses leverage precision and accepts 0.1 to 100 with
+at most two decimals. A stored bot token renders as a `Configured` row with a
+`Replace` action; it is never echoed, and replacing it requires the full new
+token. A `Telegram alerts` switch controls delivery only; the threshold and the
+Overview warning remain active when it is off. `Send test message` performs one
+real send and reports the bot username, chat title, and message id; it saves
+nothing. Validation errors appear beside their field, and the first invalid
+field receives focus.
 
 ## Holding tables
 

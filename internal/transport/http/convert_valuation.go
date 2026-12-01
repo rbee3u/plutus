@@ -106,6 +106,8 @@ func toAPIAccountValuation(v *valuation.AccountValuation) api.AccountValuation {
 		InitialMarginRatio:     v.InitialMarginRatio,
 		MaintenanceMarginRatio: v.MaintenanceMarginRatio,
 		MarginRatio:            v.MarginRatio,
+		RealLeverage:           v.RealLeverage,
+		HighLeverage:           v.HighLeverage,
 		Omitted:                omitted,
 	}
 }

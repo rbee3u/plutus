@@ -23,8 +23,12 @@ Implemented capabilities:
   and explicit incomplete totals.
 - Overview ownership tree; balances, exposure, futures, earn, and dual
   investment tables; manual balances for API-uncovered quantities. Overview
-  warns when a supported unified account's real leverage is above 3, on the
-  account and its visible identity and platform rows.
+  warns when a supported unified account's real leverage is above the configured
+  threshold (default 3), on the account and its visible identity and platform
+  rows.
+- Owner risk settings under Risk > Config: one high-leverage threshold that
+  drives both the Overview warning and the Telegram alert, and a sealed,
+  write-only bot token with its chat id and a real delivery test.
 - Per-asset risk exposure on supported unified-account balance rows;
   contract-only coins appear as zero-spot rows.
 - Portfolio exposure by canonical asset across every selected account and

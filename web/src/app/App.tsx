@@ -19,6 +19,7 @@ import { EarnPositionsPage } from "@/features/holdings/pages/EarnPositionsPage";
 import { DualPositionsPage } from "@/features/holdings/pages/DualPositionsPage";
 import { PositionsPage } from "@/features/holdings/pages/PositionsPage";
 import { OverviewPage } from "@/features/overview/pages/OverviewPage";
+import { RiskConfigPage } from "@/features/risk/pages/RiskConfigPage";
 import { PortfolioSettingsPage } from "@/features/settings/pages/PortfolioSettingsPage";
 import { SecuritySettingsPage } from "@/features/settings/pages/SecuritySettingsPage";
 import { readPreference, storePreference } from "@/shared/lib/preferences";
@@ -65,6 +66,8 @@ export function App() {
                 <Route path="history" element={<ValuationPointsPage />} />
                 <Route path="history/value-changes" element={<ValueChangesPage />} />
                 <Route path="capital" element={<CapitalPage />} />
+                <Route path="risk" element={<Navigate to="config" replace />} />
+                <Route path="risk/config" element={<RiskConfigPage />} />
                 <Route path="data" element={<Navigate to="identities" replace />} />
                 <Route path="data/identities" element={<IdentitiesPage />} />
                 <Route path="data/catalog" element={<CatalogPage />} />

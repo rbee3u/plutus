@@ -11,7 +11,11 @@ import (
 	"github.com/rbee3u/plutus/internal/platform/adapter"
 	"github.com/rbee3u/plutus/internal/service/financial"
 	"github.com/rbee3u/plutus/internal/service/valuation"
+	"github.com/rbee3u/plutus/internal/shared/leverage"
 )
+
+// three is the default configured threshold used by these cases.
+var three = big.NewRat(3, 1)
 
 func textPtr(value string) *string {
 	return &value
@@ -54,7 +58,7 @@ func TestSupportsRealLeverage(t *testing.T) {
 		{adapter.PlatformKraken, "multi_m", false},
 	}
 	for _, tc := range cases {
-		if got := supportsRealLeverage(tc.platform, tc.accountType); got != tc.want {
+		if got := leverage.Supports(string(tc.platform), tc.accountType); got != tc.want {
 			t.Errorf("supportsRealLeverage(%s, %s) = %v, want %v", tc.platform, tc.accountType, got, tc.want)
 		}
 	}
@@ -158,7 +162,7 @@ func TestEvaluate(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			alert, ok := evaluate(tc.account, tc.positions)
+			alert, ok := evaluate(tc.account, tc.positions, three)
 			if ok != tc.want {
 				t.Fatalf("evaluate() = %v, want %v", ok, tc.want)
 			}
@@ -180,7 +184,7 @@ func TestEvaluateDoesNotRound(t *testing.T) {
 
 	report := uuid.New()
 	account := leverageAccount(adapter.PlatformBinance, "portfolio_margin", "100", &report)
-	alert, ok := evaluate(account, []financial.PositionRow{position(textPtr("300.0001"))})
+	alert, ok := evaluate(account, []financial.PositionRow{position(textPtr("300.0001"))}, three)
 	if !ok {
 		t.Fatal("3.000001 must warn")
 	}
@@ -207,11 +211,11 @@ func TestFormatLeverage(t *testing.T) {
 		if !ok {
 			t.Fatalf("parse %s", raw)
 		}
-		if got := formatLeverage(value); got != want {
+		if got := formatLeverage(value, three); got != want {
 			t.Errorf("formatLeverage(%s) = %q, want %q", raw, got, want)
 		}
 	}
-	if got := formatLeverage(nil); got != "unknown" {
+	if got := formatLeverage(nil, three); got != "unknown" {
 		t.Fatalf("nil leverage: %q", got)
 	}
 }
@@ -253,7 +257,7 @@ func TestFormatMessages(t *testing.T) {
 		AdjustedEquity: big.NewRat(1000, 1),
 		Notional:       big.NewRat(4000, 1),
 	}}
-	messages := formatMessages("default", loc, at, alerts)
+	messages := formatMessages("default", loc, at, alerts, three)
 	if len(messages) != 1 {
 		t.Fatalf("expected one message, got %d", len(messages))
 	}
@@ -294,7 +298,7 @@ func TestFormatMessagesStaleAndMultiple(t *testing.T) {
 			Notional:       big.NewRat(2100, 1),
 		},
 	}
-	messages := formatMessages("default", loc, at, alerts)
+	messages := formatMessages("default", loc, at, alerts, three)
 	if len(messages) != 1 {
 		t.Fatalf("expected one message, got %d", len(messages))
 	}

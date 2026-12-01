@@ -25,6 +25,7 @@ import (
 	"github.com/rbee3u/plutus/internal/service/notification"
 	"github.com/rbee3u/plutus/internal/service/portfolio"
 	"github.com/rbee3u/plutus/internal/service/retention"
+	"github.com/rbee3u/plutus/internal/service/risk"
 	"github.com/rbee3u/plutus/internal/service/valuation"
 )
 
@@ -48,6 +49,7 @@ type Services struct {
 	Retention   *retention.Service
 	Audit       *audit.Service
 	Idempotency *idempotency.Store
+	Risk        *risk.Service
 }
 
 // Auth builds the session service on db.
@@ -77,13 +79,21 @@ func New(db *sql.DB, cfg *config.Config, registry *adapter.Registry, logger *slo
 	if err != nil {
 		return nil, err
 	}
+	proxyURL, err := telegramProxyURL(cfg.Telegram.Proxy)
+	if err != nil {
+		return nil, err
+	}
 	catalogSvc := catalog.NewService(db)
 	valuationSvc := valuation.NewService(db)
 	manualSvc := manual.NewService(db, catalogSvc)
 	cycleSvc := cycle.NewService(db)
 	portfolioSvc := portfolio.NewService(db)
 	financialSvc := financial.NewService(db, valuationSvc)
-	notifier, err := buildNotifier(cfg, portfolioSvc, valuationSvc, financialSvc, logger)
+	riskSvc, err := risk.NewService(db, risk.Options{MasterKey: cfg.Crypto.MasterKey, Proxy: proxyURL})
+	if err != nil {
+		return nil, err
+	}
+	notifier, err := buildNotifier(portfolioSvc, valuationSvc, financialSvc, riskSvc, proxyURL, logger)
 	if err != nil {
 		return nil, err
 	}
@@ -103,44 +113,26 @@ func New(db *sql.DB, cfg *config.Config, registry *adapter.Registry, logger *slo
 		Retention:   retention.NewService(db),
 		Audit:       audit.NewService(db),
 		Idempotency: idempotency.NewStore(db),
+		Risk:        riskSvc,
 	}, nil
 }
 
-// buildNotifier enables Telegram alerts only when both the secret token and
-// the TOML chat id are present. Partial configuration logs a warning instead of
-// failing startup.
-func buildNotifier(cfg *config.Config, portfolios *portfolio.Service, values *valuation.Service, financials *financial.Service, logger *slog.Logger) (collection.CycleNotifier, error) {
-	if !cfg.Telegram.Enabled() {
-		if cfg.Telegram.BotToken != "" || cfg.Telegram.ChatID != "" {
-			logger.Warn("telegram risk alerts disabled: TG_RISK_TOKEN and telegram.chat_id are both required")
-		} else {
-			logger.Info("telegram risk alerts disabled: set TG_RISK_TOKEN and telegram.chat_id to enable")
-		}
-		return nil, nil
-	}
-	proxyURL, err := telegramProxyURL(cfg.Telegram.Proxy)
-	if err != nil {
-		return nil, err
-	}
-	sender, err := notification.NewTelegramSender(notification.TelegramOptions{
-		BotToken: cfg.Telegram.BotToken,
-		ChatID:   cfg.Telegram.ChatID,
-		ProxyURL: proxyURL,
-	})
-	if err != nil {
-		return nil, err
-	}
+// buildNotifier always builds the notifier: delivery is an owner setting read
+// from the database each cycle, so it cannot be decided at startup.
+func buildNotifier(portfolios *portfolio.Service, values *valuation.Service, financials *financial.Service, risks *risk.Service, proxyURL *url.URL, logger *slog.Logger) (collection.CycleNotifier, error) {
 	notifier, err := notification.NewService(notification.Options{
 		Portfolios: portfolios,
 		Valuation:  values,
 		Financial:  financials,
-		Sender:     sender,
-		Logger:     logger,
+		Config:     risks,
+		NewSender: func(chatID, token string) (notification.Sender, error) {
+			return notification.NewTelegramSender(notification.TelegramOptions{BotToken: token, ChatID: chatID, ProxyURL: proxyURL})
+		},
+		Logger: logger,
 	})
 	if err != nil {
 		return nil, err
 	}
-	logger.Info("telegram risk alerts enabled", slog.String("chat_id", cfg.Telegram.ChatID))
 	return notifier, nil
 }
 

@@ -27,14 +27,6 @@ func applySecrets(cfg *Config, opts *Options) error {
 		cfg.Crypto.MasterKey = key
 	}
 
-	token, ok := opts.LookupEnv(envTelegramToken)
-	if ok {
-		token = strings.TrimSpace(token)
-		if token == "" {
-			return fmt.Errorf("%s is empty", envTelegramToken)
-		}
-		cfg.Telegram.BotToken = token
-	}
 	return nil
 }
 

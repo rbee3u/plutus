@@ -158,3 +158,47 @@ func TestCredentialGroupsAndOldDocumentCompatibility(t *testing.T) {
 		}
 	}
 }
+
+func TestSealOpenStandaloneSecret(t *testing.T) {
+	t.Parallel()
+	box := testBox(t)
+	owner := uuid.Must(uuid.NewV7())
+	const purpose = "risk.telegram.token"
+	ciphertext, nonce, err := box.SealToken(owner, purpose, CurrentKeyVersion(), "  123:secret  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(ciphertext, []byte("123:secret")) {
+		t.Fatal("ciphertext contains the plaintext")
+	}
+	opened, err := box.OpenToken(owner, purpose, CurrentKeyVersion(), ciphertext, nonce)
+	if err != nil || opened != "123:secret" {
+		t.Fatalf("round trip: %q, %v", opened, err)
+	}
+	if _, err := box.OpenToken(uuid.Must(uuid.NewV7()), purpose, CurrentKeyVersion(), ciphertext, nonce); !errors.Is(err, ErrOpenFailed) {
+		t.Fatalf("owner AAD: %v", err)
+	}
+	if _, err := box.OpenToken(owner, "other.purpose", CurrentKeyVersion(), ciphertext, nonce); !errors.Is(err, ErrOpenFailed) {
+		t.Fatalf("purpose AAD: %v", err)
+	}
+	if _, err := box.OpenToken(owner, purpose, CurrentKeyVersion()+1, ciphertext, nonce); !errors.Is(err, ErrOpenFailed) {
+		t.Fatalf("key version AAD: %v", err)
+	}
+	if _, err := box.OpenToken(owner, purpose, CurrentKeyVersion(), ciphertext, nil); !errors.Is(err, ErrOpenFailed) {
+		t.Fatalf("missing nonce: %v", err)
+	}
+	if _, _, err := box.SealToken(owner, purpose, CurrentKeyVersion(), "  "); !errors.Is(err, ErrInvalidSecret) {
+		t.Fatalf("empty secret: %v", err)
+	}
+}
+
+func TestStandaloneSecretRejectsMissingBox(t *testing.T) {
+	t.Parallel()
+	var box *Box
+	if _, _, err := box.SealToken(uuid.Must(uuid.NewV7()), "purpose", CurrentKeyVersion(), "secret"); !errors.Is(err, ErrInvalidKey) {
+		t.Fatalf("seal without box: %v", err)
+	}
+	if _, err := box.OpenToken(uuid.Must(uuid.NewV7()), "purpose", CurrentKeyVersion(), []byte("ciphertext"), make([]byte, nonceSize)); !errors.Is(err, ErrInvalidKey) {
+		t.Fatalf("open without box: %v", err)
+	}
+}

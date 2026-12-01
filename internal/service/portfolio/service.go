@@ -43,6 +43,7 @@ func NewService(db *sql.DB) *Service {
 // Portfolio is one person's ledger.
 type Portfolio struct {
 	ID                        uuid.UUID
+	UserID                    uuid.UUID
 	Name                      string
 	Timezone                  string
 	CollectionIntervalSeconds int
@@ -244,6 +245,10 @@ func fromRow(row *sqlcgen.GetPortfolioByIDRow) (Portfolio, error) {
 	if err != nil {
 		return Portfolio{}, err
 	}
+	ownerID, err := uuid.FromBytes(row.UserID)
+	if err != nil {
+		return Portfolio{}, err
+	}
 	var deletionRequestedAt *time.Time
 	if row.DeletionRequestedAt.Valid {
 		deletionRequestedAt = &row.DeletionRequestedAt.Time
@@ -251,6 +256,7 @@ func fromRow(row *sqlcgen.GetPortfolioByIDRow) (Portfolio, error) {
 	return Portfolio{
 		DeletionRequestedAt:       deletionRequestedAt,
 		ID:                        id,
+		UserID:                    ownerID,
 		Name:                      row.Name,
 		Timezone:                  row.Timezone,
 		CollectionIntervalSeconds: int(row.CollectionIntervalSeconds),

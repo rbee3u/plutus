@@ -6,7 +6,6 @@ import type {
   AccountValuation,
   IdentityList,
   Overview,
-  PositionList,
   PositionRow,
 } from "../src/api/generated/types.gen";
 
@@ -14,18 +13,23 @@ const portfolioId = "00000000-0000-7000-8000-000000000001";
 const cycleId = "00000000-0000-7000-8000-000000000003";
 const observed = "2026-10-03T00:00:00Z";
 
-type Notionals = {
-  binance: string;
-  okx: string;
-  bybit: string;
-  kraken: string;
+type PlatformKey = "binance" | "okx" | "bybit" | "kraken";
+
+type Leverages = Record<PlatformKey, string | null>;
+type HighLeverage = Record<PlatformKey, boolean>;
+
+const defaultLeverages: Leverages = {
+  binance: "3.24",
+  okx: "3.5",
+  bybit: "3",
+  kraken: "4",
 };
 
-const defaultNotionals: Notionals = {
-  binance: "324",
-  okx: "350",
-  bybit: "300",
-  kraken: "400",
+const defaultHighLeverage: HighLeverage = {
+  binance: true,
+  okx: true,
+  bybit: false,
+  kraken: true,
 };
 
 function account(
@@ -34,6 +38,8 @@ function account(
   accountType: string,
   accountName: string,
   identityName: string,
+  realLeverage: string | null,
+  highLeverage: boolean,
 ): AccountValuation {
   return {
     sourceReportId: `report-${id}`,
@@ -57,30 +63,13 @@ function account(
     initialMarginRatio: "0.1",
     maintenanceMarginRatio: "0.01",
     marginRatio: "4.2",
+    realLeverage,
+    highLeverage,
     omitted: [],
   };
 }
 
-const accounts = {
-  binance: account(
-    "00000000-0000-7000-8000-000000000011",
-    "binance",
-    "portfolio_margin",
-    "Portfolio margin",
-    "binance-main",
-  ),
-  okx: account("00000000-0000-7000-8000-000000000012", "okx", "trading", "Trading", "okx-main"),
-  bybit: account(
-    "00000000-0000-7000-8000-000000000013",
-    "bybit",
-    "unified",
-    "Unified",
-    "bybit-main",
-  ),
-  kraken: account("00000000-0000-7000-8000-000000000014", "kraken", "main", "Main", "kraken-main"),
-};
-
-function position(item: AccountValuation, notionalUsd: string): PositionRow {
+function position(item: AccountValuation): PositionRow {
   return {
     displayLeverage: null,
     marginUnavailableCode: null,
@@ -116,105 +105,12 @@ function position(item: AccountValuation, notionalUsd: string): PositionRow {
     reportedLeverage: null,
     settlementMargin: null,
     portfolioMargin: item.accountType === "portfolio_margin",
-    notionalUsd,
+    notionalUsd: "100",
     freshness: "fresh",
     reportObservedAt: observed,
     issues: [],
   };
 }
-
-const overview: Overview = {
-  context: {
-    portfolioId,
-    timezone: "UTC",
-    cycleId,
-    evaluatedAt: observed,
-  },
-  point: {
-    cycleId,
-    calculationVersion: 1,
-    detailState: "full",
-    evaluatedAt: observed,
-    totalUsd: "400",
-    completeness: "complete",
-    accountCount: 4,
-    staleAccountCount: 0,
-    incompleteAccountCount: 0,
-    boundaryContributionUsd: "0",
-    boundaryWithdrawalUsd: "0",
-  },
-  platforms: [
-    {
-      platform: "binance",
-      label: "Binance",
-      valueUsd: "100",
-      completeness: "complete",
-      identities: [
-        {
-          id: "identity-binance",
-          displayName: "binance-main",
-          status: "enabled",
-          connectionStatus: "enabled",
-          valueUsd: "100",
-          completeness: "complete",
-          accounts: [accounts.binance],
-        },
-      ],
-    },
-    {
-      platform: "okx",
-      label: "OKX",
-      valueUsd: "100",
-      completeness: "complete",
-      identities: [
-        {
-          id: "identity-okx",
-          displayName: "okx-main",
-          status: "enabled",
-          connectionStatus: "enabled",
-          valueUsd: "100",
-          completeness: "complete",
-          accounts: [accounts.okx],
-        },
-      ],
-    },
-    {
-      platform: "bybit",
-      label: "Bybit",
-      valueUsd: "100",
-      completeness: "complete",
-      identities: [
-        {
-          id: "identity-bybit",
-          displayName: "bybit-main",
-          status: "enabled",
-          connectionStatus: "enabled",
-          valueUsd: "100",
-          completeness: "complete",
-          accounts: [accounts.bybit],
-        },
-      ],
-    },
-    {
-      platform: "kraken",
-      label: "Kraken",
-      valueUsd: "100",
-      completeness: "complete",
-      identities: [
-        {
-          id: "identity-kraken",
-          displayName: "kraken-main",
-          status: "enabled",
-          connectionStatus: "enabled",
-          valueUsd: "100",
-          completeness: "complete",
-          accounts: [accounts.kraken],
-        },
-      ],
-    },
-  ],
-  issues: [],
-};
 
 const identities: IdentityList = {
   items: [
@@ -235,24 +131,158 @@ const identities: IdentityList = {
 };
 
 type FixtureOptions = {
-  notionals?: Partial<Notionals>;
-  failPositions?: boolean;
-  mismatchCycle?: boolean;
+  leverages?: Partial<Leverages>;
+  highLeverage?: Partial<HighLeverage>;
+  leverageUnavailable?: boolean;
+  threshold?: string;
 };
 
 async function fixture(page: Page, options: FixtureOptions = {}) {
-  const notionals = { ...defaultNotionals, ...options.notionals };
-  const state = {
-    accountRequests: 0,
-    positionsRequests: 0,
+  const leverages = { ...defaultLeverages, ...options.leverages };
+  const highLeverage = options.leverageUnavailable
+    ? { binance: false, okx: false, bybit: false, kraken: false }
+    : { ...defaultHighLeverage, ...options.highLeverage };
+  const unavailable = options.leverageUnavailable
+    ? [
+        {
+          code: "leverage_unavailable",
+          detail: "Real leverage could not be checked for every account at this valuation point.",
+        },
+      ]
+    : [];
+  const accounts = {
+    binance: account(
+      "00000000-0000-7000-8000-000000000011",
+      "binance",
+      "portfolio_margin",
+      "Portfolio margin",
+      "binance-main",
+      options.leverageUnavailable ? null : leverages.binance,
+      highLeverage.binance,
+    ),
+    okx: account(
+      "00000000-0000-7000-8000-000000000012",
+      "okx",
+      "trading",
+      "Trading",
+      "okx-main",
+      options.leverageUnavailable ? null : leverages.okx,
+      highLeverage.okx,
+    ),
+    bybit: account(
+      "00000000-0000-7000-8000-000000000013",
+      "bybit",
+      "unified",
+      "Unified",
+      "bybit-main",
+      options.leverageUnavailable ? null : leverages.bybit,
+      highLeverage.bybit,
+    ),
+    kraken: account(
+      "00000000-0000-7000-8000-000000000014",
+      "kraken",
+      "main",
+      "Main",
+      "kraken-main",
+      options.leverageUnavailable ? null : leverages.kraken,
+      highLeverage.kraken,
+    ),
   };
-  const allPositions = [
-    position(accounts.binance, notionals.binance),
-    position(accounts.okx, notionals.okx),
-    position(accounts.bybit, notionals.bybit),
-    position(accounts.kraken, notionals.kraken),
-  ];
+  const overview: Overview = {
+    context: {
+      portfolioId,
+      timezone: "UTC",
+      cycleId,
+      evaluatedAt: observed,
+    },
+    leverageThreshold: options.threshold ?? "3",
+    point: {
+      cycleId,
+      calculationVersion: 1,
+      detailState: "full",
+      evaluatedAt: observed,
+      totalUsd: "400",
+      completeness: "complete",
+      accountCount: 4,
+      staleAccountCount: 0,
+      incompleteAccountCount: 0,
+      boundaryContributionUsd: "0",
+      boundaryWithdrawalUsd: "0",
+    },
+    platforms: [
+      {
+        platform: "binance",
+        label: "Binance",
+        valueUsd: "100",
+        completeness: "complete",
+        identities: [
+          {
+            id: "identity-binance",
+            displayName: "binance-main",
+            status: "enabled",
+            connectionStatus: "enabled",
+            valueUsd: "100",
+            completeness: "complete",
+            accounts: [accounts.binance],
+          },
+        ],
+      },
+      {
+        platform: "okx",
+        label: "OKX",
+        valueUsd: "100",
+        completeness: "complete",
+        identities: [
+          {
+            id: "identity-okx",
+            displayName: "okx-main",
+            status: "enabled",
+            connectionStatus: "enabled",
+            valueUsd: "100",
+            completeness: "complete",
+            accounts: [accounts.okx],
+          },
+        ],
+      },
+      {
+        platform: "bybit",
+        label: "Bybit",
+        valueUsd: "100",
+        completeness: "complete",
+        identities: [
+          {
+            id: "identity-bybit",
+            displayName: "bybit-main",
+            status: "enabled",
+            connectionStatus: "enabled",
+            valueUsd: "100",
+            completeness: "complete",
+            accounts: [accounts.bybit],
+          },
+        ],
+      },
+      {
+        platform: "kraken",
+        label: "Kraken",
+        valueUsd: "100",
+        completeness: "complete",
+        identities: [
+          {
+            id: "identity-kraken",
+            displayName: "kraken-main",
+            status: "enabled",
+            connectionStatus: "enabled",
+            valueUsd: "100",
+            completeness: "complete",
+            accounts: [accounts.kraken],
+          },
+        ],
+      },
+    ],
+    issues: unavailable,
+  };
   const byId = new Map(Object.values(accounts).map((item) => [item.accountId, item]));
+  const state = { accountRequests: 0 };
 
   await mockApi(
     page,
@@ -288,29 +318,6 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
           },
         });
       }
-      if (path.endsWith("/positions")) {
-        state.positionsRequests += 1;
-        if (options.failPositions) {
-          return route.fulfill({ status: 503, json: { detail: "Positions unavailable" } });
-        }
-        return route.fulfill({
-          json: {
-            context: options.mismatchCycle
-              ? { ...overview.context, cycleId: "00000000-0000-7000-8000-000000000099" }
-              : overview.context,
-            coverage: { complete: true, missingAccountIds: [] },
-            items: allPositions,
-            page: { kind: "offset", offset: 0, limit: 500, total: allPositions.length },
-            filteredTotalUsd: "1374",
-            filteredLinearNotionalUsd: "1374",
-            filteredInverseNotionalUsd: "0",
-            filteredTotalCompleteness: "complete",
-            filteredTotalFreshness: "fresh",
-            filteredTotalIssues: [],
-            issues: [],
-          } satisfies PositionList,
-        });
-      }
       if (path.endsWith("/report") && path.includes("/accounts/")) {
         state.accountRequests += 1;
         const accountId = path.split("/").at(-2) ?? "";
@@ -321,7 +328,7 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
             context: overview.context,
             account: item,
             balances: [],
-            positions: [position(item, notionals[item.platform as keyof Notionals])],
+            positions: [position(item)],
             dualPositions: [],
             earnPositions: [],
             issues: [],
@@ -343,8 +350,6 @@ test("Overview warns at every level and reddens the expanded Real leverage chip"
 
   await expect(page.getByRole("heading", { name: "Holdings tree", exact: true })).toBeVisible();
   await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(6);
-  expect(state.positionsRequests).toBe(1);
-  expect(state.accountRequests).toBe(0);
 
   await expect(page.getByRole("button", { name: "Collapse Binance" })).toContainText(
     "High leverage",
@@ -364,7 +369,9 @@ test("Overview warns at every level and reddens the expanded Real leverage chip"
     name: "Expand balances and positions for Portfolio margin",
   });
   await expect(account).toContainText("High leverage");
-  await expect(account).toHaveAccessibleDescription(/Real leverage 3\.24x is above 3x/);
+  await expect(account).toHaveAccessibleDescription(
+    /Real leverage 3\.24x is above 3x\. Add margin to reduce risk\./,
+  );
   expect(state.accountRequests).toBe(0);
 
   await account.click();
@@ -378,7 +385,8 @@ test("Overview warns at every level and reddens the expanded Real leverage chip"
 
 test("Exactly 3x stays neutral and makes no warning claim", async ({ page }) => {
   await fixture(page, {
-    notionals: { binance: "300", okx: "300", bybit: "300", kraken: "300" },
+    leverages: { binance: "3", okx: "3", bybit: "3", kraken: "3" },
+    highLeverage: { binance: false, okx: false, bybit: false, kraken: false },
   });
   await page.goto(`/p/${portfolioId}/overview`);
 
@@ -395,9 +403,10 @@ test("Exactly 3x stays neutral and makes no warning claim", async ({ page }) => 
   await expect(page.locator('[data-leverage-risk="true"]')).toHaveCount(0);
 });
 
-test("A raw value above 3x warns even when the chip displays 3x", async ({ page }) => {
+test("A flagged ratio above 3x warns even when the chip displays 3x", async ({ page }) => {
   await fixture(page, {
-    notionals: { binance: "300.01", okx: "300", bybit: "300", kraken: "300" },
+    leverages: { binance: "3.0001", okx: "3", bybit: "3", kraken: "3" },
+    highLeverage: { binance: true, okx: false, bybit: false, kraken: false },
   });
   await page.goto(`/p/${portfolioId}/overview`);
 
@@ -406,33 +415,58 @@ test("A raw value above 3x warns even when the chip displays 3x", async ({ page 
     /binance-main \/ Portfolio margin \(above 3x\)/,
   );
   await page.getByRole("button", { name: "Expand binance-main" }).click();
-  await page
-    .getByRole("button", { name: "Expand balances and positions for Portfolio margin" })
-    .click();
+  const account = page.getByRole("button", {
+    name: "Expand balances and positions for Portfolio margin",
+  });
+  await expect(account).toHaveAccessibleDescription(/Real leverage is above 3x/);
+  await account.click();
   const chip = page.locator('[data-leverage-risk="true"]');
   await expect(chip).toHaveCount(1);
   await expect(chip).toContainText("3x");
 });
 
-test("A failed positions read keeps the tree and shows the neutral check status", async ({
+test("A custom threshold names its own value in warning copy", async ({ page }) => {
+  await fixture(page, {
+    leverages: { binance: "5.0001", okx: "3", bybit: "3", kraken: "3" },
+    highLeverage: { binance: true, okx: false, bybit: false, kraken: false },
+    threshold: "5",
+  });
+  await page.goto(`/p/${portfolioId}/overview`);
+
+  await expect(page.getByRole("button", { name: "Collapse Binance" })).toHaveAccessibleDescription(
+    /binance-main \/ Portfolio margin \(above 5x\)/,
+  );
+  await page.getByRole("button", { name: "Expand binance-main" }).click();
+  const account = page.getByRole("button", {
+    name: "Expand balances and positions for Portfolio margin",
+  });
+  await expect(account).toHaveAccessibleDescription(
+    /Real leverage is above 5x\. Add margin to reduce risk\./,
+  );
+});
+
+test("A server flag stays authoritative when the ratio would exceed three", async ({ page }) => {
+  await fixture(page, {
+    leverages: { binance: "3.24", okx: "3", bybit: "3", kraken: "3" },
+    highLeverage: { binance: false, okx: false, bybit: false, kraken: false },
+  });
+  await page.goto(`/p/${portfolioId}/overview`);
+
+  await expect(page.getByRole("heading", { name: "Holdings tree", exact: true })).toBeVisible();
+  await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(0);
+  await expect(page.getByText("Leverage warnings could not be checked.")).toHaveCount(0);
+});
+
+test("An unavailable leverage check keeps the tree and shows the neutral status", async ({
   page,
 }) => {
-  await fixture(page, { failPositions: true });
+  await fixture(page, { leverageUnavailable: true });
   await page.goto(`/p/${portfolioId}/overview`);
 
   await expect(page.getByRole("heading", { name: "Holdings tree", exact: true })).toBeVisible();
   await expect(page.getByText("Leverage warnings could not be checked.")).toBeVisible();
   await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Collapse Binance" })).toBeVisible();
-});
-
-test("A mismatched positions cycle is not used", async ({ page }) => {
-  await fixture(page, { mismatchCycle: true });
-  await page.goto(`/p/${portfolioId}/overview`);
-
-  await expect(page.getByRole("heading", { name: "Holdings tree", exact: true })).toBeVisible();
-  await expect(page.getByText("Leverage warnings could not be checked.")).toBeVisible();
-  await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(0);
 });
 
 test("The warning holds at 375px dark and 1280px light without overflow", async ({ page }) => {

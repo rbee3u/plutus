@@ -89,6 +89,8 @@ describe("account valuation grouping", () => {
     initialMarginRatio: null,
     maintenanceMarginRatio: null,
     marginRatio: null,
+    realLeverage: null,
+    highLeverage: false,
     accountId: "acc-1",
     accountName: "Spot",
     accountType: "spot",

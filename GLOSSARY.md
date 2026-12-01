@@ -135,15 +135,19 @@ and USDC use 1 USD parity, while other stablecoins use their reference price.
 _Avoid_: cash, fiat, USD equivalent.
 
 **high-leverage warning**: An Overview warning on a supported unified account
-whose known real leverage is strictly above 3; it repeats on the visible
-identity and platform rows without defining a parent ratio. _Avoid_: risk score,
-margin call, universal risk ratio.
+whose known real leverage is strictly above the configured threshold; it repeats
+on the visible identity and platform rows without defining a parent ratio.
+_Avoid_: risk score, margin call, universal risk ratio.
 
 **risk alert**: An optional Telegram message after a completed collection cycle
 that lists every supported unified account whose known real leverage is strictly
-above 3. It repeats each cycle, never aggregates ancestors, and is not a margin
-call or a delivery guarantee. _Avoid_: margin call, liquidation notice, alert
-history.
+above the configured threshold. It repeats each cycle, never aggregates
+ancestors, and is not a margin call or a delivery guarantee. _Avoid_: margin
+call, liquidation notice, alert history.
+
+**risk settings**: The per-user high-leverage threshold and Telegram delivery
+configuration edited under `Risk > Config`. _Avoid_: preferences, risk score,
+alert settings.
 
 **complete set**: All balances, positions, earn positions, and dual positions
 held by one account according to a successful account report.

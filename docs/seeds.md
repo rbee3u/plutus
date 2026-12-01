@@ -62,10 +62,11 @@ without a reference price. Create a new portfolio to inspect empty state.
 
 `leverage-warning` exists only to exercise the Overview high-leverage warning.
 Its Binance portfolio-margin account reports 1,000 USD adjusted equity and one
-4,000 USD position, so Real leverage is about 4x. Select the portfolio after
-login; it is synthetic data and does not affect `default`. When Telegram is
-configured, collecting this portfolio sends one risk alert per cycle while the
-condition holds.
+4,000 USD position, so Real leverage is about 4x and the account warns at the
+default threshold of 3. Select the portfolio after login; it is synthetic data
+and does not affect `default`. A risk setting at or above 4 suppresses the
+warning for this portfolio. When Telegram is configured, collecting this
+portfolio sends one risk alert per cycle while the condition holds.
 
 The table uses `D` for the rounded UTC seed anchor. Find exact timestamps in
 capital or Activity; History labels use the portfolio timezone.

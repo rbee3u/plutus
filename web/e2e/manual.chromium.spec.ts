@@ -38,6 +38,8 @@ async function fixture(page: Page, initialPoint = true) {
     initialMarginRatio: null,
     maintenanceMarginRatio: null,
     marginRatio: null,
+    realLeverage: null,
+    highLeverage: false,
     accountId: "manual",
     accountName: "Manual",
     accountType: "manual",

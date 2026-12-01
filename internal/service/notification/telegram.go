@@ -26,6 +26,14 @@ type Sender interface {
 	Send(ctx context.Context, text string) error
 }
 
+// Receipt identifies the message the Bot API accepted.
+type Receipt struct {
+	MessageID   int64
+	ChatTitle   string
+	BotUsername string
+	SentAt      time.Time
+}
+
 // TelegramOptions configures the Bot API sender. A nil Client builds the
 // standard IPv4 client, optionally through ProxyURL.
 type TelegramOptions struct {
@@ -69,31 +77,50 @@ func NewTelegramSender(opts TelegramOptions) (*TelegramSender, error) {
 	return &TelegramSender{client: client, baseURL: baseURL, botToken: botToken, chatID: chatID}, nil
 }
 
-// Send posts one plain-text message. Errors never include the bot token.
+// Send posts one plain-text message with the configured credentials.
 func (s *TelegramSender) Send(ctx context.Context, text string) error {
+	_, err := s.SendMessage(ctx, s.botToken, s.chatID, text)
+	return err
+}
+
+// SendMessage posts one plain-text message with explicit credentials and
+// reports who accepted it. Errors never include the bot token.
+func (s *TelegramSender) SendMessage(ctx context.Context, botToken, chatID, text string) (Receipt, error) {
 	payload, err := json.Marshal(struct {
 		ChatID                string `json:"chat_id"`
 		Text                  string `json:"text"`
 		DisableWebPagePreview bool   `json:"disable_web_page_preview"`
-	}{ChatID: s.chatID, Text: text, DisableWebPagePreview: true})
+	}{ChatID: chatID, Text: text, DisableWebPagePreview: true})
 	if err != nil {
-		return fmt.Errorf("encode telegram message: %w", err)
+		return Receipt{}, fmt.Errorf("encode telegram message: %w", err)
 	}
 	// The bot token is part of the URL path. Never wrap or log the request URL.
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, s.baseURL+"/bot"+s.botToken+"/sendMessage", bytes.NewReader(payload))
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, s.baseURL+"/bot"+botToken+"/sendMessage", bytes.NewReader(payload))
 	if err != nil {
-		return errors.New("build telegram request failed")
+		return Receipt{}, errors.New("build telegram request failed")
 	}
 	request.Header.Set("Content-Type", "application/json")
 	response, err := s.client.Do(request)
 	if err != nil {
-		return telegramRequestError(err)
+		return Receipt{}, telegramRequestError(err)
 	}
 	defer func() { _ = response.Body.Close() }()
 	raw, _ := io.ReadAll(io.LimitReader(response.Body, maxTelegramBody))
 	var result struct {
 		OK          bool   `json:"ok"`
 		Description string `json:"description"`
+		Result      struct {
+			MessageID int64 `json:"message_id"`
+			Chat      struct {
+				Title     string `json:"title"`
+				Username  string `json:"username"`
+				FirstName string `json:"first_name"`
+				LastName  string `json:"last_name"`
+			} `json:"chat"`
+			From struct {
+				Username string `json:"username"`
+			} `json:"from"`
+		} `json:"result"`
 	}
 	_ = json.Unmarshal(raw, &result)
 	if response.StatusCode != http.StatusOK || !result.OK {
@@ -101,9 +128,21 @@ func (s *TelegramSender) Send(ctx context.Context, text string) error {
 		if description == "" {
 			description = response.Status
 		}
-		return fmt.Errorf("telegram send failed: %s", description)
+		return Receipt{}, fmt.Errorf("telegram send failed: %s", description)
 	}
-	return nil
+	title := strings.TrimSpace(result.Result.Chat.Title)
+	if title == "" && result.Result.Chat.Username != "" {
+		title = "@" + result.Result.Chat.Username
+	}
+	if title == "" {
+		// A private chat exposes a person's name instead of a title.
+		title = strings.TrimSpace(result.Result.Chat.FirstName + " " + result.Result.Chat.LastName)
+	}
+	return Receipt{
+		MessageID:   result.Result.MessageID,
+		ChatTitle:   title,
+		BotUsername: result.Result.From.Username,
+	}, nil
 }
 
 // telegramRequestError strips every url.Error wrapper, because the URL

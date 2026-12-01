@@ -28,6 +28,12 @@ sql:
           - column: "identities.credentials_nonce"
             go_type:
               type: "[]byte"
+          - column: "risk_settings.telegram_token_ciphertext"
+            go_type:
+              type: "[]byte"
+          - column: "risk_settings.telegram_token_nonce"
+            go_type:
+              type: "[]byte"
           - db_type: binary
             nullable: true
             go_type:

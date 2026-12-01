@@ -13,8 +13,6 @@ import { NumericText } from "@/shared/ui/NumericText";
 import { QueryRecovery } from "@/shared/ui/QueryRecovery";
 import type { ManualTarget } from "../dialogs/manual";
 import { useAccountReport } from "../hooks/useAccountReport";
-import { isHighRealLeverage } from "../lib/leverageRisk";
-import { realLeverage } from "../lib/realLeverage";
 import { BalancesTable } from "./BalancesTable";
 import { DualPositionsTable } from "./DualPositionsTable";
 import { EarnPositionsTable } from "./EarnPositionsTable";
@@ -42,7 +40,7 @@ export function AccountDetail({
    * current selection, connection, and archive labels that are not point facts.
    */
   historical?: boolean;
-  /** Overview only: redden the account's own Real leverage chip above 3x. */
+  /** Overview only: redden the account's own Real leverage chip when the server flags it high. */
   highlightLeverageRisk?: boolean;
 }) {
   const { report, isManual, isDual, isEarn } = useAccountReport(
@@ -84,16 +82,10 @@ export function AccountDetail({
       (productIssues?.length ?? 0) > 0 ||
       report.isError);
 
-  const leverage = realLeverage(account, report.data?.positions);
-
   return (
     <div className={styles.accountDetail}>
       <QueryRecovery query={report} fallback="The account report could not be loaded." />
-      <AccountMetrics
-        account={account}
-        leverage={leverage}
-        highlightLeverageRisk={highlightLeverageRisk}
-      />
+      <AccountMetrics account={account} highlightLeverageRisk={highlightLeverageRisk} />
       {!isManual || account.reportId ? (
         <AccountFeedback
           account={account}
@@ -210,11 +202,9 @@ function HoldingIssues({ issues, timezone }: { issues?: Issue[]; timezone?: stri
 
 function AccountMetrics({
   account,
-  leverage,
   highlightLeverageRisk,
 }: {
   account: AccountValuation;
-  leverage: string | null;
   highlightLeverageRisk: boolean;
 }) {
   const figures = [
@@ -246,13 +236,13 @@ function AccountMetrics({
     },
     {
       label: "Real leverage",
-      value: leverage,
+      value: account.realLeverage,
       format: formatLeverage,
     },
   ];
   const reported = figures.filter((figure) => figure.value != null);
   if (reported.length === 0) return null;
-  const leverageRisk = highlightLeverageRisk && isHighRealLeverage(leverage);
+  const leverageRisk = highlightLeverageRisk && account.highLeverage;
   return (
     <div className={styles.accountMetricsBar}>
       {reported.map((figure) => {

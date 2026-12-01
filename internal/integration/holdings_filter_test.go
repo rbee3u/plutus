@@ -101,7 +101,7 @@ func TestHoldingsSubstringFiltersBeforePagination(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if overview, err := h.financial.Overview(h.ctx, pctx); err != nil || len(overview.Platforms) != 1 || len(overview.Platforms[0].Identities) != 1 {
+	if overview, err := h.financial.Overview(h.ctx, pctx, nil); err != nil || len(overview.Platforms) != 1 || len(overview.Platforms[0].Identities) != 1 {
 		t.Fatalf("Overview groups: %+v %v", overview, err)
 	}
 }

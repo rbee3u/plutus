@@ -70,6 +70,36 @@ func (s *Service) loadPositions(ctx context.Context, p PortfolioContext, view *A
 	return positions, issues, nil
 }
 
+// reportPositionRow projects a cycle-scoped position row onto the report row
+// shape shared with per-account reads.
+func reportPositionRow(r *sqlcgen.ListPositionsByCycleRow) *sqlcgen.ListPositionsByReportRow {
+	return &sqlcgen.ListPositionsByReportRow{
+		PositionKey:           r.PositionKey,
+		FuturesContractID:     r.FuturesContractID,
+		Side:                  r.Side,
+		SourceQuantity:        r.SourceQuantity,
+		SourceQuantityUnit:    r.SourceQuantityUnit,
+		EntryPrice:            r.EntryPrice,
+		MarkPrice:             r.MarkPrice,
+		LiquidationPrice:      r.LiquidationPrice,
+		UnrealizedPnl:         r.UnrealizedPnl,
+		Leverage:              r.Leverage,
+		Margin:                r.Margin,
+		PositionMode:          r.PositionMode,
+		MarginSetting:         r.MarginSetting,
+		MarginAssetSymbol:     r.MarginAssetSymbol,
+		MarginBasis:           r.MarginBasis,
+		Platform:              r.Platform,
+		FuturesSymbol:         r.FuturesSymbol,
+		Kind:                  r.Kind,
+		BaseAssetSymbol:       r.BaseAssetSymbol,
+		QuoteAssetSymbol:      r.QuoteAssetSymbol,
+		SettlementAssetSymbol: r.SettlementAssetSymbol,
+		ExpiryAt:              r.ExpiryAt,
+		ContractSize:          r.ContractSize,
+	}
+}
+
 func positionRow(account *valuation.AccountValuation, source *sqlcgen.ListPositionsByReportRow) (PositionRow, error) {
 	id, err := uuid.FromBytes(source.FuturesContractID)
 	if err != nil {
@@ -172,27 +202,7 @@ func (s *Service) FlatPositions(ctx context.Context, p PortfolioContext, f *List
 			if !ok || !matchesAccount(f, account) || !matchesSymbol(f.Symbol, r.FuturesSymbol) {
 				continue
 			}
-			row, err := positionRow(account, &sqlcgen.ListPositionsByReportRow{
-				FuturesContractID:     r.FuturesContractID,
-				Platform:              r.Platform,
-				FuturesSymbol:         r.FuturesSymbol,
-				Kind:                  r.Kind,
-				BaseAssetSymbol:       r.BaseAssetSymbol,
-				QuoteAssetSymbol:      r.QuoteAssetSymbol,
-				SettlementAssetSymbol: r.SettlementAssetSymbol,
-				ExpiryAt:              r.ExpiryAt,
-				ContractSize:          r.ContractSize,
-				PositionKey:           r.PositionKey,
-				Side:                  r.Side,
-				SourceQuantity:        r.SourceQuantity,
-				SourceQuantityUnit:    r.SourceQuantityUnit,
-				EntryPrice:            r.EntryPrice,
-				MarkPrice:             r.MarkPrice,
-				LiquidationPrice:      r.LiquidationPrice,
-				UnrealizedPnl:         r.UnrealizedPnl,
-				Leverage:              r.Leverage,
-				Margin:                r.Margin,
-			})
+			row, err := positionRow(account, reportPositionRow(r))
 			if err != nil {
 				return PositionList{}, err
 			}

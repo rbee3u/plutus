@@ -51,6 +51,8 @@ async function fixture(page: Page) {
     initialMarginRatio: null,
     maintenanceMarginRatio: null,
     marginRatio: null,
+    realLeverage: null,
+    highLeverage: false,
     accountId: dual ? "dual" : "spot",
     accountName: dual ? "Dual account" : "Spot",
     accountType: dual ? "dual_investment" : "spot",

@@ -9,7 +9,6 @@ describe("Collection cache policy", () => {
       keys.overview("alice", "main"),
       keys.historyWindow("alice", "main", "UTC", "3D", "", "mount", 2),
       keys.accountReport("alice", "main", "account", "point"),
-      keys.leverageRisk("alice", "main", "point"),
     ];
     const separate = [
       keys.overview("bob", "main"),
@@ -18,6 +17,7 @@ describe("Collection cache policy", () => {
       keys.manualEditor("alice", "main", "identity", "editor"),
       keys.capitalFlow("alice", "main", "flow"),
       keys.portfolios("alice"),
+      keys.riskConfig("alice"),
     ];
     for (const key of [...reads, ...separate]) client.setQueryData(key, { version: 7 });
     await invalidatePortfolioReads(client, "alice", "main");

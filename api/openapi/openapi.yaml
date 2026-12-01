@@ -2205,6 +2205,113 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/risk/config:
+    get:
+      operationId: getRiskConfig
+      tags:
+        - risk
+      summary: Read the owner's risk settings
+      description: >-
+        Risk settings are user-owned, so this resource is not nested under a
+        portfolio. The bot token is write-only and the response reports only
+        whether one is stored.
+      responses:
+        "200":
+          description: Risk settings, or the defaults when nothing is saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskConfig"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: putRiskConfig
+      tags:
+        - risk
+      summary: Save the owner's risk settings
+      description:
+        Omit telegram.token to keep the stored token. A version of zero expects
+        no saved row yet.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/EditVersion"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutRiskConfigRequest"
+      responses:
+        "200":
+          description: Saved settings; the stored token is never echoed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskConfig"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/risk/config/telegram/test:
+    post:
+      operationId: postRiskTelegramTest
+      tags:
+        - risk
+      summary: Send one test message to the configured chat
+      description:
+        Uses the token in the request when present and the stored token
+        otherwise. The call sends a real message and saves nothing.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RiskTelegramTestRequest"
+      responses:
+        "200":
+          description: Telegram accepted the test message.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskTelegramTestResult"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     sessionCookie:
@@ -2350,7 +2457,7 @@ components:
         Expected edit version from the resource being edited. Portfolio,
         identity and capital flow use version; asset mapping uses mappingVersion;
         exclusion uses exclusionVersion; manual balances use the ledger version. Only
-        exclusion permits zero.
+        exclusion and risk config permit zero.
   responses:
     Problem:
       description: Problem details.
@@ -3024,6 +3131,11 @@ components:
       properties:
         context:
           $ref: "#/components/schemas/ReadContext"
+        leverageThreshold:
+          $ref: "#/components/schemas/NullableDecimal"
+          description: >-
+            High-leverage threshold used for the account warning flags in this
+            response. Null when the read supplied no threshold.
         point:
           oneOf:
             - $ref: "#/components/schemas/ValuationPointSummary"
@@ -3063,6 +3175,8 @@ components:
           reportId,
           sourceReportId,
           reportObservedAt,
+          realLeverage,
+          highLeverage,
         ]
       properties:
         sourceReportId:
@@ -3124,6 +3238,12 @@ components:
         marginRatio:
           $ref: "#/components/schemas/NullableDecimal"
           description: Platform-reported, unscaled account margin ratio. Its label and denominator depend on the immutable platform and account scope.
+        realLeverage:
+          $ref: "#/components/schemas/NullableDecimal"
+          description: Unrounded absolute open-position notional divided by adjusted equity; null when unknown or outside a supported scope.
+        highLeverage:
+          type: boolean
+          description: True only when realLeverage is known and strictly above the configured threshold.
         omitted:
           type: array
           items:
@@ -5028,5 +5148,88 @@ components:
           $ref: "#/components/schemas/Decimal"
         completeness:
           $ref: "#/components/schemas/Completeness"
+    RiskConfig:
+      type: object
+      additionalProperties: false
+      required: [leverageThreshold, telegram, version]
+      properties:
+        leverageThreshold:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+          description: Decimal string from 0.1 to 100 with at most two fractional digits.
+        telegram:
+          $ref: "#/components/schemas/RiskTelegramConfig"
+        version:
+          type: integer
+          description: Edit version; zero when nothing is saved yet.
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+    RiskTelegramConfig:
+      type: object
+      additionalProperties: false
+      required: [enabled, chatId, tokenConfigured]
+      properties:
+        enabled:
+          type: boolean
+        chatId:
+          type: string
+        tokenConfigured:
+          type: boolean
+        tokenSetAt:
+          type: [string, "null"]
+          format: date-time
+    PutRiskConfigRequest:
+      type: object
+      additionalProperties: false
+      required: [leverageThreshold, telegram]
+      properties:
+        leverageThreshold:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+        telegram:
+          $ref: "#/components/schemas/PutRiskTelegramConfig"
+    PutRiskTelegramConfig:
+      type: object
+      additionalProperties: false
+      required: [enabled, chatId]
+      properties:
+        enabled:
+          type: boolean
+        chatId:
+          type: string
+          maxLength: 64
+        token:
+          type: string
+          maxLength: 512
+          description: Omit to keep the stored token. BotFather token in the form id:secret.
+    RiskTelegramTestRequest:
+      type: object
+      additionalProperties: false
+      required: [chatId]
+      properties:
+        chatId:
+          type: string
+          maxLength: 64
+        token:
+          type: string
+          maxLength: 512
+          description: Omit to use the stored token. BotFather token in the form id:secret.
+    RiskTelegramTestResult:
+      type: object
+      additionalProperties: false
+      required: [messageId, chatTitle, botUsername, sentAt]
+      properties:
+        messageId:
+          type: integer
+          format: int64
+        chatTitle:
+          type: string
+        botUsername:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+
 security:
   - sessionCookie: []

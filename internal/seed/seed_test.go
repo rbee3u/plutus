@@ -314,14 +314,14 @@ func assertWalkthroughReads(ctx context.Context, t *testing.T, db *sql.DB, ancho
 	v := financial.NewService(db, valuation.NewService(db))
 	main := financial.PortfolioContext{ID: PortfolioAliceMain, Timezone: "Asia/Shanghai"}
 	edge := financial.PortfolioContext{ID: PortfolioAliceEdge, Timezone: "Europe/Berlin"}
-	overview, err := v.Overview(ctx, main)
+	overview, err := v.Overview(ctx, main, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if overview.Point == nil || overview.Point.Completeness() != valuation.CompletenessComplete || overview.Point.StaleAccountCount != 0 {
 		t.Fatalf("daily combination must be healthy: %+v", overview)
 	}
-	incomplete, err := v.Overview(ctx, edge)
+	incomplete, err := v.Overview(ctx, edge, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,7 +13,7 @@ const maxMessageLength = 4000
 
 // formatMessages renders one message, or several chunks for a very large
 // account set, without inventing a parent ratio or count.
-func formatMessages(portfolioName string, loc *time.Location, evaluatedAt time.Time, alerts []leverageAlert) []string {
+func formatMessages(portfolioName string, loc *time.Location, evaluatedAt time.Time, alerts []leverageAlert, threshold *big.Rat) []string {
 	if len(alerts) == 0 {
 		return nil
 	}
@@ -22,7 +22,7 @@ func formatMessages(portfolioName string, loc *time.Location, evaluatedAt time.T
 	}
 	blocks := make([]string, 0, len(alerts))
 	for i := range alerts {
-		blocks = append(blocks, formatAlert(portfolioName, loc, evaluatedAt, &alerts[i]))
+		blocks = append(blocks, formatAlert(portfolioName, loc, evaluatedAt, &alerts[i], threshold))
 	}
 	chunks := make([]string, 0, 1)
 	current := "High leverage"
@@ -39,7 +39,7 @@ func formatMessages(portfolioName string, loc *time.Location, evaluatedAt time.T
 	return chunks
 }
 
-func formatAlert(portfolioName string, loc *time.Location, evaluatedAt time.Time, alert *leverageAlert) string {
+func formatAlert(portfolioName string, loc *time.Location, evaluatedAt time.Time, alert *leverageAlert, threshold *big.Rat) string {
 	segments := []string{alert.Platform}
 	if alert.IdentityName != "" {
 		segments = append(segments, alert.IdentityName)
@@ -48,7 +48,7 @@ func formatAlert(portfolioName string, loc *time.Location, evaluatedAt time.Time
 	path := portfolioName + " · " + strings.Join(segments, " / ")
 	lines := []string{
 		path,
-		"Real leverage: " + formatLeverage(alert.Leverage) + " (threshold: above 3x)",
+		"Real leverage: " + formatLeverage(alert.Leverage, threshold) + " (threshold: above " + formatThreshold(threshold) + ")",
 		"Adjusted equity: " + formatUSD(alert.AdjustedEquity),
 		"Gross notional: " + formatUSD(alert.Notional),
 		"Valuation point: " + formatTime(evaluatedAt, loc),
@@ -64,19 +64,30 @@ func formatAlert(portfolioName string, loc *time.Location, evaluatedAt time.Time
 }
 
 // formatLeverage keeps at least two decimals and enough precision that a value
-// strictly above three is visibly above three.
-func formatLeverage(value *big.Rat) string {
+// strictly above the threshold is visibly above it.
+func formatLeverage(value, threshold *big.Rat) string {
 	if value == nil {
 		return "unknown"
+	}
+	if threshold == nil {
+		return decimal.Compact(decimal.Format(value)) + "x"
 	}
 	for digits := 2; digits <= 8; digits++ {
 		candidate := trimLeverage(value.FloatString(digits))
 		parsed, ok := decimal.Parse(candidate)
-		if ok && parsed.Cmp(big.NewRat(highLeverageThreshold, 1)) > 0 {
+		if ok && parsed.Cmp(threshold) > 0 {
 			return candidate + "x"
 		}
 	}
 	return decimal.Compact(decimal.Format(value)) + "x"
+}
+
+// formatThreshold renders the configured threshold with leverage precision.
+func formatThreshold(threshold *big.Rat) string {
+	if threshold == nil {
+		return "unknown"
+	}
+	return decimal.Compact(decimal.Format(threshold)) + "x"
 }
 
 func trimLeverage(value string) string {

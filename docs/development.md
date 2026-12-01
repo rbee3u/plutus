@@ -81,9 +81,11 @@ merge with `config/local.env`. The MySQL DSN comes only from `PLUTUS_DSN` or
 `PLUTUS_DSN_FILE`, never TOML. The credential encryption master key stays in
 `PLUTUS_MASTER_KEY` or `PLUTUS_MASTER_KEY_FILE` and must not appear in TOML.
 Without a key, credential writes, validation, and enabling return 503. Seed
-commands require a master key. The optional `TG_RISK_TOKEN` Telegram bot token
-is a secret too: it is read from the process environment or the selected env
-file, never from TOML. It is paired with `telegram.chat_id` in TOML.
+commands require a master key. Owner risk settings — the high-leverage
+threshold, Telegram chat id, alert switch, and bot token — are stored in the
+database and edited in the browser under `Risk > Config`; they are not TOML or
+environment values. The bot token is sealed under this key, so without a key
+token writes are unavailable while the other settings still save.
 
 The environment examples contain deployment differences and explicit environment
 permissions, rather than every default. Keep their listener, port, cookie
@@ -122,7 +124,6 @@ than reverting to defaults. Durations use Go notation such as `15s`, `2m`, and
 | `collection.fake_adapter`                  | `false`     | Register fake adapters for dev rather than live adapters                               |
 | `collection.proxy.mode`                    | `"direct"`  | Runtime platform proxy policy: direct or proxy                                         |
 | `collection.proxy.url`                     | `""`        | HTTP/HTTPS/SOCKS5/SOCKS5H URL with host and explicit port; required only in proxy mode |
-| `telegram.chat_id`                         | `""`        | Telegram group chat id; with `TG_RISK_TOKEN`, enables high-leverage alerts             |
 | `telegram.proxy.mode`                      | `"direct"`  | Telegram alert proxy policy: direct or proxy                                           |
 | `telegram.proxy.url`                       | `""`        | HTTP/HTTPS/SOCKS5/SOCKS5H URL with host and explicit port; required only in proxy mode |
 
@@ -206,24 +207,28 @@ synthetic and agent verification coverage and remaining deployment gaps.
 
 ### Telegram high-leverage alerts
 
-The optional risk alert needs both `TG_RISK_TOKEN` in the env file and
-`telegram.chat_id` in TOML. The bot must be a member of the group with
-permission to send messages. With either value missing, the feature stays
-disabled and logs one startup message. After every completed collection cycle,
-the server evaluates the stored point and sends one message when any supported
-account's known real leverage is strictly above 3; a browser does not need to be
-open. The condition, including stale known values and the account-only scope, is
-defined in the [domain rules](./domain-rules.md#collection-and-account-reports).
-The alert repeats every cycle while the condition holds, and a failed send is
-logged and retried naturally by the next cycle.
+Configure the optional risk alert in the browser under `Risk > Config`, not in
+TOML or the env file. The bot must be a member of the group with permission to
+send messages. The owner sets the high-leverage threshold, chat id, bot token,
+and `Telegram alerts` switch there; the bot token is write-only and the stored
+value is never returned. With the switch off, or with either the token or the
+chat id missing, the feature stays disabled without failing startup.
 
+After every completed collection cycle, the server evaluates the stored point
+and sends one message when any supported account's known real leverage is
+strictly above the configured threshold; a browser does not need to be open. The
+condition, including stale known values and the account-only scope, is defined
+in the [domain rules](./domain-rules.md#collection-and-account-reports). The
+alert repeats every cycle while the condition holds, and a failed send is logged
+and retried naturally by the next cycle. The notifier reads the stored settings
+after every completed cycle, so changes do not need a restart.
+
+The bot token is sealed with the master key, so saving it requires that key.
+Without the key, clear the token and save again to persist the other fields.
 Telegram uses its own explicit proxy policy so it never changes exchange
 routing:
 
 ```toml
-[telegram]
-chat_id = "-1001234567890"
-
 [telegram.proxy]
 mode = "proxy"
 url = "http://127.0.0.1:7893"
@@ -233,8 +238,8 @@ url = "http://127.0.0.1:7893"
 the no-credentials rule and the prohibition on reading proxy environment
 variables. Leave it `direct` when the host reaches `api.telegram.org` directly.
 In local development, the fake `leverage-warning` seed sends a real message when
-Telegram is configured; use a test group or omit the token when that is not
-wanted.
+Telegram is configured; use a test group or turn the alerts switch off when that
+is not wanted.
 
 ### Logging
 
@@ -273,8 +278,13 @@ Replace `collection.proxy.mode = "environment"` with `direct`, or with `proxy`
 and an explicit URL. Existing proxy environment variables no longer route
 runtime or recording traffic. For recording, configure `[proxy]` in its separate
 TOML file. An omitted policy defaults to direct; an explicit `environment` mode
-fails rather than silently switching routes. Secrets and stored data do not need
-migration.
+fails rather than silently switching routes. Other secrets and stored data do
+not need migration.
+
+`TG_RISK_TOKEN` is retired; remove it from the env file and enter the token once
+in `Risk > Config`. The Telegram chat id is no longer TOML; remove
+`telegram.chat_id` and enter it in the browser. An unknown `telegram.chat_id`
+field fails startup.
 
 | Previous field                                        | Replacement                                                                             |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -290,6 +300,7 @@ migration.
 | `jobs.lease_duration`                                 | Remove; the worker lease is 2 minutes and renews during long cycles                     |
 | `collection.default_interval`                         | Remove; new portfolios start at 30 minutes; edit each portfolio's interval in settings  |
 | `collection.stagger`                                  | Remove; collection cycles wait 3 seconds between identities                             |
+| `telegram.chat_id`                                    | Remove; enter the chat id in `Risk > Config`                                            |
 
 Existing portfolio intervals and financial history are unaffected. Both CLI user
 creation and subsequent portfolio creation use the same 30-minute initial

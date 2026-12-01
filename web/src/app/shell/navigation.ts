@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Layers,
   Settings,
+  ShieldAlert,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -41,6 +42,8 @@ export interface ModuleDefinition {
   groupLabel: string | null;
   defaultPathSuffix: string;
   subviews: readonly ModuleSubview[];
+  /** Render the tab row even when the module has a single subview. */
+  alwaysShowTabs?: boolean;
 }
 
 export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
@@ -91,6 +94,16 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
       { label: "Capital flows", pathSuffix: "/capital", tab: CAPITAL_TABS[0] },
       { label: "Boundary events", pathSuffix: "/capital", tab: CAPITAL_TABS[1] },
     ],
+  },
+  {
+    id: "risk",
+    label: "Risk",
+    icon: ShieldAlert,
+    groupId: "portfolio",
+    groupLabel: "Portfolio",
+    defaultPathSuffix: "/risk/config",
+    subviews: [{ label: "Config", pathSuffix: "/risk/config" }],
+    alwaysShowTabs: true,
   },
   {
     id: "identities",
@@ -183,7 +196,7 @@ export function pageHeading(pathname: string, search = ""): PageHeading {
   if (!route || !module) {
     return { title: "Plutus", documentTitle: "Plutus", tabs: [] };
   }
-  if (module.subviews.length < 2) {
+  if (module.subviews.length < 2 && !module.alwaysShowTabs) {
     const label = module.subviews[0]?.label ?? module.label;
     return { title: label, documentTitle: label, tabs: [] };
   }

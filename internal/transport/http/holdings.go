@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"github.com/rbee3u/plutus/internal/service/financial"
+	"github.com/rbee3u/plutus/internal/service/risk"
+	"github.com/rbee3u/plutus/internal/shared/decimal"
 	"github.com/rbee3u/plutus/internal/transport/http/api"
 )
 
@@ -15,7 +17,18 @@ func (a *API) GetOverview(ctx context.Context, request api.GetOverviewRequestObj
 	if a.Financial == nil {
 		return nil, ErrNotImplemented
 	}
-	view, err := a.Financial.Overview(ctx, sc.portfolioContext())
+	if a.Risk == nil {
+		return nil, ErrNotImplemented
+	}
+	// Settings are advisory here: an unreadable or malformed value keeps the
+	// documented default so the Overview still renders.
+	threshold, _ := decimal.Parse(risk.DefaultThreshold)
+	if settings, err := a.Risk.Get(ctx, sc.user.ID); err == nil {
+		if configured, ok := decimal.Parse(settings.Threshold); ok {
+			threshold = configured
+		}
+	}
+	view, err := a.Financial.Overview(ctx, sc.portfolioContext(), threshold)
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +46,7 @@ func (a *API) GetOverview(ctx context.Context, request api.GetOverviewRequestObj
 		}
 		platforms = append(platforms, api.TreePlatform{Platform: p.Platform, Label: p.Label, ValueUsd: p.ValueUSD, Completeness: api.Completeness(p.Completeness), Identities: identities})
 	}
-	return api.GetOverview200JSONResponse{Context: toAPIContext(&view.Context), Point: toAPIPointPtr(view.Point), Platforms: platforms, Issues: toAPIIssues(view.Issues)}, nil
+	return api.GetOverview200JSONResponse{Context: toAPIContext(&view.Context), LeverageThreshold: view.LeverageThreshold, Point: toAPIPointPtr(view.Point), Platforms: platforms, Issues: toAPIIssues(view.Issues)}, nil
 }
 
 func (a *API) ListBalances(ctx context.Context, request api.ListBalancesRequestObject) (api.ListBalancesResponseObject, error) {

@@ -307,7 +307,7 @@ func TestManualDebtPricesMissingValuesAndTree(t *testing.T) {
 	if point.Point.TotalUSD != "0" {
 		t.Fatalf("debt %+v", point)
 	}
-	tree, err := h.financial.Overview(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"})
+	tree, err := h.financial.Overview(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}, nil)
 	if err != nil || len(tree.Platforms[0].Identities[0].Accounts) != 2 {
 		t.Fatalf("net zero holdings %v %v", tree, err)
 	}
@@ -333,13 +333,13 @@ func TestManualDebtPricesMissingValuesAndTree(t *testing.T) {
 	manualSave(t, h, item, "BTC", "0")
 	a.usd = "0"
 	empty, _ := h.runCycle()
-	tree, err = h.financial.Overview(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"})
+	tree, err = h.financial.Overview(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}, nil)
 	if err != nil || empty.Point.AccountCount != 2 || len(tree.Platforms[0].Identities[0].Accounts) != 0 {
 		t.Fatalf("empty %v %+v %v", tree, empty, err)
 	}
 	a.positions = true
 	h.runCycle()
-	tree, err = h.financial.Overview(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"})
+	tree, err = h.financial.Overview(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}, nil)
 	if err != nil || len(tree.Platforms[0].Identities[0].Accounts) != 1 {
 		t.Fatalf("position retained %v %v", tree, err)
 	}
@@ -466,7 +466,7 @@ func TestManualExcludedRecordsStayEditableAndInvalidConnectionsDoNotBlock(t *tes
 	if view, err := h.financial.AccountBalances(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}, account.AccountID); err != nil || len(view.Balances) != 1 || !view.Balances[0].Excluded || view.Balances[0].Equity != "1" || view.Balances[0].ManualChange != "updated" || view.Balances[0].EquityUSD != nil {
 		t.Fatalf("excluded read %+v %v", view, err)
 	}
-	tree, err := h.financial.Overview(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"})
+	tree, err := h.financial.Overview(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -492,7 +492,7 @@ func TestManualBalancePresentationBeforeAndBetweenCollections(t *testing.T) {
 	if err != nil || len(view.Balances) != 1 || view.Balances[0].Equity != "100" {
 		t.Fatalf("account before collection: %+v %v", view, err)
 	}
-	tree, err := h.financial.Overview(h.ctx, p)
+	tree, err := h.financial.Overview(h.ctx, p, nil)
 	if err != nil || len(tree.Platforms) != 1 || len(tree.Platforms[0].Identities[0].Accounts) != 1 || tree.Point != nil {
 		t.Fatalf("tree before collection: %+v %v", tree, err)
 	}
@@ -541,7 +541,7 @@ func TestManualBalancePresentationBeforeAndBetweenCollections(t *testing.T) {
 		t.Fatalf("applied deletion: %+v %v", list, err)
 	}
 	manualSave(t, h, item, "USD", "200")
-	tree, err = h.financial.Overview(h.ctx, p)
+	tree, err = h.financial.Overview(h.ctx, p, nil)
 	if err != nil || len(tree.Platforms[0].Identities[0].Accounts) != 1 || tree.Point.TotalUSD != "0" {
 		t.Fatalf("pending account hidden: %+v %v", tree, err)
 	}

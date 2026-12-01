@@ -316,6 +316,10 @@ export type ValuationPointSummary = {
 
 export type Overview = {
     context: ReadContext;
+    /**
+     * High-leverage threshold used for the account warning flags in this response. Null when the read supplied no threshold.
+     */
+    leverageThreshold?: NullableDecimal;
     point: ValuationPointSummary | null;
     platforms: Array<TreePlatform>;
     issues: Array<Issue>;
@@ -359,6 +363,14 @@ export type AccountValuation = {
      * Platform-reported, unscaled account margin ratio. Its label and denominator depend on the immutable platform and account scope.
      */
     marginRatio: NullableDecimal;
+    /**
+     * Unrounded absolute open-position notional divided by adjusted equity; null when unknown or outside a supported scope.
+     */
+    realLeverage: NullableDecimal;
+    /**
+     * True only when realLeverage is known and strictly above the configured threshold.
+     */
+    highLeverage: boolean;
     omitted: Array<OmittedBalance>;
     /**
      * Last user quantity adjustment, distinct from report observation time.
@@ -1239,6 +1251,55 @@ export type ValuationSeriesPoint = {
     completeness: Completeness;
 };
 
+export type RiskConfig = {
+    /**
+     * Decimal string from 0.1 to 100 with at most two fractional digits.
+     */
+    leverageThreshold: string;
+    telegram: RiskTelegramConfig;
+    /**
+     * Edit version; zero when nothing is saved yet.
+     */
+    version: number;
+    updatedAt?: string | null;
+};
+
+export type RiskTelegramConfig = {
+    enabled: boolean;
+    chatId: string;
+    tokenConfigured: boolean;
+    tokenSetAt?: string | null;
+};
+
+export type PutRiskConfigRequest = {
+    leverageThreshold: string;
+    telegram: PutRiskTelegramConfig;
+};
+
+export type PutRiskTelegramConfig = {
+    enabled: boolean;
+    chatId: string;
+    /**
+     * Omit to keep the stored token. BotFather token in the form id:secret.
+     */
+    token?: string;
+};
+
+export type RiskTelegramTestRequest = {
+    chatId: string;
+    /**
+     * Omit to use the stored token. BotFather token in the form id:secret.
+     */
+    token?: string;
+};
+
+export type RiskTelegramTestResult = {
+    messageId: number;
+    chatTitle: string;
+    botUsername: string;
+    sentAt: string;
+};
+
 export type ListOffset = number;
 
 export type ListLimit = number;
@@ -1290,7 +1351,7 @@ export type TimeTo = string;
 export type PeriodKind2 = PeriodKind;
 
 /**
- * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+ * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
  */
 export type EditVersion = string;
 
@@ -1803,7 +1864,7 @@ export type DeletePortfolioData = {
     body?: never;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -1913,7 +1974,7 @@ export type PatchPortfolioData = {
     body: PatchPortfolioRequest;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -2171,7 +2232,7 @@ export type PatchIdentityData = {
     body: PatchIdentityRequest;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -2237,7 +2298,7 @@ export type ArchiveIdentityData = {
     body?: never;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -2303,7 +2364,7 @@ export type DeleteIdentityCredentialsData = {
     body?: never;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -2369,7 +2430,7 @@ export type PutIdentityCredentialsData = {
     body: PutCredentialsRequest;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -2501,7 +2562,7 @@ export type EnableIdentityConnectionData = {
     body?: never;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -2575,7 +2636,7 @@ export type DisableIdentityConnectionData = {
     body?: never;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -3759,7 +3820,7 @@ export type DeleteCapitalFlowData = {
     body?: never;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -3869,7 +3930,7 @@ export type PatchCapitalFlowData = {
     body: PatchCapitalFlowRequest;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -4038,7 +4099,7 @@ export type PutAssetMappingData = {
     body: PutAssetMappingRequest;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -4100,7 +4161,7 @@ export type PutAssetExclusionData = {
     body: PutAssetExclusionRequest;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -4314,7 +4375,7 @@ export type CreateManualBalanceData = {
     body: CreateManualBalance;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -4380,7 +4441,7 @@ export type DeleteManualBalanceData = {
     body?: never;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -4447,7 +4508,7 @@ export type UpdateManualBalanceData = {
     body: UpdateManualBalance;
     headers: {
         /**
-         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion permits zero.
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
          */
         'If-Edit-Version': string;
         /**
@@ -4570,3 +4631,154 @@ export type GetAccountReportResponses = {
 };
 
 export type GetAccountReportResponse = GetAccountReportResponses[keyof GetAccountReportResponses];
+
+export type GetRiskConfigData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/risk/config';
+};
+
+export type GetRiskConfigErrors = {
+    /**
+     * Problem details.
+     */
+    401: Problem;
+    /**
+     * Problem details.
+     */
+    500: Problem;
+    /**
+     * Problem details.
+     */
+    default: Problem;
+};
+
+export type GetRiskConfigError = GetRiskConfigErrors[keyof GetRiskConfigErrors];
+
+export type GetRiskConfigResponses = {
+    /**
+     * Risk settings, or the defaults when nothing is saved.
+     */
+    200: RiskConfig;
+};
+
+export type GetRiskConfigResponse = GetRiskConfigResponses[keyof GetRiskConfigResponses];
+
+export type PutRiskConfigData = {
+    body: PutRiskConfigRequest;
+    headers: {
+        /**
+         * Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+         */
+        'If-Edit-Version': string;
+        /**
+         * Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
+         */
+        'X-CSRF-Token'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/risk/config';
+};
+
+export type PutRiskConfigErrors = {
+    /**
+     * Problem details.
+     */
+    400: Problem;
+    /**
+     * Problem details.
+     */
+    401: Problem;
+    /**
+     * Problem details.
+     */
+    403: Problem;
+    /**
+     * Problem details.
+     */
+    412: Problem;
+    /**
+     * Problem details.
+     */
+    422: Problem;
+    /**
+     * Problem details.
+     */
+    500: Problem;
+    /**
+     * Problem details.
+     */
+    503: Problem;
+    /**
+     * Problem details.
+     */
+    default: Problem;
+};
+
+export type PutRiskConfigError = PutRiskConfigErrors[keyof PutRiskConfigErrors];
+
+export type PutRiskConfigResponses = {
+    /**
+     * Saved settings; the stored token is never echoed.
+     */
+    200: RiskConfig;
+};
+
+export type PutRiskConfigResponse = PutRiskConfigResponses[keyof PutRiskConfigResponses];
+
+export type PostRiskTelegramTestData = {
+    body: RiskTelegramTestRequest;
+    headers?: {
+        /**
+         * Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
+         */
+        'X-CSRF-Token'?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/risk/config/telegram/test';
+};
+
+export type PostRiskTelegramTestErrors = {
+    /**
+     * Problem details.
+     */
+    400: Problem;
+    /**
+     * Problem details.
+     */
+    401: Problem;
+    /**
+     * Problem details.
+     */
+    403: Problem;
+    /**
+     * Problem details.
+     */
+    422: Problem;
+    /**
+     * Problem details.
+     */
+    500: Problem;
+    /**
+     * Problem details.
+     */
+    503: Problem;
+    /**
+     * Problem details.
+     */
+    default: Problem;
+};
+
+export type PostRiskTelegramTestError = PostRiskTelegramTestErrors[keyof PostRiskTelegramTestErrors];
+
+export type PostRiskTelegramTestResponses = {
+    /**
+     * Telegram accepted the test message.
+     */
+    200: RiskTelegramTestResult;
+};
+
+export type PostRiskTelegramTestResponse = PostRiskTelegramTestResponses[keyof PostRiskTelegramTestResponses];

@@ -64,7 +64,9 @@ func (s *Service) Detail(ctx context.Context, p PortfolioContext, cycleID uuid.U
 }
 
 // DetailForHistory returns one point without confirmed-empty account rows.
-// The point's account count still includes them, as Overview's tree does.
+// The point's account count still includes them, as Overview's tree does. The
+// displayed accounts carry real leverage for display; the warning itself is
+// never evaluated because History does not present one.
 func (s *Service) DetailForHistory(ctx context.Context, p PortfolioContext, cycleID uuid.UUID) (PointDetail, error) {
 	return mysql.WithReadContext(ctx, s.db, func(ctx context.Context) (PointDetail, error) {
 		detail, err := s.detail(ctx, p, cycleID)
@@ -76,6 +78,7 @@ func (s *Service) DetailForHistory(ctx context.Context, p PortfolioContext, cycl
 			return PointDetail{}, err
 		}
 		detail.Accounts = hideHistoricalEmpty(detail.Accounts, empty)
+		s.applyHistoricalRealLeverage(ctx, p, &detail)
 		return detail, nil
 	})
 }
@@ -154,6 +157,18 @@ func (s *Service) Snapshot(ctx context.Context, p PortfolioContext, day string) 
 			return PointDetail{}, err
 		}
 		detail.Accounts = hideHistoricalEmpty(detail.Accounts, empty)
+		s.applyHistoricalRealLeverage(ctx, p, &detail)
 		return detail, nil
 	})
+}
+
+// applyHistoricalRealLeverage fills display-only real leverage for a retained
+// point so History shows the same ratio as Overview. It never evaluates the
+// warning because History does not present a current warning, and it skips a
+// point whose detail is being pruned so missing positions cannot read as zero.
+func (s *Service) applyHistoricalRealLeverage(ctx context.Context, p PortfolioContext, detail *PointDetail) {
+	if detail.Point.DetailState != "full" && detail.Point.DetailState != "daily" {
+		return
+	}
+	_ = s.applyRealLeverage(ctx, p, &detail.Point, detail.Accounts, nil)
 }

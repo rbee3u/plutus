@@ -14,7 +14,6 @@ const (
 	envDSNFile       = "PLUTUS_DSN_FILE"
 	envMasterKey     = "PLUTUS_MASTER_KEY"
 	envMasterKeyFile = "PLUTUS_MASTER_KEY_FILE"
-	envTelegramToken = "TG_RISK_TOKEN" // #nosec G101 -- Environment variable name, not a secret value.
 
 	defaultListenAddress        = "0.0.0.0"
 	defaultPort                 = 8080
@@ -130,17 +129,10 @@ type Proxy struct {
 	URL  string
 }
 
-// Telegram holds the optional high-leverage alert bot settings. The token is a
-// secret and must never be logged.
+// Telegram holds the deployment proxy for Bot API calls. The bot token and chat
+// id are owner settings in the database, not process configuration.
 type Telegram struct {
-	BotToken string
-	ChatID   string
-	Proxy    Proxy
-}
-
-// Enabled reports whether both the bot token and chat id are configured.
-func (t Telegram) Enabled() bool {
-	return t.BotToken != "" && t.ChatID != ""
+	Proxy Proxy
 }
 
 // Database holds the MySQL DSN and development-reset permission. The DSN must never be logged.

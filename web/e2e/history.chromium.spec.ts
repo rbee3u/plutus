@@ -39,6 +39,8 @@ const treeAccount: AccountValuation = {
   initialMarginRatio: null,
   maintenanceMarginRatio: null,
   marginRatio: "67.48",
+  realLeverage: "1.29",
+  highLeverage: false,
   accountId: "00000000-0000-7000-8000-000000000101",
   accountName: "Portfolio margin",
   accountType: "portfolio_margin",
