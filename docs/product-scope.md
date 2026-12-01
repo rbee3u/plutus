@@ -31,17 +31,17 @@ Optional Telegram risk alerts repeat the same high-leverage condition after each
 completed collection cycle. They are a best-effort convenience, not a monitoring
 service, margin call, or durable notification history.
 
-Holdings has independent balances, exposure, futures, earn, and dual investment
-views, with balances as the default. Earn preserves source product granularity
-and qualifies rates, amounts, rewards, and lifecycle stages. Options is not
-offered. Balances show a per-asset risk exposure for supported unified accounts;
-contract-only assets appear as zero-spot rows. Exposure shows the signed coin
-quantity by canonical asset summed across every selected account and platform,
-with account contributions, partial and unknown rows, and stale or missing
-coverage disclosed. It adds a signed USD composition of stablecoin,
-non-stablecoin, and total exposure value; the composition is a display
-reference, not a valuation, net-worth total, liquidation measure, or margin
-ratio.
+Holdings has independent balances, futures, earn, and dual investment views,
+with balances as the default. Earn preserves source product granularity and
+qualifies rates, amounts, rewards, and lifecycle stages. Options is not offered.
+Balances show a per-asset risk exposure for supported unified accounts;
+contract-only assets appear as zero-spot rows. Risk has Exposure and Config
+views, with Exposure as the default. Exposure shows the signed coin quantity by
+canonical asset summed across every selected account and platform, with account
+contributions, partial and unknown rows, and stale or missing coverage
+disclosed. It adds a gross USD composition of stablecoin, non-stablecoin, and
+total exposure value; the composition is a display reference, not a valuation,
+net-worth total, liquidation measure, or margin ratio.
 
 ## History presentation
 

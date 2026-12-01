@@ -1612,7 +1612,7 @@ type ExposureSummary struct {
 	Freshness    Freshness    `json:"freshness"`
 	LongCount    int          `json:"longCount"`
 
-	// NonStablecoinValueUsd Signed sum of known non-stablecoin row values; null when no non-stablecoin value is known and zero is not proven.
+	// NonStablecoinValueUsd Sum of absolute known non-stablecoin row values; null when no non-stablecoin value is known and zero is not proven.
 	NonStablecoinValueUsd *NullableDecimal `json:"nonStablecoinValueUsd"`
 	PartialCount          int              `json:"partialCount"`
 	ShortCount            int              `json:"shortCount"`
@@ -1620,10 +1620,10 @@ type ExposureSummary struct {
 	// StablecoinSymbols Canonical symbols classified as stablecoins in the filtered rows, sorted.
 	StablecoinSymbols []string `json:"stablecoinSymbols"`
 
-	// StablecoinValueUsd Signed sum of known stablecoin row values; null when no stablecoin value is known and zero is not proven.
+	// StablecoinValueUsd Sum of absolute known stablecoin row values; null when no stablecoin value is known and zero is not proven.
 	StablecoinValueUsd *NullableDecimal `json:"stablecoinValueUsd"`
 
-	// TotalValueUsd Signed sum of all known row values. May be a known partial sum while one class is unknown; null when no value is known and zero is not proven.
+	// TotalValueUsd Sum of absolute known row values. May be a known partial sum while one class is unknown; null when no value is known and zero is not proven.
 	TotalValueUsd *NullableDecimal `json:"totalValueUsd"`
 	UnknownCount  int              `json:"unknownCount"`
 

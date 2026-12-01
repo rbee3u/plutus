@@ -8,8 +8,9 @@ import { Badge, CompletenessBadge, FreshnessBadge } from "@/shared/ui/Badge";
 import { HoverDetails } from "@/shared/ui/HoverDetails";
 import { NumericText } from "@/shared/ui/NumericText";
 import shared from "@/shared/styles/page.module.css";
+import summaryStyles from "@/shared/styles/summary.module.css";
 import { ExposureHowItWorks } from "./ExposureHowItWorks";
-import styles from "../styles.module.css";
+import styles from "@/features/risk/styles.module.css";
 
 function plural(count: number, singular: string, pluralForm: string) {
   return `${formatCount(count)} ${count === 1 ? singular : pluralForm}`;
@@ -66,7 +67,7 @@ function ValueNote({
 }) {
   const reasons = valueReasons(summary, coverage);
   if (reasons.length === 0) return null;
-  const text = `USD value is partial · ${reasons.join(" · ")}`;
+  const text = `Gross USD value is partial · ${reasons.join(" · ")}`;
   return (
     <HoverDetails
       className={styles.exposureValueNote}
@@ -76,7 +77,7 @@ function ValueNote({
           <span>{text}</span>
         </>
       }
-      name={`USD value details: ${reasons.join("; ")}`}
+      name={`Gross USD value details: ${reasons.join("; ")}`}
       preferredPlacement="below"
     >
       {summary.unpricedAssetCount > 0 ? (
@@ -97,7 +98,7 @@ function ValueNote({
   );
 }
 
-/** Portfolio-level counts and the signed USD composition instead of a headline numeral. */
+/** Portfolio-level counts and the gross USD composition instead of a headline numeral. */
 export function ExposureSummaryBar({
   context,
   summary,
@@ -118,11 +119,11 @@ export function ExposureSummaryBar({
   if (summary.flatCount > 0) counts.push(`${formatCount(summary.flatCount)} flat`);
   return (
     <>
-      <div className={`${styles.holdingsSummaryBar} ${styles.exposureSummary}`}>
+      <div className={`${summaryStyles.bar} ${summaryStyles.grid}`}>
         <div className={styles.exposureSummaryMain}>
           <div className={styles.exposureSummaryHead}>
-            <span className={styles.holdingsSummaryLabel}>
-              {filtered ? "FILTERED EXPOSURE" : "PORTFOLIO EXPOSURE"}
+            <span className={summaryStyles.label}>
+              {filtered ? "FILTERED GROSS EXPOSURE" : "PORTFOLIO GROSS EXPOSURE"}
             </span>
             <span className={styles.exposureSummaryCounts}>{counts.join(" · ")}</span>
             {summary.partialCount > 0 ? (
@@ -156,8 +157,8 @@ export function ExposureSummaryBar({
           </dl>
           <ValueNote summary={summary} coverage={coverage} />
         </div>
-        <div className={`${styles.holdingsSummaryEnd} ${styles.exposureSummaryEnd}`}>
-          <div className={styles.holdingsSummaryMeta}>
+        <div className={`${summaryStyles.end} ${styles.exposureSummaryEnd}`}>
+          <div className={summaryStyles.meta}>
             <span>
               {context.evaluatedAt
                 ? `Evaluated ${formatInstant(context.evaluatedAt, context.timezone)} · ${context.timezone}`

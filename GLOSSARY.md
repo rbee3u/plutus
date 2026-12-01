@@ -124,10 +124,12 @@ manual balances are included; excluded assets and pending manual edits are
 omitted. _Avoid_: risk exposure as a synonym for the account-level measure, net
 delta, USD exposure, liquidation measure.
 
-**exposure value**: The signed USD reference value of portfolio exposure rows,
-split into stablecoin and non-stablecoin amounts and their total. It is a
-display composition, not a valuation, net worth, hedge, or liquidation measure.
-_Avoid_: portfolio value, net worth, USD exposure, liquidation value.
+**exposure value**: The gross USD reference value of portfolio exposure rows,
+split into stablecoin and non-stablecoin amounts and their total. Each amount
+sums absolute row values, so long and short rows do not offset; the table keeps
+signed values. It is a display composition, not a valuation, net worth, hedge,
+or liquidation measure. _Avoid_: net exposure value, portfolio value, net worth,
+USD exposure, liquidation value.
 
 **stablecoin**: A canonical asset in the maintained USD-pegged set, counted
 separately in exposure value. Classification is by canonical symbol; USD, USDT,

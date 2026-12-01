@@ -14,8 +14,8 @@ import { Badge } from "@/shared/ui/Badge";
 import { DataTable, type DataColumn, type DataRow } from "@/shared/ui/DataTable";
 import { HoverDetails } from "@/shared/ui/HoverDetails";
 import { NumericText } from "@/shared/ui/NumericText";
-import { ObservedCell } from "./ObservedCell";
-import styles from "@/features/holdings/styles.module.css";
+import { ObservedCell } from "@/shared/ui/ObservedCell";
+import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 
 export function ExposureBadges({

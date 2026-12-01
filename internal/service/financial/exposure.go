@@ -38,7 +38,7 @@ const (
 )
 
 // ExposureSummary counts the filtered exposure rows before pagination and
-// reports their signed USD composition.
+// reports their gross USD composition.
 type ExposureSummary struct {
 	AssetCount   int
 	LongCount    int
@@ -46,13 +46,14 @@ type ExposureSummary struct {
 	FlatCount    int
 	PartialCount int
 	UnknownCount int
-	// StablecoinValueUSD is the known stablecoin row value sum; nil means no
-	// known stablecoin value exists, so zero is not proven.
+	// StablecoinValueUSD is the sum of absolute known stablecoin row values;
+	// nil means no known stablecoin value exists, so zero is not proven.
 	StablecoinValueUSD *string
-	// NonStablecoinValueUSD is the known non-stablecoin row value sum.
+	// NonStablecoinValueUSD is the sum of absolute known non-stablecoin row
+	// values.
 	NonStablecoinValueUSD *string
-	// TotalValueUSD is the known row value sum. It may stay a known partial sum
-	// while one class is unknown.
+	// TotalValueUSD is the sum of absolute known row values. It may stay a known
+	// partial sum while one class is unknown.
 	TotalValueUSD *string
 	// UnpricedAssetCount counts filtered rows without a USD value.
 	UnpricedAssetCount int
@@ -747,10 +748,10 @@ func summarizeExposure(rows []ExposureRow, coverageComplete bool, unattributed i
 			summary.UnpricedAssetCount++
 			summary.UnpricedAssetSymbols = append(summary.UnpricedAssetSymbols, row.CanonicalAssetSymbol)
 		} else if isStable {
-			stableSum = decimal.Add(stableSum, row.valueRat)
+			stableSum = decimal.Add(stableSum, decimal.Abs(row.valueRat))
 			stableKnown++
 		} else {
-			nonStableSum = decimal.Add(nonStableSum, row.valueRat)
+			nonStableSum = decimal.Add(nonStableSum, decimal.Abs(row.valueRat))
 			nonStableKnown++
 		}
 		switch row.State {
@@ -781,9 +782,9 @@ func summarizeExposure(rows []ExposureRow, coverageComplete bool, unattributed i
 	return summary
 }
 
-// exposureClassValue keeps unknown distinct from zero: known values sum, an
-// empty class is zero only when coverage is complete, and anything else is
-// unknown.
+// exposureClassValue keeps unknown distinct from zero: known absolute values
+// sum, an empty class is zero only when coverage is complete, and anything
+// else is unknown.
 func exposureClassValue(sum *big.Rat, known, rows int, coverageComplete bool) *string {
 	switch {
 	case known > 0:

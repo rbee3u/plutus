@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from "node:url";
 const sourceRoot = fileURLToPath(new URL("./src/", import.meta.url));
 const featureExports = new Set([
   "holdings/display",
-  "holdings/navigation",
+  "holdings/filters",
   "history/timeWindow",
   "manage/navigation",
 ]);

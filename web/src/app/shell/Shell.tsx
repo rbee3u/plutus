@@ -1,4 +1,4 @@
-import { holdingsStateKey } from "@/features/holdings/navigation";
+import { portfolioViewStateKey } from "@/shared/lib/viewState";
 import { useSessionScope, useSessionActions } from "@/shared/lib/session";
 import { usePortfolios } from "@/shared/lib/usePortfolios";
 import { Menu as MenuIcon, X } from "lucide-react";
@@ -21,7 +21,10 @@ import styles from "@/app/shell/Shell.module.css";
 
 export function Shell() {
   const { userId } = useSessionScope();
-  const stateKey = useCallback((pathname: string) => holdingsStateKey(userId, pathname), [userId]);
+  const stateKey = useCallback(
+    (pathname: string) => portfolioViewStateKey(userId, pathname),
+    [userId],
+  );
   return (
     <SessionNavigationProvider stateKey={stateKey}>
       <ShellContent />

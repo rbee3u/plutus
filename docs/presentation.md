@@ -230,21 +230,19 @@ account reads request the displayed valuation point even after a newer
 collection finishes. Unavailable or expired details offer recovery without
 substituting another point's holdings.
 
-Holdings has independent balances, exposure, futures, earn, and dual investment
-views, with balances as default and no options placeholder. Exposure is the
-portfolio-level view; the balance table keeps its account-level risk exposure.
-Ownership totals belong in Overview, while flat views support browsing distinct
-holding kinds. Each view remembers platform, identity, search, and pagination
-during the application session, scoped by user and portfolio. Internal
-navigation saves outgoing search drafts and restores the target view. Explicit
-URLs, browser history, and reload take precedence; reload preserves only the
-current URL's view state.
+Holdings has independent balances, futures, earn, and dual investment views,
+with balances as default and no options placeholder. The balance table keeps its
+account-level risk exposure. Ownership totals belong in Overview, while flat
+views support browsing distinct holding kinds. Each Holdings and Risk exposure
+view remembers platform, identity, search, and pagination during the application
+session, scoped by user and portfolio. Internal navigation saves outgoing search
+drafts and restores the target view. Explicit URLs, browser history, and reload
+take precedence; reload preserves only the current URL's view state.
 
 ### Filters
 
 Balances, futures, earn, and dual investment filters live in their column
-headers; exposure uses the same controls in a toolbar above its table and mobile
-cards. Labels remain visible with their condition; opening one offers a
+headers. Labels remain visible with their condition; opening one offers a
 single-choice platform or identity list, or a symbol search. Account is
 descriptive, not filterable, because account types differ across platforms and
 structures. Dual uses Pair for its currency search. Headers remain interactive
@@ -327,12 +325,94 @@ editable, with an Excluded hint and no valuation. There is no separate records
 or pending-changes table. Current quantities keep their manual account visible;
 accounts without a report display no invented valuation.
 
+## Risk
+
+### Exposure
+
+`Risk > Exposure` is the portfolio-level signed coin quantity by canonical
+asset. It is the default Risk view; `Risk > Config` follows it. The summary
+shows the asset, long, short, and flat counts as secondary text, partial and
+unknown counts, the three gross exposure values (`Stablecoins`,
+`Non-stablecoins`, `Total`), completeness, freshness, and the evaluated point.
+Each amount sums the absolute value of each filtered row's reference value and
+is a display composition, not a valuation, net worth, hedge, or liquidation
+measure. `FILTERED GROSS EXPOSURE` replaces the label while any platform,
+identity, or asset filter applies.
+
+The three values are 14px tabular amounts under 12px labels, not a headline
+numeral; the counts stay 12px secondary text. Each amount is non-negative: a
+known zero is `$0`, and a class with no known value is `—`. No profit or loss
+color is applied. Below 1240px the evaluated point and `How it works` move below
+the amounts; on narrow screens the amounts stack as label/value rows.
+
+The summary is gross; the table is not. `Net exposure` and `Value (USD)` keep
+their signs, and Total equals the sum of the absolute `Value (USD)` column, not
+its signed sum. A row still nets across accounts before the absolute value, so
+long and short quantities of the same canonical asset on different accounts
+offset.
+
+When a value is missing, a 12px note under the amounts begins
+`Gross USD value is partial` and names unpriced assets, partial rows, missing
+accounts, or unattributed positions; a dotted disclosure lists every unpriced
+canonical symbol. The `Incomplete` badge remains. The note is absent when the
+amounts are complete. `How it works` names the stablecoins present in the view
+and explains the gross composition, the parity rule, the signed table values,
+and the unknown/zero behavior.
+
+Filters stand outside the table so the mobile card view can reuse them:
+`Platform`, `Identity`, and `Asset` search. `Platform` and `Identity` narrow
+account contributions; the asset search narrows rows by canonical or native
+symbol without dropping a matching row's other contributions. Rows are sorted by
+absolute reference value descending, with assets without a value last and
+canonical symbol breaking ties; this release has no sort control.
+
+Columns are `Asset`, `Net exposure`, `Price (USD)`, `Value (USD)`, `Accounts`,
+and `Issues`, preceded by a disclosure control. `Net exposure` is the signed
+quantity, right aligned, with quantity precision and no leading `+`; a known
+zero is `0` and a fully unknown total is `—`. `Asset` carries the state badges:
+`Partial` when known accounts are summed with unknown ones, `Unknown` when no
+contribution is known, `Flat` for a complete zero, and `Stale` when a
+contributing report is carried forward. `Price (USD)` is the reference price; a
+dotted disclosure names the contributing platform, native symbol, and whether it
+is a spot or contract mark price. `Value (USD)` is the net quantity times that
+reference price and keeps its sign without profit colors; a known zero is `$0`
+and an unavailable value is `—`. `Accounts` shows the contributing account count
+with a secondary unknown count or stale hint. `Issues` stays `—` when healthy
+and otherwise discloses stale or unknown-input badges.
+
+A row expands in place to `Contributions`: `Platform`, `Identity`, `Account`,
+`Contribution`, and `State`, followed by a total. Contributions are shown at
+account granularity, including zero-flat accounts and contract-only accounts;
+unknown accounts keep `—` and a disclosure naming the unavailable input. The
+total repeats the row's net quantity. The detail uses the same point and account
+filters as the row.
+
+A coverage notice above the table names missing accounts, stale accounts,
+excluded assets, and unattributed positions. Missing accounts and unattributed
+positions make the list incomplete and mean known totals may omit holdings;
+excluded assets are omitted deliberately and are disclosed without making the
+list incomplete. `How it works` opens a short disclosure of the formula, the
+gross USD composition and stablecoin classification, the value omission and
+unknown rules, the dual investment and pending manual rules, the cross-platform
+caveat, the row-level netting caveat, and the option blind spot. Page Issues
+names every omission.
+
+At widths up to 900px the table becomes a card list. Each card shows the asset
+and state, net quantity, value, accounts, and reference price; its header is a
+button that expands the same contribution list. Filter controls stack and stay
+outside the cards. The summary amounts stack as label/value rows, and the
+evaluated point and `How it works` follow them.
+
+Empty states distinguish no valuation point, an incomplete account set, no
+filter match, and a complete absence of exposure. A partial or unknown row is
+never replaced by a zero or hidden.
+
 ### Risk configuration
 
 `Risk` joins the Portfolio navigation group beside `Holdings`, `History`, and
-`Capital`. Its first subview is `Config` at `/p/{portfolioId}/risk/config`.
-Because the module has one subview today, the shell renders a one-item tab row
-rather than hiding it.
+`Capital`. It has two subviews: `Exposure` (default) at
+`/p/{portfolioId}/risk/exposure`, moved from Holdings, and `Config` at
+`/p/{portfolioId}/risk/config`.
 
 The high-leverage threshold uses leverage precision and accepts 0.1 to 100 with
 at most two decimals. A stored bot token renders as a `Configured` row with a
@@ -415,79 +495,6 @@ on hover, focus, or click; their Unrealized PnL is the actual coin-settled
 result, with a zero contribution from positions settled in another coin. A
 contract mark price fallback is shown with a dotted disclosure on Price and is
 not used for valuation.
-
-### Portfolio exposure
-
-`Exposure` is the portfolio-level signed coin quantity by canonical asset. It
-sits after `Balances` and before `Futures`. The summary shows the asset, long,
-short, and flat counts as secondary text, partial and unknown counts, the three
-signed exposure values (`Stablecoins`, `Non-stablecoins`, `Total`),
-completeness, freshness, and the evaluated point. The amounts use each row's
-reference value and are a display composition, not a valuation, net worth,
-hedge, or liquidation measure. `FILTERED EXPOSURE` replaces the label while any
-platform, identity, or asset filter applies.
-
-The three values are 14px tabular amounts under 12px labels, not a headline
-numeral; the counts stay 12px secondary text. Each amount keeps its sign: a
-known zero is `$0`, a known negative is `-$...`, and a class with no known value
-is `—`. No profit or loss color is applied. Below 1240px the evaluated point and
-`How it works` move below the amounts; on narrow screens the amounts stack as
-label/value rows.
-
-When a value is missing, a 12px note under the amounts begins
-`USD value is partial` and names unpriced assets, partial rows, missing
-accounts, or unattributed positions; a dotted disclosure lists every unpriced
-canonical symbol. The `Incomplete` badge remains. The note is absent when the
-amounts are complete. `How it works` names the stablecoins present in the view
-and explains the signed composition, the parity rule, and the unknown/zero
-behavior.
-
-Filters stand outside the table so the mobile card view can reuse them:
-`Platform`, `Identity`, and `Asset` search. `Platform` and `Identity` narrow
-account contributions; the asset search narrows rows by canonical or native
-symbol without dropping a matching row's other contributions. Rows are sorted by
-absolute reference value descending, with assets without a value last and
-canonical symbol breaking ties; this release has no sort control.
-
-Columns are `Asset`, `Net exposure`, `Price (USD)`, `Value (USD)`, `Accounts`,
-and `Issues`, preceded by a disclosure control. `Net exposure` is the signed
-quantity, right aligned, with quantity precision and no leading `+`; a known
-zero is `0` and a fully unknown total is `—`. `Asset` carries the state badges:
-`Partial` when known accounts are summed with unknown ones, `Unknown` when no
-contribution is known, `Flat` for a complete zero, and `Stale` when a
-contributing report is carried forward. `Price (USD)` is the reference price; a
-dotted disclosure names the contributing platform, native symbol, and whether it
-is a spot or contract mark price. `Value (USD)` is the net quantity times that
-reference price and keeps its sign without profit colors; a known zero is `$0`
-and an unavailable value is `—`. `Accounts` shows the contributing account count
-with a secondary unknown count or stale hint. `Issues` stays `—` when healthy
-and otherwise discloses stale or unknown-input badges.
-
-A row expands in place to `Contributions`: `Platform`, `Identity`, `Account`,
-`Contribution`, and `State`, followed by a total. Contributions are shown at
-account granularity, including zero-flat accounts and contract-only accounts;
-unknown accounts keep `—` and a disclosure naming the unavailable input. The
-total repeats the row's net quantity. The detail uses the same point and account
-filters as the row.
-
-A coverage notice above the table names missing accounts, stale accounts,
-excluded assets, and unattributed positions. Missing accounts and unattributed
-positions make the list incomplete and mean known totals may omit holdings;
-excluded assets are omitted deliberately and are disclosed without making the
-list incomplete. `How it works` opens a short disclosure of the formula, the
-signed USD composition and stablecoin classification, the value omission and
-unknown rules, the dual investment and pending manual rules, the cross-platform
-caveat, and the option blind spot. Page Issues names every omission.
-
-At widths up to 900px the table becomes a card list. Each card shows the asset
-and state, net quantity, value, accounts, and reference price; its header is a
-button that expands the same contribution list. Filter controls stack and stay
-outside the cards. The summary amounts stack as label/value rows, and the
-evaluated point and `How it works` follow them.
-
-Empty states distinguish no valuation point, an incomplete account set, no
-filter match, and a complete absence of exposure. A partial or unknown row is
-never replaced by a zero or hidden.
 
 ### Futures
 

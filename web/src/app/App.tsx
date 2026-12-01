@@ -14,11 +14,11 @@ import { IdentitiesPage } from "@/features/manage/pages/IdentitiesPage";
 import { ValuationPointsPage } from "@/features/history/pages/ValuationPointsPage";
 import { ValueChangesPage } from "@/features/history/pages/ValueChangesPage";
 import { BalancesPage } from "@/features/holdings/pages/BalancesPage";
-import { ExposurePage } from "@/features/holdings/pages/ExposurePage";
 import { EarnPositionsPage } from "@/features/holdings/pages/EarnPositionsPage";
 import { DualPositionsPage } from "@/features/holdings/pages/DualPositionsPage";
 import { PositionsPage } from "@/features/holdings/pages/PositionsPage";
 import { OverviewPage } from "@/features/overview/pages/OverviewPage";
+import { ExposurePage } from "@/features/risk/pages/ExposurePage";
 import { RiskConfigPage } from "@/features/risk/pages/RiskConfigPage";
 import { PortfolioSettingsPage } from "@/features/settings/pages/PortfolioSettingsPage";
 import { SecuritySettingsPage } from "@/features/settings/pages/SecuritySettingsPage";
@@ -59,14 +59,14 @@ export function App() {
                 <Route path="overview" element={<OverviewPage />} />
                 <Route path="holdings" element={<Navigate to="balances" replace />} />
                 <Route path="holdings/balances" element={<BalancesPage />} />
-                <Route path="holdings/exposure" element={<ExposurePage />} />
                 <Route path="holdings/futures" element={<PositionsPage />} />
                 <Route path="holdings/earn" element={<EarnPositionsPage />} />
                 <Route path="holdings/dual-investment" element={<DualPositionsPage />} />
                 <Route path="history" element={<ValuationPointsPage />} />
                 <Route path="history/value-changes" element={<ValueChangesPage />} />
                 <Route path="capital" element={<CapitalPage />} />
-                <Route path="risk" element={<Navigate to="config" replace />} />
+                <Route path="risk" element={<Navigate to="exposure" replace />} />
+                <Route path="risk/exposure" element={<ExposurePage />} />
                 <Route path="risk/config" element={<RiskConfigPage />} />
                 <Route path="data" element={<Navigate to="identities" replace />} />
                 <Route path="data/identities" element={<IdentitiesPage />} />

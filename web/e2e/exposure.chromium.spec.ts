@@ -22,8 +22,8 @@ const list: ExposureList = {
     partialCount: 1,
     unknownCount: 1,
     stablecoinValueUsd: "1000",
-    nonStablecoinValueUsd: "32405.2",
-    totalValueUsd: "33405.2",
+    nonStablecoinValueUsd: "39005.2",
+    totalValueUsd: "40005.2",
     unpricedAssetCount: 1,
     unpricedAssetSymbols: ["LINK"],
     stablecoinSymbols: ["USDT"],
@@ -263,9 +263,16 @@ async function fixture(page: Page) {
 
 test("Exposure discloses states, reference values, and account contributions", async ({ page }) => {
   await fixture(page);
-  await page.goto(`/p/${portfolioId}/holdings/exposure`);
+  await page.goto(`/p/${portfolioId}/risk/exposure`);
 
-  await expect(page.getByText("PORTFOLIO EXPOSURE", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Risk", exact: true })).toBeVisible();
+  const riskTabs = page.getByRole("navigation", { name: "Risk views" });
+  await expect(riskTabs.getByRole("link")).toHaveText(["Exposure", "Config"]);
+  await expect(riskTabs.getByRole("link", { name: "Exposure", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByText("PORTFOLIO GROSS EXPOSURE", { exact: true })).toBeVisible();
   await expect(
     page.getByText("6 assets · 2 long · 1 short · 1 flat", { exact: true }),
   ).toBeVisible();
@@ -273,11 +280,11 @@ test("Exposure discloses states, reference values, and account contributions", a
   await expect(page.getByText("Non-stablecoins", { exact: true })).toBeVisible();
   await expect(page.getByText("Total", { exact: true })).toBeVisible();
   await expect(page.getByText("$1,000", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("$32,405.2", { exact: true })).toBeVisible();
-  await expect(page.getByText("$33,405.2", { exact: true })).toBeVisible();
-  const valueNote = page.getByRole("button", { name: /USD value details/ });
+  await expect(page.getByText("$39,005.2", { exact: true })).toBeVisible();
+  await expect(page.getByText("$40,005.2", { exact: true })).toBeVisible();
+  const valueNote = page.getByRole("button", { name: /Gross USD value details/ });
   await expect(valueNote).toBeVisible();
-  await expect(valueNote).toContainText("USD value is partial");
+  await expect(valueNote).toContainText("Gross USD value is partial");
   await expect(valueNote).toContainText("1 asset without a USD value (LINK)");
   await expect(page.getByText("1 partial", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("1 unknown", { exact: true }).first()).toBeVisible();
@@ -293,6 +300,7 @@ test("Exposure discloses states, reference values, and account contributions", a
     "Issues",
   ]);
   await expect(page.getByRole("row")).toHaveCount(7);
+  await expect(page.getByRole("row").filter({ hasText: "ETH" })).toContainText("-$3,300");
   await expect(page.getByText("Partial", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Unknown", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Flat", { exact: true }).first()).toBeVisible();
@@ -314,7 +322,7 @@ test("Exposure discloses states, reference values, and account contributions", a
   );
   await expect(page.getByRole("dialog")).toContainText("Options are not collected");
   await expect(page.getByRole("dialog")).toContainText(
-    "The three USD amounts are a signed display composition",
+    "The three USD amounts are a gross display composition",
   );
   await expect(page.getByRole("dialog")).toContainText("This view classifies: USDT");
   await page.keyboard.press("Escape");
@@ -323,8 +331,9 @@ test("Exposure discloses states, reference values, and account contributions", a
 test("Exposure uses cards and keeps contributions on mobile", async ({ page }) => {
   await fixture(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/p/${portfolioId}/holdings/exposure`);
+  await page.goto(`/p/${portfolioId}/risk/exposure`);
   await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(page.getByText("PORTFOLIO GROSS EXPOSURE", { exact: true })).toBeVisible();
   await expect(page.getByText("Stablecoins", { exact: true })).toBeVisible();
   await expect(page.getByText("Non-stablecoins", { exact: true })).toBeVisible();
   await expect(page.getByText("Total", { exact: true })).toBeVisible();

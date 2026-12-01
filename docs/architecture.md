@@ -179,11 +179,12 @@ independent lifetimes. Session lists use a user-scoped cache discarded when
 unused or logged out, with reads on entry and revocation but no background
 retry, focus, or reconnect refresh.
 
-Holdings shares request conversion, recovery, pagination, and account report
-reads; pages own product semantics. Shared navigation prepares outgoing drafts,
-while Holdings owns view-memory policy. Charts explicitly import common ECharts
-registration. See [presentation](./presentation.md) for interaction rules and
-[test ownership](./testing.md#test-ownership) for browser fixtures.
+Holdings and Risk share request conversion, recovery, pagination, and account
+report reads; pages own product semantics. Shared navigation prepares outgoing
+drafts, while those list views own view-memory policy. Charts explicitly import
+common ECharts registration. See [presentation](./presentation.md) for
+interaction rules and [test ownership](./testing.md#test-ownership) for browser
+fixtures.
 
 ## Collection cycle lifecycle
 

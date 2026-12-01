@@ -42,8 +42,6 @@ export interface ModuleDefinition {
   groupLabel: string | null;
   defaultPathSuffix: string;
   subviews: readonly ModuleSubview[];
-  /** Render the tab row even when the module has a single subview. */
-  alwaysShowTabs?: boolean;
 }
 
 export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
@@ -65,7 +63,6 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
     defaultPathSuffix: "/holdings/balances",
     subviews: [
       { label: "Balances", pathSuffix: "/holdings/balances" },
-      { label: "Exposure", pathSuffix: "/holdings/exposure" },
       { label: "Futures", pathSuffix: "/holdings/futures" },
       { label: "Earn", pathSuffix: "/holdings/earn" },
       { label: "Dual investment", pathSuffix: "/holdings/dual-investment" },
@@ -101,9 +98,11 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
     icon: ShieldAlert,
     groupId: "portfolio",
     groupLabel: "Portfolio",
-    defaultPathSuffix: "/risk/config",
-    subviews: [{ label: "Config", pathSuffix: "/risk/config" }],
-    alwaysShowTabs: true,
+    defaultPathSuffix: "/risk/exposure",
+    subviews: [
+      { label: "Exposure", pathSuffix: "/risk/exposure" },
+      { label: "Config", pathSuffix: "/risk/config" },
+    ],
   },
   {
     id: "identities",
@@ -196,7 +195,7 @@ export function pageHeading(pathname: string, search = ""): PageHeading {
   if (!route || !module) {
     return { title: "Plutus", documentTitle: "Plutus", tabs: [] };
   }
-  if (module.subviews.length < 2 && !module.alwaysShowTabs) {
+  if (module.subviews.length < 2) {
     const label = module.subviews[0]?.label ?? module.label;
     return { title: label, documentTitle: label, tabs: [] };
   }

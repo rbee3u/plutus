@@ -83,8 +83,8 @@ func TestExposureSummaryJSONPreservesValueComposition(t *testing.T) {
 			LongCount:             2,
 			ShortCount:            1,
 			StablecoinValueUSD:    new("1000"),
-			NonStablecoinValueUSD: new("-200.5"),
-			TotalValueUSD:         new("799.5"),
+			NonStablecoinValueUSD: new("200.5"),
+			TotalValueUSD:         new("1200.5"),
 			UnpricedAssetCount:    1,
 			UnpricedAssetSymbols:  []string{"LINK"},
 			StablecoinSymbols:     []string{"USDT"},
@@ -102,8 +102,8 @@ func TestExposureSummaryJSONPreservesValueComposition(t *testing.T) {
 	encoded := string(data)
 	for _, field := range []string{
 		`"stablecoinValueUsd":"1000"`,
-		`"nonStablecoinValueUsd":"-200.5"`,
-		`"totalValueUsd":"799.5"`,
+		`"nonStablecoinValueUsd":"200.5"`,
+		`"totalValueUsd":"1200.5"`,
 		`"unpricedAssetCount":1`,
 		`"unpricedAssetSymbols":["LINK"]`,
 		`"stablecoinSymbols":["USDT"]`,

@@ -1,8 +1,7 @@
 import { ArrowDownWideNarrow } from "lucide-react";
 import { iconSize } from "@/shared/icons/iconSizes";
-import { HoldingsFilterHeader } from "./HoldingsFilterHeader";
-import type { HoldingsFilters } from "../hooks/useHoldingsFilters";
-import styles from "../styles.module.css";
+import { HoldingsFilterHeader, type HoldingsFilters } from "@/features/holdings/filters";
+import styles from "@/features/risk/styles.module.css";
 
 /** Portfolio-level controls stay outside the table so mobile cards can reuse them. */
 export function ExposureFilters({ filters }: { filters: HoldingsFilters }) {

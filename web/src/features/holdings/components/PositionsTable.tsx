@@ -15,7 +15,7 @@ import { Badge } from "@/shared/ui/Badge";
 import { HoverCard, HoverDetails } from "@/shared/ui/HoverDetails";
 import type { DataRow } from "@/shared/ui/DataTable";
 import { NumericText } from "@/shared/ui/NumericText";
-import { ObservedCell } from "./ObservedCell";
+import { ObservedCell } from "@/shared/ui/ObservedCell";
 import shared from "@/shared/styles/page.module.css";
 
 export const POSITION_COLUMNS = [

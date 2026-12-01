@@ -5,6 +5,7 @@ import { CompletenessBadge, FreshnessBadge } from "@/shared/ui/Badge";
 import { NumericText } from "@/shared/ui/NumericText";
 import { formatInstant } from "@/shared/lib/datetime";
 import shared from "@/shared/styles/page.module.css";
+import summary from "@/shared/styles/summary.module.css";
 import styles from "../styles.module.css";
 
 export function holdingsIssues(data: { filteredTotalIssues: Issue[]; issues: Issue[] }): Issue[] {
@@ -32,10 +33,10 @@ export function HoldingsSummary({
   action?: ReactNode;
 }) {
   return (
-    <div className={styles.holdingsSummaryBar} data-breakdown={detail ? "true" : undefined}>
+    <div className={summary.bar} data-breakdown={detail ? "true" : undefined}>
       <div className={styles.holdingsSummaryMain}>
         <div className={styles.holdingsSummaryAmount}>
-          <span className={styles.holdingsSummaryLabel}>{label}</span>
+          <span className={summary.label}>{label}</span>
           <span className={styles.holdingsSummaryValue}>
             <NumericText>{formatUsd(total.filteredTotalUsd)}</NumericText>
           </span>
@@ -44,8 +45,8 @@ export function HoldingsSummary({
         </div>
         {detail}
       </div>
-      <div className={styles.holdingsSummaryEnd}>
-        <div className={styles.holdingsSummaryMeta}>
+      <div className={summary.end}>
+        <div className={summary.meta}>
           <span>
             {context.evaluatedAt
               ? `Evaluated ${formatInstant(context.evaluatedAt, context.timezone)} · ${context.timezone}`

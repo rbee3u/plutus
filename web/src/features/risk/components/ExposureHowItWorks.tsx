@@ -19,9 +19,12 @@ export function ExposureHowItWorks({
         platform by canonical asset. Long is positive; short is negative.
       </p>
       <p>
-        The three USD amounts are a signed display composition: each row's net quantity times its
-        reference price, grouped into stablecoins, non-stablecoins, and total. Long and short values
-        offset. They are not a valuation, net worth, hedge, or liquidation measure.
+        <strong>The three USD amounts are a gross display composition.</strong> Each row's net
+        quantity is multiplied by its reference price, the absolute value is taken, and those
+        absolute values are summed into stablecoins, non-stablecoins, and total. Row values never
+        offset across assets. The table still shows signed row values, so{" "}
+        <strong>Total equals the sum of the absolute Value (USD) column, not its signed sum</strong>
+        {"."} The amounts are not a valuation, net worth, hedge, or liquidation measure.
       </p>
       <p>
         Stablecoins are USD-pegged canonical assets in the maintained set. This view classifies:{" "}
@@ -42,9 +45,11 @@ export function ExposureHowItWorks({
         never zero. A stale report is carried forward and marked.
       </p>
       <p>
-        Cross-platform netting is not a liquidation, margin, or hedge measure. Value (USD) uses one
-        reference price from the largest absolute known contribution; it is a display reference, not
-        a valuation. Options are not collected, and Binance portfolio margin may omit them.
+        Rows are net across accounts before the absolute value, so a long and a short quantity of
+        the same canonical asset on different accounts still offset. Cross-platform netting is not a
+        liquidation, margin, or hedge measure. Value (USD) uses one reference price from the largest
+        absolute known contribution; it is a display reference, not a valuation. Options are not
+        collected, and Binance portfolio margin may omit them.
       </p>
       <p className={shared.muted}>
         Pending manual edits take effect at the next collection cycle. Excluded assets keep their

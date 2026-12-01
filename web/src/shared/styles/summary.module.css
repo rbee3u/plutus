@@ -1,0 +1,72 @@
+/* The summary bar shell shared by holdings and risk views. */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: calc(var(--control-md) + (var(--space-lg) * 2) + 2px);
+  padding: var(--space-lg) var(--space-xl);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* A second tier (e.g. futures notional) aligns its meta with the headline. */
+.bar[data-breakdown="true"] {
+  align-items: flex-start;
+}
+
+.label {
+  color: var(--faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.meta {
+  color: var(--faint);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 768px) {
+  .bar {
+    min-height: auto;
+    padding: var(--space-md);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+  }
+}
+
+/* The two-column summary layout used by Risk > Exposure. Kept in this module
+   after the bar shell so it wins regardless of bundle order. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-xl) var(--space-2xl);
+  min-height: 0;
+}
+
+@media (max-width: 1240px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+}
+
+@media (max-width: 768px) {
+  .grid {
+    gap: var(--space-md);
+  }
+}

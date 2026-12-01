@@ -46,9 +46,9 @@ function render(value: ExposureSummary, scope: ExposureCoverage = coverage, filt
 }
 
 describe("ExposureSummaryBar", () => {
-  it("shows the three signed USD amounts with secondary counts", () => {
+  it("shows the three gross USD amounts with secondary counts", () => {
     const html = render(summary());
-    expect(html).toContain("PORTFOLIO EXPOSURE");
+    expect(html).toContain("PORTFOLIO GROSS EXPOSURE");
     expect(html).toContain("16 assets · 15 long · 1 short");
     expect(html).toContain("Stablecoins");
     expect(html).toContain("$82,260.41");
@@ -56,7 +56,7 @@ describe("ExposureSummaryBar", () => {
     expect(html).toContain("$86,020.11");
     expect(html).toContain("Total");
     expect(html).toContain("$168,280.52");
-    expect(html).not.toContain("USD value is partial");
+    expect(html).not.toContain("Gross USD value is partial");
     expect(html).not.toContain("Incomplete");
   });
 
@@ -81,27 +81,28 @@ describe("ExposureSummaryBar", () => {
     expect(html).toContain("Unknown");
     expect(html).toContain("Incomplete");
     expect(html).toContain("1 partial");
-    expect(html).toContain("USD value is partial");
+    expect(html).toContain("Gross USD value is partial");
     expect(html).toContain("2 assets without a USD value (USD, USDT)");
     expect(html).toContain("1 partial row");
     expect(html).toContain("1 account missing");
   });
 
-  it("keeps known zero distinct from unknown and negative values signed", () => {
+  it("keeps known zero distinct from unknown without adding a sign", () => {
     const html = render(
       summary({
-        stablecoinValueUsd: "-200",
+        stablecoinValueUsd: "200",
         nonStablecoinValueUsd: "0",
-        totalValueUsd: "-200",
+        totalValueUsd: "200",
       }),
     );
-    expect(html).toContain("-$200");
+    expect(html).toContain("$200");
     expect(html).toContain("$0");
+    expect(html).not.toContain("-$");
     expect(html).not.toContain("Unknown");
   });
 
   it("labels a filtered summary", () => {
-    expect(render(summary(), coverage, true)).toContain("FILTERED EXPOSURE");
-    expect(render(summary(), coverage, true)).not.toContain("PORTFOLIO EXPOSURE");
+    expect(render(summary(), coverage, true)).toContain("FILTERED GROSS EXPOSURE");
+    expect(render(summary(), coverage, true)).not.toContain("PORTFOLIO GROSS EXPOSURE");
   });
 });

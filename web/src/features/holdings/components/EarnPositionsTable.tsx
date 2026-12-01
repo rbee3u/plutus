@@ -10,7 +10,7 @@ import { StatusBadge } from "@/shared/ui/Badge";
 import { TableEmptyState } from "@/shared/ui/TableEmptyState";
 import { holdingsAccountColumns, HoldingsFilterHeader } from "./HoldingsFilterHeader";
 import type { HoldingsFilters } from "../hooks/useHoldingsFilters";
-import { ObservedCell } from "./ObservedCell";
+import { ObservedCell } from "@/shared/ui/ObservedCell";
 import shared from "@/shared/styles/page.module.css";
 
 const TYPE_LABELS: Record<string, string> = {

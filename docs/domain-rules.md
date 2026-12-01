@@ -256,13 +256,20 @@ the value is a display reference, never a valuation or liquidation value.
 
 ### Exposure USD composition
 
-The portfolio exposure list also reports a signed USD composition of its
-filtered rows: stablecoin exposure value, non-stablecoin exposure value, and
-their total. Each amount sums the known rows' net quantity times their reference
-price, using the row value defined above. Long is positive and short is
-negative, so the composition is a display reference, never a valuation, net
-worth, hedge, or liquidation measure, and it does not change valuation, account
-values, or totals.
+The portfolio exposure list also reports a gross USD composition of its filtered
+rows: stablecoin exposure value, non-stablecoin exposure value, and their total.
+Each amount sums the absolute value of each known row's net quantity times its
+reference price, using the row value defined above. Long and short rows do not
+offset, so the total equals the sum of the absolute row values and is a gross
+display reference, never a valuation, net worth, hedge, or liquidation measure,
+and it does not change valuation, account values, or totals.
+
+The amounts are absolute even though a row's Value (USD) keeps its sign. A
+signed net composition would understate gross risk by letting offsetting rows
+reduce the displayed total; the table keeps the signed values so the distinction
+stays visible. Rows remain net across accounts before the absolute value, so a
+long and a short quantity of the same canonical asset on different accounts
+still offset.
 
 Stablecoins are USD-pegged canonical assets in the maintained set: BUSD, DAI,
 FDUSD, FRAX, GUSD, LUSD, PYUSD, RLUSD, TUSD, U, USD, USD1, USDC, USDD, USDE,
@@ -272,15 +279,15 @@ one USD; the other listed stablecoins use their reference price, so a de-peg is
 visible. Unlisted assets, including EUR-pegged stablecoins, yield wrappers, and
 bridged variants, count as non-stablecoins.
 
-Known row values sum. A row without a USD value is omitted from the amounts and
-counted; the affected class and total are partial and the omitted rows are
-named. A class with rows but no known value is unknown, never zero; a class with
-no rows is zero when coverage is complete and unknown when coverage is
-incomplete. The total is the sum of known values and is partial when any row
-value, missing account report, or unattributed position is unknown. A known zero
-is zero. Filters apply to the composition, and the summary covers every filtered
-row before pagination. Excluded assets are omitted by policy and disclosed
-without making the composition incomplete.
+Known row values sum as absolute amounts. A row without a USD value is omitted
+from the amounts and counted; the affected class and total are partial and the
+omitted rows are named. A class with rows but no known value is unknown, never
+zero; a class with no rows is zero when coverage is complete and unknown when
+coverage is incomplete. The total is the sum of known absolute values and is
+partial when any row value, missing account report, or unattributed position is
+unknown. A known zero is zero. Filters apply to the composition, and the summary
+covers every filtered row before pagination. Excluded assets are omitted by
+policy and disclosed without making the composition incomplete.
 
 The composition is a display derivation over the same point-scoped read. It adds
 no persisted table or history.

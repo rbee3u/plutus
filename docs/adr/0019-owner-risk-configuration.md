@@ -30,9 +30,9 @@ credential mechanism rather than a second secret store.
 
 The settings live in the database and are edited in the browser under a new
 top-level `Risk` module in the Portfolio navigation group, beside Holdings,
-History, and Capital. Its first subview is `Config` at
-`/p/{portfolioId}/risk/config`; the shell renders a one-item tab row rather than
-hiding it because the module has one subview today.
+History, and Capital. `Risk` has two subviews: `Exposure` (default) at
+`/p/{portfolioId}/risk/exposure`, moved from Holdings, and `Config` at
+`/p/{portfolioId}/risk/config`.
 
 The bot token and chat id are owner settings, not process configuration.
 `TG_RISK_TOKEN` and `[telegram] chat_id` are removed. `[telegram.proxy]` remains

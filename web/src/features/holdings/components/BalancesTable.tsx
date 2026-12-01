@@ -15,7 +15,7 @@ import { formatInstant } from "@/shared/lib/datetime";
 import { NO_ACCOUNT_REPORT } from "@/shared/lib/text";
 import { DataTable, type DataRow } from "@/shared/ui/DataTable";
 import { HoverDetails } from "@/shared/ui/HoverDetails";
-import { ObservedCell } from "./ObservedCell";
+import { ObservedCell } from "@/shared/ui/ObservedCell";
 import styles from "@/features/holdings/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 

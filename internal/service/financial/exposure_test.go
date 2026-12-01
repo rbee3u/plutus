@@ -223,10 +223,10 @@ func TestSummarizeExposureCountsAndCompleteness(t *testing.T) {
 	if summary.StablecoinValueUSD == nil || *summary.StablecoinValueUSD != "0" {
 		t.Fatalf("stablecoin value = %+v", summary.StablecoinValueUSD)
 	}
-	if summary.NonStablecoinValueUSD == nil || *summary.NonStablecoinValueUSD != "22405.2" {
+	if summary.NonStablecoinValueUSD == nil || *summary.NonStablecoinValueUSD != "29005.2" {
 		t.Fatalf("non-stablecoin value = %+v", summary.NonStablecoinValueUSD)
 	}
-	if summary.TotalValueUSD == nil || *summary.TotalValueUSD != "22405.2" {
+	if summary.TotalValueUSD == nil || *summary.TotalValueUSD != "29005.2" {
 		t.Fatalf("total value = %+v", summary.TotalValueUSD)
 	}
 	if summary.UnpricedAssetCount != 1 || len(summary.UnpricedAssetSymbols) != 1 || summary.UnpricedAssetSymbols[0] != "LINK" {
@@ -278,13 +278,14 @@ func TestSummarizeExposureValuesByStablecoinClass(t *testing.T) {
 	if complete.Completeness != valuation.CompletenessComplete {
 		t.Fatalf("complete = %+v", complete)
 	}
-	if complete.StablecoinValueUSD == nil || *complete.StablecoinValueUSD != "800" {
+	// Same-class values sum their absolute values: |1000| + |-200| = 1200.
+	if complete.StablecoinValueUSD == nil || *complete.StablecoinValueUSD != "1200" {
 		t.Fatalf("stablecoin value = %+v", complete.StablecoinValueUSD)
 	}
-	if complete.NonStablecoinValueUSD == nil || *complete.NonStablecoinValueUSD != "30700" {
+	if complete.NonStablecoinValueUSD == nil || *complete.NonStablecoinValueUSD != "37300" {
 		t.Fatalf("non-stablecoin value = %+v", complete.NonStablecoinValueUSD)
 	}
-	if complete.TotalValueUSD == nil || *complete.TotalValueUSD != "31500" {
+	if complete.TotalValueUSD == nil || *complete.TotalValueUSD != "38500" {
 		t.Fatalf("total value = %+v", complete.TotalValueUSD)
 	}
 	if complete.UnpricedAssetCount != 0 || len(complete.UnpricedAssetSymbols) != 0 {
@@ -303,10 +304,10 @@ func TestSummarizeExposureValuesByStablecoinClass(t *testing.T) {
 	if unknownClass.StablecoinValueUSD != nil {
 		t.Fatalf("unknown stablecoin value = %+v", unknownClass.StablecoinValueUSD)
 	}
-	if unknownClass.NonStablecoinValueUSD == nil || *unknownClass.NonStablecoinValueUSD != "30700" {
+	if unknownClass.NonStablecoinValueUSD == nil || *unknownClass.NonStablecoinValueUSD != "37300" {
 		t.Fatalf("non-stablecoin value = %+v", unknownClass.NonStablecoinValueUSD)
 	}
-	if unknownClass.TotalValueUSD == nil || *unknownClass.TotalValueUSD != "30700" {
+	if unknownClass.TotalValueUSD == nil || *unknownClass.TotalValueUSD != "37300" {
 		t.Fatalf("known partial total = %+v", unknownClass.TotalValueUSD)
 	}
 	if unknownClass.UnpricedAssetCount != 2 || unknownClass.Completeness != valuation.CompletenessIncomplete {

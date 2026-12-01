@@ -5,7 +5,7 @@ import { iconSize } from "@/shared/icons/iconSizes";
 import { NumericText } from "@/shared/ui/NumericText";
 import { ExposureBadges } from "./ExposureTable";
 import { ExposureContributions } from "./ExposureContributions";
-import styles from "@/features/holdings/styles.module.css";
+import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 
 export function ExposureCards({

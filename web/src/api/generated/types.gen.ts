@@ -710,15 +710,15 @@ export type ExposureSummary = {
     partialCount: number;
     unknownCount: number;
     /**
-     * Signed sum of known stablecoin row values; null when no stablecoin value is known and zero is not proven.
+     * Sum of absolute known stablecoin row values; null when no stablecoin value is known and zero is not proven.
      */
     stablecoinValueUsd: NullableDecimal;
     /**
-     * Signed sum of known non-stablecoin row values; null when no non-stablecoin value is known and zero is not proven.
+     * Sum of absolute known non-stablecoin row values; null when no non-stablecoin value is known and zero is not proven.
      */
     nonStablecoinValueUsd: NullableDecimal;
     /**
-     * Signed sum of all known row values. May be a known partial sum while one class is unknown; null when no value is known and zero is not proven.
+     * Sum of absolute known row values. May be a known partial sum while one class is unknown; null when no value is known and zero is not proven.
      */
     totalValueUsd: NullableDecimal;
     /**

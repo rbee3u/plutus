@@ -5,7 +5,7 @@ import { formatDecimal, formatPercent, formatPrice } from "@/shared/lib/amount";
 import { capitalize } from "@/shared/lib/text";
 import { formatInstant } from "@/shared/lib/datetime";
 import { Badge, StatusBadge } from "@/shared/ui/Badge";
-import { ObservedCell } from "./ObservedCell";
+import { ObservedCell } from "@/shared/ui/ObservedCell";
 import { NumericText } from "@/shared/ui/NumericText";
 import { DataTable } from "@/shared/ui/DataTable";
 import { TableEmptyState } from "@/shared/ui/TableEmptyState";

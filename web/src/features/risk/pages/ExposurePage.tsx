@@ -14,10 +14,13 @@ import { ExposureContributions } from "../components/ExposureContributions";
 import { ExposureFilters } from "../components/ExposureFilters";
 import { ExposureSummaryBar } from "../components/ExposureSummaryBar";
 import { ExposureTable } from "../components/ExposureTable";
-import { HoldingsListRecovery, HoldingsNoPoint } from "../components/HoldingsFilterControls";
+import {
+  HoldingsListRecovery,
+  HoldingsNoPoint,
+  useHoldingsFilters,
+} from "@/features/holdings/filters";
 import { TableFilterFooter } from "@/shared/ui/TableFilterFooter";
-import { useHoldingsFilters } from "../hooks/useHoldingsFilters";
-import styles from "@/features/holdings/styles.module.css";
+import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 
 function CoverageNotice({ coverage }: { coverage: ExposureCoverage }) {

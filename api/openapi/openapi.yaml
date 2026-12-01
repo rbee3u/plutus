@@ -4003,17 +4003,17 @@ components:
           minimum: 0
         stablecoinValueUsd:
           description:
-            Signed sum of known stablecoin row values; null when no stablecoin
+            Sum of absolute known stablecoin row values; null when no stablecoin
             value is known and zero is not proven.
           $ref: "#/components/schemas/NullableDecimal"
         nonStablecoinValueUsd:
           description:
-            Signed sum of known non-stablecoin row values; null when no
+            Sum of absolute known non-stablecoin row values; null when no
             non-stablecoin value is known and zero is not proven.
           $ref: "#/components/schemas/NullableDecimal"
         totalValueUsd:
           description:
-            Signed sum of all known row values. May be a known partial sum while
+            Sum of absolute known row values. May be a known partial sum while
             one class is unknown; null when no value is known and zero is not
             proven.
           $ref: "#/components/schemas/NullableDecimal"

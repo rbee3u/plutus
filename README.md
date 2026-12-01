@@ -21,22 +21,22 @@ Implemented capabilities:
   read-only connections.
 - Scheduled and on-demand collection, USD valuation, compatible stale history,
   and explicit incomplete totals.
-- Overview ownership tree; balances, exposure, futures, earn, and dual
-  investment tables; manual balances for API-uncovered quantities. Overview
-  warns when a supported unified account's real leverage is above the configured
-  threshold (default 3), on the account and its visible identity and platform
-  rows.
+- Overview ownership tree; balances, futures, earn, and dual investment tables;
+  manual balances for API-uncovered quantities. Overview warns when a supported
+  unified account's real leverage is above the configured threshold (default 3),
+  on the account and its visible identity and platform rows.
 - Owner risk settings under Risk > Config: one high-leverage threshold that
   drives both the Overview warning and the Telegram alert, and a sealed,
   write-only bot token with its chat id and a real delivery test.
 - Per-asset risk exposure on supported unified-account balance rows;
   contract-only coins appear as zero-spot rows.
-- Portfolio exposure by canonical asset across every selected account and
-  platform, including funding, earn, dual investment, classic margin and
-  futures, Kraken wallets, and manual; partial, unknown, stale, missing, and
-  excluded coverage is disclosed. Values are reference coin quantities, and a
-  signed USD composition reports stablecoin, non-stablecoin, and total exposure
-  value. Neither is a valuation, net-worth total, or liquidation measure.
+- Risk > Exposure shows portfolio exposure by canonical asset across every
+  selected account and platform, including funding, earn, dual investment,
+  classic margin and futures, Kraken wallets, and manual; partial, unknown,
+  stale, missing, and excluded coverage is disclosed. Values are reference coin
+  quantities, and a gross USD composition reports stablecoin, non-stablecoin,
+  and total exposure value. Neither is a valuation, net-worth total, or
+  liquidation measure.
 - Optional Telegram high-leverage alerts use the same condition after each
   completed collection cycle.
 - Historical points, calendar comparisons, manual capital flows, asset mapping,

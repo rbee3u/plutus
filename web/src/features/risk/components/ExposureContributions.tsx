@@ -7,7 +7,7 @@ import { Badge } from "@/shared/ui/Badge";
 import { HoverDetails } from "@/shared/ui/HoverDetails";
 import { NumericText } from "@/shared/ui/NumericText";
 import { QueryRecovery } from "@/shared/ui/QueryRecovery";
-import styles from "@/features/holdings/styles.module.css";
+import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 
 function contributionState(c: ExposureContribution, timezone?: string) {
