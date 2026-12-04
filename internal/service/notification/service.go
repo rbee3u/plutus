@@ -1,5 +1,5 @@
-// Package notification evaluates the Overview high-leverage condition and
-// delivers one Telegram message per completed collection cycle.
+// Package notification evaluates account risk levels at a completed cycle and
+// delivers one Telegram message per alert level.
 package notification
 
 import (
@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math/big"
 	"strings"
 
 	"github.com/google/uuid"
@@ -15,15 +14,26 @@ import (
 	"github.com/rbee3u/plutus/internal/service/financial"
 	"github.com/rbee3u/plutus/internal/service/portfolio"
 	"github.com/rbee3u/plutus/internal/service/valuation"
-	"github.com/rbee3u/plutus/internal/shared/leverage"
+	"github.com/rbee3u/plutus/internal/shared/risk"
 )
 
-// AlertConfig is one owner's current alert settings at send time.
+// Delivery is one configured Telegram channel.
+type Delivery struct {
+	Enabled bool
+	ChatID  string
+	Token   string
+}
+
+// Active reports whether a delivery has everything it needs to send.
+func (d Delivery) Active() bool {
+	return d.Enabled && strings.TrimSpace(d.ChatID) != "" && strings.TrimSpace(d.Token) != ""
+}
+
+// AlertConfig is one owner's current risk policy and delivery settings at send time.
 type AlertConfig struct {
-	Threshold *big.Rat
-	Enabled   bool
-	ChatID    string
-	Token     string
+	Policy   risk.Policy
+	Warning  Delivery
+	Critical Delivery
 }
 
 // ConfigSource supplies the current alert configuration for a portfolio owner.
@@ -46,7 +56,7 @@ type Options struct {
 	Logger     *slog.Logger
 }
 
-// Service evaluates one completed cycle and sends high-leverage alerts.
+// Service evaluates one completed cycle and sends risk alerts.
 type Service struct {
 	portfolios *portfolio.Service
 	valuation  *valuation.Service
@@ -81,10 +91,11 @@ func NewService(opts Options) (*Service, error) {
 	}, nil
 }
 
-// NotifyCycle sends one message when any supported account at the point has a
-// known, unrounded real leverage strictly above the configured threshold. A
-// failed position read skips only that account; the cycle itself is never
-// failed, and a disabled or incomplete configuration simply sends nothing.
+// NotifyCycle rates every supported account at the point and sends the
+// messages of each alert level that has accounts and an active channel. A failed position
+// read leaves that account's real leverage unknown; a known maintenance margin
+// ratio or negative adjusted equity still rates. A failed send never fails the
+// cycle.
 func (s *Service) NotifyCycle(ctx context.Context, portfolioID, cycleID uuid.UUID) error {
 	item, err := s.portfolios.GetByID(ctx, portfolioID)
 	if err != nil {
@@ -92,9 +103,17 @@ func (s *Service) NotifyCycle(ctx context.Context, portfolioID, cycleID uuid.UUI
 	}
 	config, err := s.config.AlertConfig(ctx, item.UserID)
 	if err != nil {
-		return fmt.Errorf("load risk settings: %w", err)
+		if config.Policy.RealLeverage.Medium == nil {
+			return fmt.Errorf("load risk settings: %w", err)
+		}
+		// A single unreadable channel token must not disable the other
+		// channel. The policy is still usable; deliver what can be opened.
+		s.logger.WarnContext(ctx, "risk channel unavailable", slog.Any("err", err))
 	}
-	if !config.Enabled || strings.TrimSpace(config.ChatID) == "" || strings.TrimSpace(config.Token) == "" {
+	if !config.Warning.Active() && !config.Critical.Active() {
+		if err != nil {
+			return fmt.Errorf("load risk settings: %w", err)
+		}
 		return nil
 	}
 	point, accounts, err := s.valuation.PointByCycleWithAccounts(ctx, portfolioID, cycleID)
@@ -102,42 +121,68 @@ func (s *Service) NotifyCycle(ctx context.Context, portfolioID, cycleID uuid.UUI
 		return fmt.Errorf("load valuation point: %w", err)
 	}
 	pctx := financial.PortfolioContext{ID: item.ID, Timezone: item.Timezone}
-	alerts := make([]leverageAlert, 0)
+	warning := make([]riskAlert, 0)
+	critical := make([]riskAlert, 0)
 	for i := range accounts {
 		account := &accounts[i]
-		if !leverage.Supports(account.Platform, account.AccountType) {
+		if !risk.Supports(account.Platform, account.AccountStructure, account.AccountType) {
 			continue
 		}
 		if account.SourceReportID == nil {
 			continue
 		}
 		view, err := s.financial.AccountPositionsAt(ctx, pctx, account.AccountID, &cycleID)
+		positionsKnown := err == nil
 		if err != nil {
 			s.logger.WarnContext(ctx, "read positions for telegram alert failed",
 				slog.String("account_id", account.AccountID.String()),
 				slog.String("platform", account.Platform),
 				slog.Any("err", err))
-			continue
 		}
-		if alert, ok := evaluate(view.Account, view.Positions, config.Threshold); ok {
-			alerts = append(alerts, alert)
+		var positions []financial.PositionRow
+		if positionsKnown {
+			positions = view.Positions
+		}
+		// A failed position read leaves real leverage unknown, but the
+		// maintenance margin ratio and a negative adjusted equity still rate.
+		alert := assess(*account, positions, positionsKnown, config.Policy)
+		switch alert.Level {
+		case risk.Medium:
+			warning = append(warning, alert)
+		case risk.High:
+			critical = append(critical, alert)
+		default:
+			// NORMAL and unrated accounts send nothing.
 		}
 	}
-	if len(alerts) == 0 {
+
+	var failures []error
+	if err := s.send(ctx, item, &point, config.Warning, risk.Medium, warning); err != nil {
+		failures = append(failures, err)
+	}
+	if err := s.send(ctx, item, &point, config.Critical, risk.High, critical); err != nil {
+		failures = append(failures, err)
+	}
+	return errors.Join(failures...)
+}
+
+// send delivers one alert level when its channel is active and it has accounts.
+func (s *Service) send(ctx context.Context, item portfolio.Portfolio, point *valuation.Point, delivery Delivery, level risk.Level, alerts []riskAlert) error {
+	if len(alerts) == 0 || !delivery.Active() {
 		return nil
 	}
-	sender, err := s.newSender(config.ChatID, config.Token)
+	sender, err := s.newSender(delivery.ChatID, delivery.Token)
 	if err != nil {
-		return fmt.Errorf("build telegram sender: %w", err)
+		return fmt.Errorf("build telegram sender for %s: %w", level, err)
 	}
-	messages := formatMessages(item.Name, item.Location(), point.EvaluatedAt, alerts, config.Threshold)
+	messages := formatMessages(item.Name, item.Location(), point.EvaluatedAt, level, alerts)
 	for _, message := range messages {
 		if err := sender.Send(ctx, message); err != nil {
-			return err
+			return fmt.Errorf("send %s alert: %w", level, err)
 		}
 	}
 	s.logger.InfoContext(ctx, "telegram risk alert sent",
-		slog.Int("accounts", len(alerts)), slog.Int("messages", len(messages)),
-		slog.String("portfolio_id", portfolioID.String()), slog.String("cycle_id", cycleID.String()))
+		slog.String("level", string(level)), slog.Int("accounts", len(alerts)), slog.Int("messages", len(messages)),
+		slog.String("portfolio_id", item.ID.String()), slog.String("cycle_id", point.CycleID.String()))
 	return nil
 }

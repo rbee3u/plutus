@@ -1,61 +1,97 @@
 package notification
 
 import (
-	"math/big"
 	"strings"
 	"time"
 
 	"github.com/rbee3u/plutus/internal/shared/decimal"
+	"github.com/rbee3u/plutus/internal/shared/risk"
 )
 
 // maxMessageLength leaves room below Telegram's 4096-character limit.
 const maxMessageLength = 4000
 
-// formatMessages renders one message, or several chunks for a very large
-// account set, without inventing a parent ratio or count.
-func formatMessages(portfolioName string, loc *time.Location, evaluatedAt time.Time, alerts []leverageAlert, threshold *big.Rat) []string {
+// formatMessages renders the messages of one alert level, chunking a very large
+// account set. Every chunk repeats the level header, the portfolio, the
+// valuation point, and the action line.
+func formatMessages(portfolioName string, loc *time.Location, evaluatedAt time.Time, level risk.Level, alerts []riskAlert) []string {
 	if len(alerts) == 0 {
 		return nil
 	}
 	if loc == nil {
 		loc = time.UTC
 	}
+	header := formatHeader(level) + "\n" + portfolioName + " · " + formatTime(evaluatedAt, loc)
+	footer := actionFor(level)
 	blocks := make([]string, 0, len(alerts))
 	for i := range alerts {
-		blocks = append(blocks, formatAlert(portfolioName, loc, evaluatedAt, &alerts[i], threshold))
+		blocks = append(blocks, formatAlert(&alerts[i], loc))
 	}
 	chunks := make([]string, 0, 1)
-	current := "High leverage"
+	current := header
 	for _, block := range blocks {
 		candidate := current + "\n\n" + block
-		if len(candidate) > maxMessageLength && current != "High leverage" {
-			chunks = append(chunks, current)
-			current = "High leverage\n\n" + block
+		if len(candidate)+len(footer)+2 > maxMessageLength && current != header {
+			chunks = append(chunks, current+"\n\n"+footer)
+			current = header + "\n\n" + block
 			continue
 		}
 		current = candidate
 	}
-	chunks = append(chunks, current+"\n\nAdd margin to reduce risk.")
-	return chunks
+	return append(chunks, current+"\n\n"+footer)
 }
 
-func formatAlert(portfolioName string, loc *time.Location, evaluatedAt time.Time, alert *leverageAlert, threshold *big.Rat) string {
-	segments := []string{alert.Platform}
-	if alert.IdentityName != "" {
-		segments = append(segments, alert.IdentityName)
+// formatHeader is the first line of every message and chunk.
+func formatHeader(level risk.Level) string {
+	if level == risk.High {
+		return "Risk critical · HIGH"
 	}
-	segments = append(segments, alert.AccountName)
-	path := portfolioName + " · " + strings.Join(segments, " / ")
-	lines := []string{
-		path,
-		"Real leverage: " + formatLeverage(alert.Leverage, threshold) + " (threshold: above " + formatThreshold(threshold) + ")",
-		"Adjusted equity: " + formatUSD(alert.AdjustedEquity),
-		"Gross notional: " + formatUSD(alert.Notional),
-		"Valuation point: " + formatTime(evaluatedAt, loc),
+	return "Risk warning · MEDIUM"
+}
+
+// actionFor is the closing advice of one alert level.
+func actionFor(level risk.Level) string {
+	if level == risk.High {
+		return "Add margin or reduce position size."
+	}
+	return "Watch this account; no action is required yet."
+}
+
+// formatAlert renders one account block: its path, the factors at or above a
+// threshold, its adjusted equity, and a stale note.
+func formatAlert(alert *riskAlert, loc *time.Location) string {
+	path := alert.Platform
+	if alert.IdentityName != "" {
+		path += " / " + alert.IdentityName
+	}
+	path += " / " + alert.AccountName
+	lines := []string{path}
+	adjusted := false
+	for _, factor := range alert.Factors {
+		// A factor below the message's level names that level, so a MEDIUM
+		// reason inside a CRITICAL message is not read as a critical threshold.
+		label := ""
+		if factor.Level != alert.Level {
+			label = string(factor.Level) + ", "
+		}
+		switch factor.Metric {
+		case risk.MetricRealLeverage:
+			lines = append(lines, "Real leverage: "+formatLeverageValue(factor.Value, factor.Threshold)+" ("+label+"at or above "+formatLeverageThreshold(factor.Threshold)+")")
+		case risk.MetricMaintenanceMarginRatio:
+			lines = append(lines, "MMR: "+formatRatioValue(factor.Value, factor.Threshold)+" ("+label+"at or above "+formatRatioThreshold(factor.Threshold)+")")
+		case risk.MetricAdjustedEquity:
+			lines = append(lines, "Adjusted equity: "+formatUSD(factor.Value)+" ("+label+"at or below $0)")
+			adjusted = true
+		}
+	}
+	if !adjusted {
+		if value := formatUSDPtr(alert.AdjustedEquity); value != "unknown" {
+			lines = append(lines, "Adjusted equity: "+value)
+		}
 	}
 	if alert.Stale {
 		if alert.ReportObservedAt != nil {
-			lines = append(lines, "Report stale since "+formatTime(*alert.ReportObservedAt, loc)+".")
+			lines = append(lines, "Report stale since "+formatTime(*alert.ReportObservedAt, loc))
 		} else {
 			lines = append(lines, "Report stale.")
 		}
@@ -63,54 +99,73 @@ func formatAlert(portfolioName string, loc *time.Location, evaluatedAt time.Time
 	return strings.Join(lines, "\n")
 }
 
-// formatLeverage keeps at least two decimals and enough precision that a value
-// strictly above the threshold is visibly above it.
-func formatLeverage(value, threshold *big.Rat) string {
+// formatLeverageValue keeps at least two decimals, enough precision that a
+// value at or above the threshold is visibly so, and the leverage unit.
+func formatLeverageValue(value, threshold string) string {
+	formatted := formatAboveThreshold(value, threshold, 2)
+	if formatted == "unknown" {
+		return formatted
+	}
+	return formatted + "x"
+}
+
+// formatRatioValue keeps at least four decimals for the maintenance margin ratio.
+func formatRatioValue(value, threshold string) string {
+	return formatAboveThreshold(value, threshold, 4)
+}
+
+func formatAboveThreshold(value, threshold string, digits int) string {
+	parsed, ok := decimal.Parse(value)
+	if !ok {
+		return "unknown"
+	}
+	limit, hasLimit := decimal.Parse(threshold)
+	if hasLimit {
+		for d := digits; d <= 12; d++ {
+			candidate := parsed.FloatString(d)
+			shown, ok := decimal.Parse(candidate)
+			if ok && shown.Cmp(limit) > 0 {
+				return candidate
+			}
+		}
+	}
+	return decimal.Compact(decimal.Format(parsed))
+}
+
+// formatLeverageThreshold renders a leverage threshold with leverage precision.
+func formatLeverageThreshold(threshold string) string {
+	parsed, ok := decimal.Parse(threshold)
+	if !ok {
+		return "unknown"
+	}
+	return decimal.Compact(decimal.Format(parsed)) + "x"
+}
+
+// formatRatioThreshold renders an MMR threshold with four decimals so it reads
+// in the same scale as the value.
+func formatRatioThreshold(threshold string) string {
+	parsed, ok := decimal.Parse(threshold)
+	if !ok {
+		return "unknown"
+	}
+	return parsed.FloatString(4)
+}
+
+// formatUSDPtr renders a known USD amount, leaving an unknown value distinct.
+func formatUSDPtr(value *string) string {
 	if value == nil {
 		return "unknown"
 	}
-	if threshold == nil {
-		return decimal.Compact(decimal.Format(value)) + "x"
-	}
-	for digits := 2; digits <= 8; digits++ {
-		candidate := trimLeverage(value.FloatString(digits))
-		parsed, ok := decimal.Parse(candidate)
-		if ok && parsed.Cmp(threshold) > 0 {
-			return candidate + "x"
-		}
-	}
-	return decimal.Compact(decimal.Format(value)) + "x"
-}
-
-// formatThreshold renders the configured threshold with leverage precision.
-func formatThreshold(threshold *big.Rat) string {
-	if threshold == nil {
-		return "unknown"
-	}
-	return decimal.Compact(decimal.Format(threshold)) + "x"
-}
-
-func trimLeverage(value string) string {
-	if strings.Contains(value, ".") {
-		value = strings.TrimRight(value, "0")
-		value = strings.TrimRight(value, ".")
-	}
-	index := strings.IndexByte(value, '.')
-	if index < 0 {
-		return value + ".00"
-	}
-	if missing := 2 - (len(value) - index - 1); missing > 0 {
-		value += strings.Repeat("0", missing)
-	}
-	return value
+	return formatUSD(*value)
 }
 
 // formatUSD renders a known USD amount with two decimals and grouping.
-func formatUSD(value *big.Rat) string {
-	if value == nil {
+func formatUSD(value string) string {
+	parsed, ok := decimal.Parse(value)
+	if !ok {
 		return "unknown"
 	}
-	raw := value.FloatString(2)
+	raw := parsed.FloatString(2)
 	negative := strings.HasPrefix(raw, "-")
 	if negative {
 		raw = strings.TrimPrefix(raw, "-")
@@ -141,5 +196,8 @@ func groupThousands(value string) string {
 }
 
 func formatTime(value time.Time, loc *time.Location) string {
+	if loc == nil {
+		loc = time.UTC
+	}
 	return value.In(loc).Format("2006-01-02 15:04") + " (" + loc.String() + ")"
 }

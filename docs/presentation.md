@@ -128,30 +128,19 @@ reports; these source ratios do not share one denominator. Source asset amounts
 use quantity precision even for USD-equivalent assets; derived USD valuations
 use USD precision. Price precision is independent of the quoting asset.
 
-Supported unified account details append `Real leverage` after the platform's
-margin metric: Binance portfolio margin, OKX unified trading, Kraken unified
-main, and Bybit unified. The value is absolute position notional divided by
-adjusted equity from the same displayed account report. The measure appears only
-when every position notional and a positive adjusted equity are known; otherwise
-it is omitted. A loaded empty position set shows `0x`.
+Supported account details append `Real leverage` after the platform's margin
+metric: Binance portfolio margin, Binance classic USDⓈ-M futures, OKX unified
+trading, Kraken unified main or separate Multi-M, and Bybit unified. The value
+is absolute position notional divided by adjusted equity from the same displayed
+account report. The measure appears only when every position notional and a
+positive adjusted equity are known; otherwise it is omitted. A loaded empty
+position set shows `0x`.
 
-Overview marks a supported unified account as `High leverage` when its known,
-unrounded real leverage is strictly above the configured threshold (default 3).
-The warning appears on the account row and on every visible identity and
-platform ancestor; ancestors show no aggregate value or count. The
-`Real leverage` metric chip uses the danger treatment only in Overview; at or
-below the threshold it remains the existing neutral chip. Warning rows name the
-affected account and value in their accessible description; an account warning
-reads `Real leverage 3.6x is above 3.5x. Add margin to reduce risk.` When the
-two-decimal display of a ratio equals the threshold, the account warning omits
-the displayed value (`Real leverage is above 3x.`) and an ancestor description
-names the threshold instead, such as `(above 3.5x)`. A known stale report can
-still warn. Unknown leverage never warns; when the read cannot check the
-warning, a `leverage_unavailable` issue and the neutral
-`Leverage warnings could not be checked.` status appear. The warning is not
-conveyed by color alone, and at narrow widths its pill may wrap below the name
-while the USD value stays right-aligned. History and Activity never show the
-warning.
+Overview rates those scopes by real leverage and MMR; the level, factor, and
+action copy belong to [Risk levels](#risk-levels). A known stale report can
+still rate. An account whose position read failed keeps its real leverage and
+any zero-equity exposure check unknown; a negative adjusted equity or a known
+MMR can still rate. History and Activity never show a current level.
 
 USD valuations, flows, and differences in summaries, tree nodes, signed badges,
 and tooltips use `$`, `+$`, or `-$`. Tables put currency in headers such as
@@ -214,13 +203,13 @@ Account details contain failed, stale, and incomplete states with source times
 and omissions. Cross-account Issues identify platform, identity, account, and
 asset or contract where available, using metadata from the displayed view.
 Overview's page-level Issues remain visible when nodes are collapsed; normal
-connection labels and repeated ancestor badges do not occupy the tree. The
-high-leverage warning is the deliberate exception: its ancestor badges identify
-a current financial risk rather than repeat connection health. Balances always
-appear in details. Futures, earn, and dual sections hide only after a successful
-empty read; loading, failed reads, and stale holdings stay explicit. Account
-hiding follows the [confirmed-empty rule](./domain-rules.md#manual-balances).
-The identity add action stays available when all accounts hide.
+connection labels and repeated ancestor badges do not occupy the tree. The risk
+level badge is the deliberate exception: its ancestor badges identify a current
+financial risk rather than repeat connection health. Balances always appear in
+details. Futures, earn, and dual sections hide only after a successful empty
+read; loading, failed reads, and stale holdings stay explicit. Account hiding
+follows the [confirmed-empty rule](./domain-rules.md#manual-balances). The
+identity add action stays available when all accounts hide.
 
 Summary and tree must describe one consistent valuation point; expanded details
 must match the visible account report, apart from explicitly pending manual
@@ -407,21 +396,57 @@ Empty states distinguish no valuation point, an incomplete account set, no
 filter match, and a complete absence of exposure. A partial or unknown row is
 never replaced by a zero or hidden.
 
+### Risk levels
+
+Overview shows a portfolio risk banner above the holdings tree when any account
+is `MEDIUM` or `HIGH`: a danger banner when any account is `HIGH`, a warning
+banner for `MEDIUM` only, with the account counts and a link to `Risk > Config`.
+The tree badges the account, identity, and platform rows with `High risk` or
+`Medium risk` in the tone of the worst visible descendant; `NORMAL` is not
+badged. The account detail colors each risk metric's chip, including
+`Adjusted equity` for the adjusted-equity rule, and shows one line naming the
+level and the factors:
+`High risk · Real leverage 3.24x at or above 3x · MMR 0.031 at or above 0.025 (MEDIUM). Add margin or reduce position size.`
+A factor whose displayed value rounds to its threshold names the threshold
+instead of claiming a higher value. A factor below the account level names that
+level. A known empty zero-equity account is `NORMAL`, not a breach, while its
+MMR is unknown or below the medium threshold; zero equity with known positive
+exposure is `HIGH`.
+
+An account that could not be rated is named in a quiet notice in the tree, while
+a rating check that failed shows one notice. History keeps the ratio chips and
+shows no current level.
+
 ### Risk configuration
 
 `Risk` joins the Portfolio navigation group beside `Holdings`, `History`, and
 `Capital`. It has two subviews: `Exposure` (default) at
-`/p/{portfolioId}/risk/exposure`, moved from Holdings, and `Config` at
-`/p/{portfolioId}/risk/config`.
+`/p/{portfolioId}/risk/exposure` and `Config` at `/p/{portfolioId}/risk/config`.
 
-The high-leverage threshold uses leverage precision and accepts 0.1 to 100 with
-at most two decimals. A stored bot token renders as a `Configured` row with a
-`Replace` action; it is never echoed, and replacing it requires the full new
-token. A `Telegram alerts` switch controls delivery only; the threshold and the
-Overview warning remain active when it is off. `Send test message` performs one
-real send and reports the bot username, chat title, and message id; it saves
-nothing. Validation errors appear beside their field, and the first invalid
-field receives focus.
+`Config` has two in-page tabs, `Thresholds` (default) and `Alert channels`,
+remembered as `?tab=channels`. One form and one Save apply to both. An inactive
+tab with unsaved edits shows a dot; a save that finds an invalid field on the
+other tab switches there and focuses the first error. The policy applies to
+every portfolio.
+
+`Thresholds` is a matrix with one row per metric (`Real leverage`,
+`Maintenance margin ratio (MMR)`) and two columns (`Medium risk at or above`,
+`High risk at or above`). Leverage accepts 0.1 to 100 with at most two decimals;
+MMR accepts 0.0001 to 10 with at most four decimals and is entered as a ratio
+(`0.025 = 2.5%`). The medium value must stay strictly below the high value. The
+level legend names the three levels, their channels, and the adjusted-equity
+rule. `What is rated` lists the covered scopes.
+
+`Alert channels` shows one card per level: `Warning channel` (`WARNING`,
+`MEDIUM`) and `Critical channel` (`CRITICAL`, `HIGH`). Each has an enable
+switch, a bot token, a chat ID, and `Send test message`. A stored token renders
+as a `Configured` row with `Replace`; it is never echoed, and replacing it
+requires the full new token. A switch controls delivery only. Both channels may
+use the same token and chat ID. The test uses the form's current values, saves
+nothing, works while the channel is off, and reports the bot username, chat
+title, and message id. Validation errors appear beside their field, and the
+first invalid field receives focus. A version conflict blocks Save and offers
+Reload.
 
 ## Holding tables
 

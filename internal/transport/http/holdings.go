@@ -3,9 +3,11 @@ package httpserver
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"github.com/rbee3u/plutus/internal/service/financial"
-	"github.com/rbee3u/plutus/internal/service/risk"
-	"github.com/rbee3u/plutus/internal/shared/decimal"
+	"github.com/rbee3u/plutus/internal/service/valuation"
+	sharedrisk "github.com/rbee3u/plutus/internal/shared/risk"
 	"github.com/rbee3u/plutus/internal/transport/http/api"
 )
 
@@ -20,17 +22,13 @@ func (a *API) GetOverview(ctx context.Context, request api.GetOverviewRequestObj
 	if a.Risk == nil {
 		return nil, ErrNotImplemented
 	}
-	// Settings are advisory here: an unreadable or malformed value keeps the
-	// documented default so the Overview still renders.
-	threshold, _ := decimal.Parse(risk.DefaultThreshold)
-	if settings, err := a.Risk.Get(ctx, sc.user.ID); err == nil {
-		if configured, ok := decimal.Parse(settings.Threshold); ok {
-			threshold = configured
-		}
-	}
-	view, err := a.Financial.Overview(ctx, sc.portfolioContext(), threshold)
+	policy, policyIssue := a.riskPolicy(ctx, sc.user.ID)
+	view, err := a.Financial.Overview(ctx, sc.portfolioContext(), policy)
 	if err != nil {
 		return nil, err
+	}
+	if policyIssue != nil {
+		view.Issues = append([]valuation.Issue{*policyIssue}, view.Issues...)
 	}
 	platforms := make([]api.TreePlatform, 0, len(view.Platforms))
 	for i := range view.Platforms {
@@ -46,7 +44,22 @@ func (a *API) GetOverview(ctx context.Context, request api.GetOverviewRequestObj
 		}
 		platforms = append(platforms, api.TreePlatform{Platform: p.Platform, Label: p.Label, ValueUsd: p.ValueUSD, Completeness: api.Completeness(p.Completeness), Identities: identities})
 	}
-	return api.GetOverview200JSONResponse{Context: toAPIContext(&view.Context), LeverageThreshold: view.LeverageThreshold, Point: toAPIPointPtr(view.Point), Platforms: platforms, Issues: toAPIIssues(view.Issues)}, nil
+	return api.GetOverview200JSONResponse{Context: toAPIContext(&view.Context), Point: toAPIPointPtr(view.Point), Platforms: platforms, Issues: toAPIIssues(view.Issues)}, nil
+}
+
+// riskPolicy reads the owner's thresholds. A failed or malformed policy leaves
+// every account unrated and reports one issue instead of silently applying the
+// documented defaults.
+func (a *API) riskPolicy(ctx context.Context, userID uuid.UUID) (*sharedrisk.Policy, *valuation.Issue) {
+	settings, err := a.Risk.Get(ctx, userID)
+	if err != nil {
+		return nil, &valuation.Issue{Code: "risk_policy_unavailable", Detail: "Risk policy could not be read; accounts are not rated at this valuation point."}
+	}
+	policy, err := settings.Policy()
+	if err != nil {
+		return nil, &valuation.Issue{Code: "risk_policy_unavailable", Detail: "Risk policy is invalid; accounts are not rated at this valuation point."}
+	}
+	return &policy, nil
 }
 
 func (a *API) ListBalances(ctx context.Context, request api.ListBalancesRequestObject) (api.ListBalancesResponseObject, error) {

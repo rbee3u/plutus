@@ -119,43 +119,28 @@ regime has no position leverage multiplier. Display derivations do not overwrite
 source leverage or margin, and current identity settings cannot establish a
 historical report's regime.
 
-Real leverage is an account-level display derivation for supported unified
-accounts: Binance portfolio margin, OKX unified trading, Kraken unified main,
-and Bybit unified. It is the sum of every open position's absolute USD notional
-divided by the same account report's adjusted equity. It includes linear and
-inverse positions, cross and isolated margin, and both sides without netting. A
-non-positive adjusted equity or any unknown position notional leaves it unknown;
-it is never a partial sum. Binance, OKX, and Kraken report adjusted equity after
-collateral discounts where their account scope supplies it; Bybit derives it
-from the available balance and total initial margin. Kraken's coin_m wallet is a
-separate single-collateral wallet and is excluded. This is not a universal
-notional or leverage formula, and it does not change position margin or reported
-account measures.
+Real leverage is an account-level display derivation for supported accounts:
+Binance portfolio margin, Binance classic USDⓈ-M futures, OKX unified trading,
+Kraken unified main or separate Multi-M, and Bybit unified. It is the sum of
+every open position's absolute USD notional divided by the same account report's
+adjusted equity. It includes linear and inverse positions, cross and isolated
+margin, and both sides without netting. A non-positive adjusted equity or any
+unknown position notional leaves it unknown; it is never a partial sum. Binance,
+OKX, and Kraken report adjusted equity after collateral discounts where their
+account scope supplies it; Bybit derives it from the available balance and total
+initial margin. Kraken's coin_m wallet is a separate single-collateral wallet
+and is excluded. Binance classic USDⓈ-M exposes the account totals in
+multi-asset and single-asset modes; the adapter retains them when the response
+supplies them. This is not a universal notional or leverage formula, and it does
+not change position margin or reported account measures.
 
-A high-leverage warning is an Overview rule for the same supported scopes: a
-known real leverage strictly above the configured threshold warns on the account
-and on every visible identity and platform ancestor. The threshold is a per-user
-risk setting with a default of 3 and applies to all of that user's portfolios.
-An ancestor warning means that a displayed descendant exceeds the threshold; it
-does not define an aggregate ratio, sum, or maximum. Unknown real leverage does
-not warn, while a stale known value still does. When the server cannot evaluate
-the warning, a portfolio-level issue code reports that the warning could not be
-checked instead of marking an account. The warning is not a reported margin
-ratio, a liquidation prediction, or a universal cross-platform risk measure.
-History and Activity do not present it as a current warning.
-
-The same condition drives an optional risk alert after each completed collection
-cycle. The alert is sent only when the owner's `Telegram alerts` switch is on
-and both the bot token and chat id are configured; these risk settings are per
-user and read after every completed collection cycle. One Telegram message per
-portfolio lists every supported account strictly above the threshold at that
-point; it repeats every cycle while the condition holds. A stale known value is
-included, while unknown values, failed cycles, and historical points are not. A
-failed position read omits only that account. The alert is account-scoped,
-defines no parent aggregate, and is best-effort: delivery failure is logged,
-never changes collection, and creates no durable delivery record. It is not a
-margin call or a liquidation prediction. A test message is not an alert and
-creates no delivery state.
+The maintenance margin ratio is the maintenance margin requirement divided by
+adjusted equity from the same account report. Bybit's platform-reported
+`accountMMRate` supplies a rate with that meaning. The platform-reported margin
+ratio (`uniMMR`, `marginLevel`, `mgnRatio`) is a different, platform-specific
+quantity and never substitutes for it. Binance classic spot cross-margin,
+isolated-margin, and COIN-M wallets do not expose an account-level maintenance
+margin requirement and stay outside this rating.
 
 ### Account-level risk exposure
 
@@ -297,6 +282,52 @@ positions, terms, marks, and prices. It never changes valuation, account values,
 balance totals, capital flows, or the balance table's account-level risk
 exposure. It is not a liquidation, margin, or hedge measure; cross-platform
 netting can offset positions that cannot collateralize one another.
+
+## Account risk levels
+
+A supported account at a valuation point is rated `NORMAL`, `MEDIUM`, or `HIGH`
+when a risk metric is known, an adjusted-equity rule applies, or a known empty
+position set confirms zero equity and no exposure; otherwise it is unrated. The
+rating uses two risk metrics: real leverage and the maintenance margin ratio.
+Each metric has a medium and a high threshold and is compared at or above: a
+value at or above the high threshold is HIGH, at or above the medium threshold
+is MEDIUM, and otherwise NORMAL. The account level is the worse known metric
+level. Negative adjusted equity is HIGH immediately, with an `ADJUSTED_EQUITY`
+factor at threshold zero, because both ratios are undefined and the account is
+past the liquidation line. A zero-equity account with a known positive position
+notional is HIGH for the same reason. A known empty zero-equity account is
+NORMAL when its maintenance margin ratio is unknown or below the medium
+threshold: it has no exposure and no liability, so it must not send an alert.
+
+The policy is per user and applies to every portfolio: leverage accepts 0.1 to
+100 with two decimals, the maintenance margin ratio accepts 0.0001 to 10 with
+four decimals, and the medium threshold stays strictly below the high one.
+Defaults are 2 and 3 for leverage and 0.025 and 0.1 for the ratio.
+
+A successful or stale source report supplies the inputs, and a stale known value
+still rates. An account in a rated scope with a report but no known metric, no
+adjusted-equity rule, and no confirmed empty zero-equity state is unrated: it
+has no level and never alerts, and the read names it and the missing input.
+Accounts outside the rated scopes are not rated and are not omissions, because
+their risk is outside this measure. The rating never aggregates into a portfolio
+ratio.
+
+MEDIUM maps to a WARNING alert and HIGH to a CRITICAL alert. Each alert level
+has its own channel: switch, write-only bot token, and chat ID. Channels are
+independent and may share a token and chat ID. A channel sends its accounts in
+one or more messages per portfolio per cycle, each listing the accounts at that
+level and the level and threshold each factor reached. The settings are read
+from the database after every completed cycle, so a saved change needs no
+restart.
+
+Alerts repeat while a level holds; there is no deduplication, delivery state, or
+recovery message. Unknown values and unrated accounts never alert, while a stale
+known value does. A failed position read leaves that account's real leverage and
+any zero-equity exposure check unknown; a known maintenance margin ratio and a
+negative adjusted equity still rate. A failed send is logged, never changes the
+cycle, and creates no delivery record. The alert is not a margin call or a
+liquidation prediction. A test message is not an alert and creates no delivery
+state.
 
 ## Manual balances
 

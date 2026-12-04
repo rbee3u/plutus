@@ -11,15 +11,15 @@ import (
 func TestClassicSyntheticScenes(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
-		selection                string
-		account                  adapter.AccountType
-		equity                   string
-		multi, isolated, inverse bool
+		selection         string
+		account           adapter.AccountType
+		equity            string
+		isolated, inverse bool
 	}{
-		{classicSingleAsset, TypeUMFutures, "101.5", false, false, false},
-		{classicMultiAssets, TypeUMFutures, "101.5", true, false, false},
-		{classicOneWayIsolated, TypeUMFutures, "101", false, true, false},
-		{classicCoinM, TypeCMFutures, "0.011", false, false, true},
+		{classicSingleAsset, TypeUMFutures, "101.5", false, false},
+		{classicMultiAssets, TypeUMFutures, "101.5", false, false},
+		{classicOneWayIsolated, TypeUMFutures, "101", true, false},
+		{classicCoinM, TypeCMFutures, "0.011", false, true},
 	} {
 		t.Run(tc.selection, func(t *testing.T) {
 			t.Parallel()
@@ -28,12 +28,20 @@ func TestClassicSyntheticScenes(t *testing.T) {
 			if report.Status != adapter.StatusSucceeded || report.Equity != nil || report.ReportedMarginRatio != nil {
 				t.Fatalf("report %+v", report)
 			}
-			if tc.multi {
-				if deref(report.AdjustedEquity) != "121.5" || deref(report.AvailableEquity) != "100" || deref(report.InitialMarginRequirementUSD) != "12.15" || deref(report.MaintenanceMarginRequirementUSD) != "2.43" || report.ReportedInitialMarginRatio != nil || report.ReportedMaintenanceMarginRatio != nil || len(report.Balances) != 2 {
-					t.Fatalf("Multi-Assets measures and coin balances %+v", report)
-				}
-			} else if report.AdjustedEquity != nil || report.AvailableEquity != nil || report.ReportedInitialMarginRatio != nil || report.ReportedMaintenanceMarginRatio != nil || len(report.Balances) != 1 {
-				t.Fatalf("Single-Asset/COIN-M must omit USD account measures %+v", report)
+			adjusted, availableEquity, initial, maintenance, balances := "101.5", "100", "12.15", "2.43", 1
+			switch {
+			case tc.selection == classicMultiAssets:
+				adjusted, balances = "121.5", 2
+			case tc.selection == classicOneWayIsolated:
+				adjusted, availableEquity, initial, maintenance = "101", "<nil>", "<nil>", "<nil>"
+			case tc.inverse:
+				// /dapi/v1/account reports no account-level USD figures.
+				adjusted, availableEquity, initial, maintenance = "<nil>", "<nil>", "<nil>", "<nil>"
+			}
+			if deref(report.AdjustedEquity) != adjusted || deref(report.AvailableEquity) != availableEquity ||
+				deref(report.InitialMarginRequirementUSD) != initial || deref(report.MaintenanceMarginRequirementUSD) != maintenance ||
+				report.ReportedInitialMarginRatio != nil || report.ReportedMaintenanceMarginRatio != nil || len(report.Balances) != balances {
+				t.Fatalf("account measures and coin balances %+v", report)
 			}
 			symbol, available, withdraw, pnl := "USDT", "90", "80", "1.5"
 			if tc.isolated {

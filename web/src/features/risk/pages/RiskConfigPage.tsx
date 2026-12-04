@@ -1,8 +1,17 @@
-import { keys, postRiskTelegramTest, problemMessage, putRiskConfig, type RiskConfig } from "@/api";
+import {
+  keys,
+  postRiskChannelTest,
+  problemMessage,
+  putRiskConfig,
+  type RiskChannelConfig,
+  type RiskConfig,
+} from "@/api";
 import { useRiskConfig } from "@/features/risk/hooks/useRiskConfig";
 import {
   chatIdError,
-  thresholdError,
+  leverageThresholdError,
+  mmrThresholdError,
+  thresholdOrderError,
   tokenError,
   type RiskField,
   type RiskFieldErrors,
@@ -12,22 +21,51 @@ import { formatRelativeTime } from "@/shared/lib/datetime";
 import { useAuthenticatedWrite } from "@/shared/lib/useAuthenticatedWrite";
 import { useSessionScope } from "@/shared/lib/session";
 import { ActionButton } from "@/shared/ui/ActionButton";
+import { Badge } from "@/shared/ui/Badge";
 import { TextInput, Toggle } from "@/shared/ui/FormControls";
 import { PasswordInput } from "@/shared/ui/PasswordInput";
 import { QueryRecovery } from "@/shared/ui/QueryRecovery";
+import { SegmentedControl } from "@/shared/ui/SegmentedControl";
 import { useQueryClient } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
+import { Check, Lock, TriangleAlert } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 
+type ConfigTab = "thresholds" | "channels";
+
+type ChannelKey = "warning" | "critical";
+
+type ChannelForm = {
+  enabled: boolean;
+  chatId: string;
+  tokenInput: string;
+  tokenEditing: boolean;
+  stagedToken: boolean;
+  testing: boolean;
+  testStatus: string | null;
+  testError: string | null;
+};
+
 const LEAD =
-  "Config sets when an account counts as high leverage, and where that alert is delivered. One threshold drives both the Overview warning and the Telegram alert, across every portfolio you own. The alert uses saved settings from the next collection cycle; the Overview warning uses them on its next read.";
+  "Risk policy sets when an account counts as medium or high risk, and where each alert is delivered. The policy applies to every portfolio you own. Saved thresholds reach the Overview warning on its next read and the Telegram alert on the next collection cycle.";
 
 const CONFLICT = "These settings changed elsewhere. Reload the latest values before saving.";
 
 const SAVED_JUST_NOW = "Saved just now";
 const SAVED = "Saved";
+
+const FIELD_ORDER: readonly RiskField[] = [
+  "leverageMedium",
+  "leverageHigh",
+  "mmrMedium",
+  "mmrHigh",
+  "warningToken",
+  "warningChatId",
+  "criticalToken",
+  "criticalChatId",
+];
 
 export function RiskConfigPage() {
   const query = useRiskConfig();
@@ -57,6 +95,19 @@ export function RiskConfigPage() {
   );
 }
 
+function channelForm(channel: RiskChannelConfig): ChannelForm {
+  return {
+    enabled: channel.enabled,
+    chatId: channel.chatId,
+    tokenInput: "",
+    tokenEditing: !channel.tokenConfigured,
+    stagedToken: false,
+    testing: false,
+    testStatus: null,
+    testError: null,
+  };
+}
+
 function RiskConfigForm({
   initial,
   onSaved,
@@ -67,36 +118,40 @@ function RiskConfigForm({
   onReload: () => Promise<RiskConfig>;
 }) {
   const write = useAuthenticatedWrite();
-  const thresholdId = useId();
-  const thresholdHintId = useId();
-  const thresholdErrorId = useId();
-  const tokenId = useId();
-  const tokenHintId = useId();
-  const tokenErrorId = useId();
-  const chatIdInputId = useId();
-  const chatHintId = useId();
-  const chatErrorId = useId();
-  const thresholdRef = useRef<HTMLInputElement>(null);
-  const tokenRef = useRef<HTMLInputElement>(null);
-  const chatRef = useRef<HTMLInputElement>(null);
-  const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab: ConfigTab = searchParams.get("tab") === "channels" ? "channels" : "thresholds";
   const [baseline, setBaseline] = useState(initial);
-  const [threshold, setThreshold] = useState(initial.leverageThreshold);
-  const [enabled, setEnabled] = useState(initial.telegram.enabled);
-  const [chatId, setChatId] = useState(initial.telegram.chatId);
-  const [tokenInput, setTokenInput] = useState("");
-  const [tokenEditing, setTokenEditing] = useState(!initial.telegram.tokenConfigured);
-  const [stagedToken, setStagedToken] = useState(false);
+  const [leverageMedium, setLeverageMedium] = useState(
+    initial.metrics.realLeverage.mediumThreshold,
+  );
+  const [leverageHigh, setLeverageHigh] = useState(initial.metrics.realLeverage.highThreshold);
+  const [mmrMedium, setMmrMedium] = useState(
+    initial.metrics.maintenanceMarginRatio.mediumThreshold,
+  );
+  const [mmrHigh, setMmrHigh] = useState(initial.metrics.maintenanceMarginRatio.highThreshold);
+  const [warning, setWarning] = useState(() => channelForm(initial.channels.warning));
+  const [critical, setCritical] = useState(() => channelForm(initial.channels.critical));
   const [fieldErrors, setFieldErrors] = useState<RiskFieldErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [needsReload, setNeedsReload] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reloading, setReloading] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [testStatus, setTestStatus] = useState<string | null>(null);
-  const [testError, setTestError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [pendingFocus, setPendingFocus] = useState<RiskField | null>(null);
+  const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const leverageLabelId = useId();
+  const mmrLabelId = useId();
+  const warningBaseId = useId();
+  const criticalBaseId = useId();
+  const leverageMediumRef = useRef<HTMLInputElement>(null);
+  const leverageHighRef = useRef<HTMLInputElement>(null);
+  const mmrMediumRef = useRef<HTMLInputElement>(null);
+  const mmrHighRef = useRef<HTMLInputElement>(null);
+  const warningChatRef = useRef<HTMLInputElement>(null);
+  const warningTokenRef = useRef<HTMLInputElement>(null);
+  const criticalChatRef = useRef<HTMLInputElement>(null);
+  const criticalTokenRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     return () => {
@@ -104,19 +159,61 @@ function RiskConfigForm({
     };
   }, []);
 
-  const tokenToSend = tokenInput.trim();
-  const tokenConfigured = baseline.telegram.tokenConfigured;
-  const dirty =
-    threshold.trim() !== baseline.leverageThreshold ||
-    enabled !== baseline.telegram.enabled ||
-    chatId.trim() !== baseline.telegram.chatId ||
-    tokenToSend !== "";
-  const canTest =
-    !testing &&
-    !busy &&
-    !reloading &&
-    (tokenConfigured || tokenToSend !== "") &&
-    chatIdError(chatId, true) === null;
+  // The tab is URL-backed, so React Router applies it in a transition. Keep the
+  // pending field until the target panel has actually mounted, then focus it.
+  useEffect(() => {
+    if (busy || pendingFocus === null) return;
+    let target: HTMLInputElement | null = null;
+    switch (pendingFocus) {
+      case "leverageMedium":
+        target = leverageMediumRef.current;
+        break;
+      case "leverageHigh":
+        target = leverageHighRef.current;
+        break;
+      case "mmrMedium":
+        target = mmrMediumRef.current;
+        break;
+      case "mmrHigh":
+        target = mmrHighRef.current;
+        break;
+      case "warningChatId":
+        target = warningChatRef.current;
+        break;
+      case "warningToken":
+        target = warningTokenRef.current;
+        break;
+      case "criticalChatId":
+        target = criticalChatRef.current;
+        break;
+      case "criticalToken":
+        target = criticalTokenRef.current;
+        break;
+    }
+    if (!target) return;
+    target.focus();
+    setPendingFocus(null);
+  }, [busy, pendingFocus, tab]);
+
+  const testing = warning.testing || critical.testing;
+  const thresholdsDirty =
+    leverageMedium.trim() !== baseline.metrics.realLeverage.mediumThreshold ||
+    leverageHigh.trim() !== baseline.metrics.realLeverage.highThreshold ||
+    mmrMedium.trim() !== baseline.metrics.maintenanceMarginRatio.mediumThreshold ||
+    mmrHigh.trim() !== baseline.metrics.maintenanceMarginRatio.highThreshold;
+  const channelsDirty =
+    warning.enabled !== baseline.channels.warning.enabled ||
+    warning.chatId.trim() !== baseline.channels.warning.chatId ||
+    warning.tokenInput.trim() !== "" ||
+    critical.enabled !== baseline.channels.critical.enabled ||
+    critical.chatId.trim() !== baseline.channels.critical.chatId ||
+    critical.tokenInput.trim() !== "";
+
+  function selectTab(next: ConfigTab) {
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  }
 
   function clearFieldError(field: RiskField) {
     setFieldErrors((current) => {
@@ -130,34 +227,82 @@ function RiskConfigForm({
   function edited() {
     if (status) setStatus(null);
     if (saveError && !needsReload) setSaveError(null);
-    setTestStatus(null);
-    setTestError(null);
+    setWarning((current) => ({ ...current, testStatus: null, testError: null }));
+    setCritical((current) => ({ ...current, testStatus: null, testError: null }));
   }
 
-  function firstInvalidField(errors: RiskFieldErrors): RiskField | undefined {
-    return (["leverageThreshold", "token", "chatId"] as const).find((field) => errors[field]);
+  function updateChannel(channel: ChannelKey, patch: Partial<ChannelForm>) {
+    if (channel === "warning") setWarning((current) => ({ ...current, ...patch }));
+    else setCritical((current) => ({ ...current, ...patch }));
   }
 
-  function focusField(field: RiskField) {
-    if (field === "leverageThreshold") thresholdRef.current?.focus();
-    else if (field === "chatId") chatRef.current?.focus();
-    else tokenRef.current?.focus();
+  function channelOf(channel: ChannelKey): ChannelForm {
+    return channel === "warning" ? warning : critical;
+  }
+
+  function storedTokenOf(channel: ChannelKey): boolean {
+    return channel === "warning"
+      ? baseline.channels.warning.tokenConfigured
+      : baseline.channels.critical.tokenConfigured;
+  }
+
+  function channelLabel(channel: ChannelKey): string {
+    return channel === "warning" ? "warning channel" : "critical channel";
+  }
+
+  function requestFocus(field: RiskField) {
+    if (fieldTab(field) !== tab) selectTab(fieldTab(field));
+    setPendingFocus(field);
+  }
+
+  function fieldTab(field: RiskField): ConfigTab {
+    return field === "leverageMedium" ||
+      field === "leverageHigh" ||
+      field === "mmrMedium" ||
+      field === "mmrHigh"
+      ? "thresholds"
+      : "channels";
   }
 
   function focusFirstInvalid(errors: RiskFieldErrors) {
-    const first = firstInvalidField(errors);
-    if (first) focusField(first);
+    const first = FIELD_ORDER.find((field) => errors[field]);
+    if (!first) return;
+    requestFocus(first);
+  }
+
+  function channelErrors(channel: ChannelKey): RiskFieldErrors {
+    const form = channelOf(channel);
+    const errors: RiskFieldErrors = {};
+    const required = form.enabled && !storedTokenOf(channel);
+    const tokenMessage = tokenError(form.tokenInput, required);
+    if (tokenMessage)
+      errors[channel === "warning" ? "warningToken" : "criticalToken"] = tokenMessage;
+    const chatMessage = chatIdError(form.chatId, form.enabled);
+    if (chatMessage) {
+      errors[channel === "warning" ? "warningChatId" : "criticalChatId"] = chatMessage;
+    }
+    return errors;
   }
 
   function collectedErrors(): RiskFieldErrors {
     const errors: RiskFieldErrors = {};
-    const thresholdMessage = thresholdError(threshold);
-    if (thresholdMessage) errors.leverageThreshold = thresholdMessage;
-    const tokenMessage = tokenError(tokenInput, enabled && !tokenConfigured);
-    if (tokenMessage) errors.token = tokenMessage;
-    const chatMessage = chatIdError(chatId, enabled);
-    if (chatMessage) errors.chatId = chatMessage;
-    return errors;
+    const leverageMediumMessage = leverageThresholdError(leverageMedium);
+    if (leverageMediumMessage) errors.leverageMedium = leverageMediumMessage;
+    const leverageHighMessage = leverageThresholdError(leverageHigh);
+    if (leverageHighMessage) errors.leverageHigh = leverageHighMessage;
+    if (!leverageMediumMessage && !leverageHighMessage) {
+      const order = thresholdOrderError(leverageMedium, leverageHigh);
+      if (order) errors.leverageMedium = order;
+    }
+    const mmrMediumMessage = mmrThresholdError(mmrMedium);
+    if (mmrMediumMessage) errors.mmrMedium = mmrMediumMessage;
+    const mmrHighMessage = mmrThresholdError(mmrHigh);
+    if (mmrHighMessage) errors.mmrHigh = mmrHighMessage;
+    if (!mmrMediumMessage && !mmrHighMessage) {
+      const order = thresholdOrderError(mmrMedium, mmrHigh);
+      if (order) errors.mmrMedium = order;
+    }
+    return { ...errors, ...channelErrors("warning"), ...channelErrors("critical") };
   }
 
   function noteSaved() {
@@ -172,20 +317,22 @@ function RiskConfigForm({
       statusTimer.current = null;
     }
     setBaseline(config);
-    setThreshold(config.leverageThreshold);
-    setEnabled(config.telegram.enabled);
-    setChatId(config.telegram.chatId);
-    setTokenInput("");
-    setTokenEditing(!config.telegram.tokenConfigured);
-    setStagedToken(false);
+    setLeverageMedium(config.metrics.realLeverage.mediumThreshold);
+    setLeverageHigh(config.metrics.realLeverage.highThreshold);
+    setMmrMedium(config.metrics.maintenanceMarginRatio.mediumThreshold);
+    setMmrHigh(config.metrics.maintenanceMarginRatio.highThreshold);
+    setWarning(channelForm(config.channels.warning));
+    setCritical(channelForm(config.channels.critical));
     setFieldErrors({});
     setSaveError(null);
     setNeedsReload(false);
-    setTestStatus(null);
-    setTestError(null);
     if (config.version === 0) setStatus(null);
     else if (justSaved) noteSaved();
     else setStatus(SAVED);
+  }
+
+  function tokenToSend(channel: ChannelKey): string {
+    return channelOf(channel).tokenInput.trim();
   }
 
   async function onSubmit(event: FormEvent) {
@@ -201,15 +348,33 @@ function RiskConfigForm({
     setStatus(null);
     setBusy(true);
     try {
+      const warningToken = tokenToSend("warning");
+      const criticalToken = tokenToSend("critical");
       const result = await write(() =>
         putRiskConfig({
           headers: { "If-Edit-Version": String(baseline.version) },
           body: {
-            leverageThreshold: threshold.trim(),
-            telegram: {
-              enabled,
-              chatId: chatId.trim(),
-              ...(tokenToSend === "" ? {} : { token: tokenToSend }),
+            metrics: {
+              realLeverage: {
+                mediumThreshold: leverageMedium.trim(),
+                highThreshold: leverageHigh.trim(),
+              },
+              maintenanceMarginRatio: {
+                mediumThreshold: mmrMedium.trim(),
+                highThreshold: mmrHigh.trim(),
+              },
+            },
+            channels: {
+              warning: {
+                enabled: warning.enabled,
+                chatId: warning.chatId.trim(),
+                ...(warningToken === "" ? {} : { token: warningToken }),
+              },
+              critical: {
+                enabled: critical.enabled,
+                chatId: critical.chatId.trim(),
+                ...(criticalToken === "" ? {} : { token: criticalToken }),
+              },
             },
           },
         }),
@@ -219,15 +384,17 @@ function RiskConfigForm({
         setSaveError(CONFLICT);
         return;
       }
-      if (result.response?.status === 503 && tokenToSend !== "") {
-        setTokenEditing(true);
+      if (result.response?.status === 503 && (warningToken !== "" || criticalToken !== "")) {
+        const channel: ChannelKey = warningToken !== "" ? "warning" : "critical";
+        updateChannel(channel, { tokenEditing: true });
         setFieldErrors({
-          token: problemMessage(
+          [channel === "warning" ? "warningToken" : "criticalToken"]: problemMessage(
             result.error,
             "The instance master key is required to store the bot token. Clear the token to save the other settings.",
           ),
         });
-        window.setTimeout(() => tokenRef.current?.focus(), 0);
+        selectTab("channels");
+        setPendingFocus(channel === "warning" ? "warningToken" : "criticalToken");
         return;
       }
       if (result.error || !result.data) {
@@ -259,141 +426,138 @@ function RiskConfigForm({
     }
   }
 
-  function startReplace() {
-    setTokenEditing(true);
-    setTokenInput("");
-    setStagedToken(false);
-    clearFieldError("token");
+  function startReplace(channel: ChannelKey) {
+    updateChannel(channel, { tokenEditing: true, tokenInput: "", stagedToken: false });
+    clearFieldError(channel === "warning" ? "warningToken" : "criticalToken");
     edited();
   }
 
-  function stageToken() {
-    const message = tokenError(tokenInput, true);
+  function stageToken(channel: ChannelKey) {
+    const form = channelOf(channel);
+    const field = channel === "warning" ? "warningToken" : "criticalToken";
+    const message = tokenError(form.tokenInput, true);
     if (message) {
-      setFieldErrors((current) => ({ ...current, token: message }));
-      tokenRef.current?.focus();
+      setFieldErrors((current) => ({ ...current, [field]: message }));
+      requestFocus(field);
       return;
     }
-    setTokenInput(tokenInput.trim());
-    setTokenEditing(false);
-    setStagedToken(true);
-    clearFieldError("token");
+    updateChannel(channel, {
+      tokenInput: form.tokenInput.trim(),
+      tokenEditing: false,
+      stagedToken: true,
+    });
+    clearFieldError(field);
     edited();
   }
 
-  function cancelReplace() {
-    setTokenEditing(false);
-    setTokenInput("");
-    setStagedToken(false);
-    clearFieldError("token");
+  function cancelReplace(channel: ChannelKey) {
+    updateChannel(channel, { tokenEditing: false, tokenInput: "", stagedToken: false });
+    clearFieldError(channel === "warning" ? "warningToken" : "criticalToken");
     edited();
   }
 
-  async function sendTest() {
-    if (!canTest) return;
-    setTesting(true);
-    setTestStatus(null);
-    setTestError(null);
+  function canTest(channel: ChannelKey): boolean {
+    const form = channelOf(channel);
+    return (
+      !busy &&
+      !reloading &&
+      !testing &&
+      tokenError(form.tokenInput, !storedTokenOf(channel)) === null &&
+      chatIdError(form.chatId, true) === null
+    );
+  }
+
+  async function sendTest(channel: ChannelKey) {
+    if (!canTest(channel)) return;
+    const form = channelOf(channel);
+    const token = form.tokenInput.trim();
+    updateChannel(channel, { testing: true, testStatus: null, testError: null });
     try {
       const result = await write(() =>
-        postRiskTelegramTest({
+        postRiskChannelTest({
+          path: { alertType: channel },
           body: {
-            chatId: chatId.trim(),
-            ...(tokenToSend === "" ? {} : { token: tokenToSend }),
+            chatId: form.chatId.trim(),
+            ...(token === "" ? {} : { token }),
           },
         }),
       );
       if (result.error || !result.data) {
-        setTestError(problemMessage(result.error, "The test message could not be sent."));
+        updateChannel(channel, {
+          testError: problemMessage(result.error, "The test message could not be sent."),
+        });
         return;
       }
       const { chatTitle, messageId, sentAt, botUsername } = result.data;
       const bot = botUsername ? ` · @${botUsername}` : "";
-      setTestStatus(
-        `Delivered to "${chatTitle}" at ${clockTime(sentAt)} · message ${messageId}${bot}`,
-      );
+      updateChannel(channel, {
+        testStatus: `Delivered to "${chatTitle}" at ${clockTime(sentAt)} · message ${messageId}${bot}`,
+      });
     } catch (cause) {
-      setTestError(
-        problemMessage(cause, "The test message could not be sent. Check the network and retry."),
-      );
+      updateChannel(channel, {
+        testError: problemMessage(
+          cause,
+          "The test message could not be sent. Check the network and retry.",
+        ),
+      });
     } finally {
-      setTesting(false);
+      updateChannel(channel, { testing: false });
     }
   }
 
-  const thresholdDescribedBy = `${thresholdHintId}${
-    fieldErrors.leverageThreshold ? ` ${thresholdErrorId}` : ""
-  }`;
-  const tokenDescribedBy = `${tokenHintId}${fieldErrors.token ? ` ${tokenErrorId}` : ""}`;
-  const chatDescribedBy = `${chatHintId}${fieldErrors.chatId ? ` ${chatErrorId}` : ""}`;
-
-  return (
-    <form className={shared.form} onSubmit={(event) => void onSubmit(event)} noValidate>
-      <section className={styles.card}>
-        <h2>Leverage</h2>
-        <div className={shared.field}>
-          <label htmlFor={thresholdId}>High-leverage threshold</label>
-          <div className={styles.inputWithUnit}>
-            <TextInput
-              id={thresholdId}
-              ref={thresholdRef}
-              className={styles.unitInput}
-              value={threshold}
-              disabled={busy}
-              inputMode="decimal"
-              autoComplete="off"
-              aria-invalid={Boolean(fieldErrors.leverageThreshold)}
-              aria-describedby={thresholdDescribedBy}
-              onChange={(event) => {
-                setThreshold(event.target.value);
-                clearFieldError("leverageThreshold");
-                edited();
-              }}
-              onBlur={() =>
-                setFieldErrors((current) => ({
-                  ...current,
-                  leverageThreshold: thresholdError(threshold) ?? undefined,
-                }))
-              }
-            />
-            <span className={styles.unit} aria-hidden="true">
-              x
-            </span>
+  function renderChannel(channel: ChannelKey) {
+    const form = channelOf(channel);
+    const configured = storedTokenOf(channel);
+    const baseId = channel === "warning" ? warningBaseId : criticalBaseId;
+    const field = channel === "warning" ? "warningToken" : "criticalToken";
+    const chatField = channel === "warning" ? "warningChatId" : "criticalChatId";
+    const tokenErrorId = `${baseId}-token-error`;
+    const chatErrorId = `${baseId}-chat-error`;
+    const tokenHintId = `${baseId}-token-hint`;
+    const chatHintId = `${baseId}-chat-hint`;
+    const tokenDescribedBy = `${tokenHintId}${fieldErrors[field] ? ` ${tokenErrorId}` : ""}`;
+    const chatDescribedBy = `${chatHintId}${fieldErrors[chatField] ? ` ${chatErrorId}` : ""}`;
+    const warningChannel = channel === "warning";
+    return (
+      <section className={styles.card} aria-labelledby={`${baseId}-title`}>
+        <div className={styles.channelHead}>
+          <div className={styles.channelTitle}>
+            <Badge tone={warningChannel ? "warn" : "bad"}>
+              {warningChannel ? "WARNING" : "CRITICAL"}
+            </Badge>
+            <h2 id={`${baseId}-title`}>
+              {warningChannel ? "Warning channel" : "Critical channel"}
+            </h2>
           </div>
-          <p id={thresholdHintId} className={styles.hint}>
-            An account is high leverage when its known real leverage is strictly above this value.
-            Accepts 0.1 to 100 with up to two decimals.
+          <p className={styles.cardSub}>
+            {warningChannel
+              ? "Delivers accounts at MEDIUM risk. One message per portfolio per cycle."
+              : "Delivers accounts at HIGH risk. One message per portfolio per cycle."}
           </p>
-          {fieldErrors.leverageThreshold ? (
-            <p id={thresholdErrorId} className={styles.fieldError} role="alert">
-              {fieldErrors.leverageThreshold}
-            </p>
-          ) : null}
         </div>
-      </section>
 
-      <section className={styles.card}>
-        <h2>Telegram alerts</h2>
-        <div className={shared.field}>
+        <div className={styles.toggleRow}>
           <Toggle
-            checked={enabled}
+            checked={form.enabled}
             disabled={busy}
             onCheckedChange={(checked) => {
-              setEnabled(checked);
-              clearFieldError("chatId");
-              clearFieldError("token");
+              updateChannel(channel, { enabled: checked });
+              clearFieldError(chatField);
+              clearFieldError(field);
               edited();
             }}
           >
-            Send a risk alert after each collection cycle
+            {warningChannel
+              ? "Send MEDIUM risk alerts to Telegram"
+              : "Send HIGH risk alerts to Telegram"}
           </Toggle>
-          <p className={styles.hint}>The alert repeats every cycle while the condition holds.</p>
+          <p className={styles.hint}>Repeats every cycle while the level holds.</p>
         </div>
 
         <div className={shared.field}>
-          {tokenConfigured && !tokenEditing ? (
+          <span>Bot token</span>
+          {configured && !form.tokenEditing ? (
             <>
-              <span>Bot token</span>
               <div className={styles.secretRow}>
                 <span className={styles.secretIcon} aria-hidden="true">
                   <Lock size={iconSize.sm} />
@@ -401,15 +565,24 @@ function RiskConfigForm({
                 <span className={styles.secretText}>
                   <span className={styles.secretTitle}>Configured</span>
                   <span className={styles.secretMeta}>
-                    Sealed with the instance master key · updated{" "}
-                    {formatRelativeTime(baseline.telegram.tokenSetAt)}
+                    Sealed with the master key · updated{" "}
+                    {formatRelativeTime(
+                      warningChannel
+                        ? baseline.channels.warning.tokenSetAt
+                        : baseline.channels.critical.tokenSetAt,
+                    )}
                   </span>
                 </span>
-                <ActionButton type="button" tone="secondary" disabled={busy} onClick={startReplace}>
+                <ActionButton
+                  type="button"
+                  tone="secondary"
+                  disabled={busy}
+                  onClick={() => startReplace(channel)}
+                >
                   Replace
                 </ActionButton>
               </div>
-              {stagedToken ? (
+              {form.stagedToken ? (
                 <p className={styles.hint}>
                   A replacement token is ready; save the form to store it.
                 </p>
@@ -417,34 +590,46 @@ function RiskConfigForm({
             </>
           ) : (
             <>
-              <label htmlFor={tokenId}>Bot token</label>
               <PasswordInput
-                id={tokenId}
-                ref={tokenRef}
-                fieldName="bot token"
+                id={`${baseId}-token`}
+                ref={warningChannel ? warningTokenRef : criticalTokenRef}
+                fieldName={`${channelLabel(channel)} bot token`}
+                aria-label={
+                  warningChannel ? "Warning channel bot token" : "Critical channel bot token"
+                }
                 autoComplete="off"
-                value={tokenInput}
+                value={form.tokenInput}
                 disabled={busy}
-                aria-invalid={Boolean(fieldErrors.token)}
+                aria-invalid={Boolean(fieldErrors[field])}
                 aria-describedby={tokenDescribedBy}
                 onChange={(event) => {
-                  setTokenInput(event.target.value);
-                  clearFieldError("token");
+                  updateChannel(channel, { tokenInput: event.target.value });
+                  clearFieldError(field);
                   edited();
                 }}
                 onBlur={() =>
                   setFieldErrors((current) => ({
                     ...current,
-                    token: tokenError(tokenInput, enabled && !tokenConfigured) ?? undefined,
+                    [field]: tokenError(form.tokenInput, form.enabled && !configured) ?? undefined,
                   }))
                 }
               />
-              {tokenConfigured ? (
+              {configured ? (
                 <div className={shared.actions}>
-                  <ActionButton type="button" tone="secondary" disabled={busy} onClick={stageToken}>
+                  <ActionButton
+                    type="button"
+                    tone="secondary"
+                    disabled={busy}
+                    onClick={() => stageToken(channel)}
+                  >
                     Use token
                   </ActionButton>
-                  <ActionButton type="button" tone="ghost" disabled={busy} onClick={cancelReplace}>
+                  <ActionButton
+                    type="button"
+                    tone="ghost"
+                    disabled={busy}
+                    onClick={() => cancelReplace(channel)}
+                  >
                     Cancel
                   </ActionButton>
                 </div>
@@ -452,79 +637,351 @@ function RiskConfigForm({
             </>
           )}
           <p id={tokenHintId} className={styles.hint}>
-            The stored token is never shown or returned by the API.
+            Enter the BotFather token as id:secret. It is stored sealed and never returned by the
+            API.
           </p>
-          {fieldErrors.token ? (
+          {fieldErrors[field] ? (
             <p id={tokenErrorId} className={styles.fieldError} role="alert">
-              {fieldErrors.token}
+              {fieldErrors[field]}
             </p>
           ) : null}
         </div>
 
         <div className={shared.field}>
-          <label htmlFor={chatIdInputId}>Chat ID</label>
+          <label htmlFor={`${baseId}-chat`}>Chat ID</label>
           <TextInput
-            id={chatIdInputId}
-            ref={chatRef}
-            value={chatId}
+            id={`${baseId}-chat`}
+            ref={warningChannel ? warningChatRef : criticalChatRef}
+            value={form.chatId}
             disabled={busy}
             autoComplete="off"
-            aria-invalid={Boolean(fieldErrors.chatId)}
+            aria-invalid={Boolean(fieldErrors[chatField])}
             aria-describedby={chatDescribedBy}
             onChange={(event) => {
-              setChatId(event.target.value);
-              clearFieldError("chatId");
+              updateChannel(channel, { chatId: event.target.value });
+              clearFieldError(chatField);
               edited();
             }}
             onBlur={() =>
               setFieldErrors((current) => ({
                 ...current,
-                chatId: chatIdError(chatId, enabled) ?? undefined,
+                [chatField]: chatIdError(form.chatId, form.enabled) ?? undefined,
               }))
             }
           />
           <p id={chatHintId} className={styles.hint}>
             Numeric group or channel ID, or @username for a public channel.
           </p>
-          {fieldErrors.chatId ? (
+          {fieldErrors[chatField] ? (
             <p id={chatErrorId} className={styles.fieldError} role="alert">
-              {fieldErrors.chatId}
+              {fieldErrors[chatField]}
             </p>
           ) : null}
         </div>
 
         <div className={styles.testRow}>
-          <ActionButton type="button" disabled={!canTest} onClick={() => void sendTest()}>
+          <ActionButton
+            type="button"
+            disabled={!canTest(channel)}
+            onClick={() => void sendTest(channel)}
+          >
             Send test message
           </ActionButton>
-          {testStatus ? (
+          {form.testStatus ? (
             <p className={styles.testStatus} role="status">
-              {testStatus}
+              <Check size={iconSize.xs} aria-hidden="true" />
+              {form.testStatus}
             </p>
           ) : null}
         </div>
-        {testError ? (
+        {form.testError ? (
           <div className={shared.alert} role="alert">
             <p>The test message was rejected.</p>
-            <p>{testError}</p>
+            <p>{form.testError}</p>
           </div>
         ) : null}
       </section>
+    );
+  }
+
+  const leverageHintId = `${leverageLabelId}-hint`;
+  const mmrHintId = `${mmrLabelId}-hint`;
+  const leverageMediumDescribedBy = `${leverageHintId}${
+    fieldErrors.leverageMedium ? ` ${leverageLabelId}-error` : ""
+  }`;
+  const leverageHighDescribedBy = `${leverageHintId}${
+    fieldErrors.leverageHigh ? ` ${leverageLabelId}-high-error` : ""
+  }`;
+  const mmrMediumDescribedBy = `${mmrHintId}${fieldErrors.mmrMedium ? ` ${mmrLabelId}-error` : ""}`;
+  const mmrHighDescribedBy = `${mmrHintId}${fieldErrors.mmrHigh ? ` ${mmrLabelId}-high-error` : ""}`;
+
+  return (
+    <form className={shared.form} onSubmit={(event) => void onSubmit(event)} noValidate>
+      <SegmentedControl<ConfigTab>
+        value={tab}
+        onChange={selectTab}
+        label="Risk configuration sections"
+        options={[
+          {
+            value: "thresholds",
+            label: "Thresholds",
+            dirty: tab !== "thresholds" && thresholdsDirty,
+          },
+          {
+            value: "channels",
+            label: "Alert channels",
+            dirty: tab !== "channels" && channelsDirty,
+          },
+        ]}
+      />
+
+      {tab === "thresholds" ? (
+        <div role="tabpanel" aria-label="Thresholds">
+          <section className={styles.card}>
+            <div className={styles.cardHead}>
+              <h2>Thresholds</h2>
+              <p className={styles.cardSub}>
+                An account is rated when a metric is known, an adjusted-equity rule applies, or a
+                known empty account confirms zero equity. Values are compared at or above the
+                threshold. MMR is a ratio: 0.025 = 2.5%.
+              </p>
+            </div>
+
+            <div className={styles.metricTable}>
+              <div className={styles.metricHead} aria-hidden="true">
+                <span />
+                <span>Medium risk at or above</span>
+                <span>High risk at or above</span>
+              </div>
+              <div className={styles.metricRow}>
+                <div className={styles.metricDesc}>
+                  <span id={leverageLabelId} className={styles.metricName}>
+                    Real leverage
+                  </span>
+                  <p id={leverageHintId} className={styles.metricHint}>
+                    Absolute position notional ÷ adjusted equity. Accepts 0.1 to 100 with up to 2
+                    decimals.
+                  </p>
+                </div>
+                <div className={styles.thresholdCell}>
+                  <span className={styles.mobileLabel} aria-hidden="true">
+                    Medium risk at or above
+                  </span>
+                  <div className={styles.inputWithUnit}>
+                    <TextInput
+                      ref={leverageMediumRef}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={leverageMedium}
+                      disabled={busy}
+                      aria-label="Real leverage medium threshold"
+                      aria-invalid={Boolean(fieldErrors.leverageMedium)}
+                      aria-describedby={leverageMediumDescribedBy}
+                      onChange={(event) => {
+                        setLeverageMedium(event.target.value);
+                        clearFieldError("leverageMedium");
+                        edited();
+                      }}
+                      onBlur={() =>
+                        setFieldErrors((current) => ({
+                          ...current,
+                          leverageMedium: leverageThresholdError(leverageMedium) ?? undefined,
+                        }))
+                      }
+                    />
+                    <span className={styles.unit} aria-hidden="true">
+                      x
+                    </span>
+                  </div>
+                  {fieldErrors.leverageMedium ? (
+                    <p id={`${leverageLabelId}-error`} className={styles.fieldError} role="alert">
+                      {fieldErrors.leverageMedium}
+                    </p>
+                  ) : null}
+                </div>
+                <div className={styles.thresholdCell}>
+                  <span className={styles.mobileLabel} aria-hidden="true">
+                    High risk at or above
+                  </span>
+                  <div className={styles.inputWithUnit}>
+                    <TextInput
+                      ref={leverageHighRef}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={leverageHigh}
+                      disabled={busy}
+                      aria-label="Real leverage high threshold"
+                      aria-invalid={Boolean(fieldErrors.leverageHigh)}
+                      aria-describedby={leverageHighDescribedBy}
+                      onChange={(event) => {
+                        setLeverageHigh(event.target.value);
+                        clearFieldError("leverageHigh");
+                        edited();
+                      }}
+                      onBlur={() =>
+                        setFieldErrors((current) => ({
+                          ...current,
+                          leverageHigh: leverageThresholdError(leverageHigh) ?? undefined,
+                        }))
+                      }
+                    />
+                    <span className={styles.unit} aria-hidden="true">
+                      x
+                    </span>
+                  </div>
+                  {fieldErrors.leverageHigh ? (
+                    <p
+                      id={`${leverageLabelId}-high-error`}
+                      className={styles.fieldError}
+                      role="alert"
+                    >
+                      {fieldErrors.leverageHigh}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <div className={styles.metricRow}>
+                <div className={styles.metricDesc}>
+                  <span id={mmrLabelId} className={styles.metricName}>
+                    Maintenance margin ratio (MMR)
+                  </span>
+                  <p id={mmrHintId} className={styles.metricHint}>
+                    Maintenance margin ÷ adjusted equity. Accepts 0.0001 to 10 with up to 4
+                    decimals.
+                  </p>
+                </div>
+                <div className={styles.thresholdCell}>
+                  <span className={styles.mobileLabel} aria-hidden="true">
+                    Medium risk at or above
+                  </span>
+                  <TextInput
+                    ref={mmrMediumRef}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={mmrMedium}
+                    disabled={busy}
+                    aria-label="Maintenance margin ratio medium threshold"
+                    aria-invalid={Boolean(fieldErrors.mmrMedium)}
+                    aria-describedby={mmrMediumDescribedBy}
+                    onChange={(event) => {
+                      setMmrMedium(event.target.value);
+                      clearFieldError("mmrMedium");
+                      edited();
+                    }}
+                    onBlur={() =>
+                      setFieldErrors((current) => ({
+                        ...current,
+                        mmrMedium: mmrThresholdError(mmrMedium) ?? undefined,
+                      }))
+                    }
+                  />
+                  {fieldErrors.mmrMedium ? (
+                    <p id={`${mmrLabelId}-error`} className={styles.fieldError} role="alert">
+                      {fieldErrors.mmrMedium}
+                    </p>
+                  ) : null}
+                </div>
+                <div className={styles.thresholdCell}>
+                  <span className={styles.mobileLabel} aria-hidden="true">
+                    High risk at or above
+                  </span>
+                  <TextInput
+                    ref={mmrHighRef}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={mmrHigh}
+                    disabled={busy}
+                    aria-label="Maintenance margin ratio high threshold"
+                    aria-invalid={Boolean(fieldErrors.mmrHigh)}
+                    aria-describedby={mmrHighDescribedBy}
+                    onChange={(event) => {
+                      setMmrHigh(event.target.value);
+                      clearFieldError("mmrHigh");
+                      edited();
+                    }}
+                    onBlur={() =>
+                      setFieldErrors((current) => ({
+                        ...current,
+                        mmrHigh: mmrThresholdError(mmrHigh) ?? undefined,
+                      }))
+                    }
+                  />
+                  {fieldErrors.mmrHigh ? (
+                    <p id={`${mmrLabelId}-high-error`} className={styles.fieldError} role="alert">
+                      {fieldErrors.mmrHigh}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.levelLegend} aria-label="Risk levels">
+              <div className={styles.levelRow}>
+                <Badge>NORMAL</Badge>
+                <span>Below both thresholds. No alert.</span>
+              </div>
+              <div className={styles.levelRow}>
+                <Badge tone="warn">MEDIUM</Badge>
+                <span>
+                  At or above the medium threshold. Sends a <strong>WARNING</strong> to the warning
+                  channel.
+                </span>
+              </div>
+              <div className={styles.levelRow}>
+                <Badge tone="bad">HIGH</Badge>
+                <span>
+                  At or above the high threshold. Sends a <strong>CRITICAL</strong> to the critical
+                  channel.
+                </span>
+              </div>
+              <p className={styles.levelNote}>
+                <TriangleAlert size={iconSize.xs} aria-hidden="true" />
+                Negative adjusted equity is HIGH immediately. Zero equity is HIGH only when a known
+                open position exists; a known empty account stays NORMAL while its MMR is below the
+                medium threshold.
+              </p>
+            </div>
+
+            <details className={styles.disclosure}>
+              <summary>What is rated</summary>
+              <p>
+                Real leverage and MMR are rated for Binance portfolio margin, Binance classic USDⓈ-M
+                futures, OKX trading, Bybit unified, and Kraken unified main or separate Multi-M.
+                Binance classic COIN-M, spot cross-margin, and isolated-margin wallets expose no
+                account-level maintenance margin and are outside this rating. Other accounts are
+                outside risk monitoring. An account in these scopes with no known metric is named in
+                a notice above the tree and never sends an alert. A stale report still uses its last
+                known values.
+              </p>
+            </details>
+          </section>
+        </div>
+      ) : (
+        <div role="tabpanel" aria-label="Alert channels">
+          <p className={styles.panelLead}>
+            Each channel is independent and may use the same bot token and chat ID. Accounts at
+            MEDIUM risk go only to the warning channel; accounts at HIGH risk go only to the
+            critical channel. Alerts repeat after every collection cycle while the level holds.
+          </p>
+          {renderChannel("warning")}
+          {renderChannel("critical")}
+        </div>
+      )}
 
       {saveError ? (
-        <p className={shared.alert} role="alert">
-          {saveError}
-        </p>
-      ) : null}
-      {needsReload ? (
-        <div className={shared.actions}>
-          <ActionButton
-            type="button"
-            disabled={busy || reloading}
-            onClick={() => void reloadLatest()}
-          >
-            Reload
-          </ActionButton>
+        <div className={shared.alert} role="alert">
+          <p>{saveError}</p>
+          {needsReload ? (
+            <div className={shared.actions}>
+              <ActionButton
+                type="button"
+                disabled={busy || reloading}
+                onClick={() => void reloadLatest()}
+              >
+                Reload
+              </ActionButton>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -536,7 +993,7 @@ function RiskConfigForm({
         >
           Save
         </ActionButton>
-        {status && !dirty ? (
+        {status && !thresholdsDirty && !channelsDirty ? (
           <span className={shared.muted} role="status">
             {status}
           </span>

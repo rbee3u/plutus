@@ -107,9 +107,33 @@ func toAPIAccountValuation(v *valuation.AccountValuation) api.AccountValuation {
 		MaintenanceMarginRatio: v.MaintenanceMarginRatio,
 		MarginRatio:            v.MarginRatio,
 		RealLeverage:           v.RealLeverage,
-		HighLeverage:           v.HighLeverage,
+		RiskLevel:              riskLevelPtr(v.RiskLevel),
+		RiskFactors:            toAPIRiskFactors(v.RiskFactors),
 		Omitted:                omitted,
 	}
+}
+
+// riskLevelPtr keeps an unrated account distinct from NORMAL.
+func riskLevelPtr(level string) *api.RiskLevel {
+	if level == "" {
+		return nil
+	}
+	value := api.RiskLevel(level)
+	return &value
+}
+
+func toAPIRiskFactors(factors []valuation.RiskFactor) []api.RiskFactor {
+	out := make([]api.RiskFactor, 0, len(factors))
+	for i := range factors {
+		factor := &factors[i]
+		out = append(out, api.RiskFactor{
+			Metric:    api.RiskMetric(factor.Metric),
+			Value:     factor.Value,
+			Level:     api.RiskLevel(factor.Level),
+			Threshold: factor.Threshold,
+		})
+	}
+	return out
 }
 
 func toAPIAccountValuations(items []valuation.AccountValuation) []api.AccountValuation {

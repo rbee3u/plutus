@@ -1,6 +1,19 @@
 import { TriangleAlert } from "lucide-react";
-import type { AccountValuation, Issue } from "@/api";
-import { formatAmount, formatDecimal, formatLeverage, formatRatio } from "@/shared/lib/amount";
+import type {
+  AccountValuation,
+  Issue,
+  NullableDecimal,
+  RiskFactor,
+  RiskLevel,
+  RiskMetric,
+} from "@/api";
+import {
+  formatAmount,
+  formatDecimal,
+  formatLeverage,
+  formatRatio,
+  formatUsd,
+} from "@/shared/lib/amount";
 import { formatInstant } from "@/shared/lib/datetime";
 import { shortId } from "@/shared/lib/id";
 import { iconSize } from "@/shared/icons/iconSizes";
@@ -28,7 +41,6 @@ export function AccountDetail({
   timezone,
   onManual,
   historical = false,
-  highlightLeverageRisk = false,
 }: {
   portfolioId: string;
   account: AccountValuation;
@@ -40,8 +52,6 @@ export function AccountDetail({
    * current selection, connection, and archive labels that are not point facts.
    */
   historical?: boolean;
-  /** Overview only: redden the account's own Real leverage chip when the server flags it high. */
-  highlightLeverageRisk?: boolean;
 }) {
   const { report, isManual, isDual, isEarn } = useAccountReport(
     portfolioId,
@@ -85,7 +95,7 @@ export function AccountDetail({
   return (
     <div className={styles.accountDetail}>
       <QueryRecovery query={report} fallback="The account report could not be loaded." />
-      <AccountMetrics account={account} highlightLeverageRisk={highlightLeverageRisk} />
+      <AccountMetrics account={account} />
       {!isManual || account.reportId ? (
         <AccountFeedback
           account={account}
@@ -200,19 +210,19 @@ function HoldingIssues({ issues, timezone }: { issues?: Issue[]; timezone?: stri
   );
 }
 
-function AccountMetrics({
-  account,
-  highlightLeverageRisk,
-}: {
-  account: AccountValuation;
-  highlightLeverageRisk: boolean;
-}) {
-  const figures = [
+function AccountMetrics({ account }: { account: AccountValuation }) {
+  const figures: {
+    label: string;
+    value: NullableDecimal | undefined;
+    format: (value: NullableDecimal | undefined) => string;
+    metric?: RiskMetric;
+  }[] = [
     { label: "Equity", value: account.reportedEquityUsd, format: formatAmount },
     {
       label: "Adjusted equity",
       value: account.adjustedEquityUsd,
       format: formatAmount,
+      metric: "ADJUSTED_EQUITY",
     },
     {
       label: "Available equity",
@@ -228,6 +238,7 @@ function AccountMetrics({
       label: "MMR",
       value: account.maintenanceMarginRatio,
       format: formatRatio,
+      metric: "MAINTENANCE_MARGIN_RATIO",
     },
     {
       label: marginRatioLabel(account),
@@ -238,31 +249,98 @@ function AccountMetrics({
       label: "Real leverage",
       value: account.realLeverage,
       format: formatLeverage,
+      metric: "REAL_LEVERAGE",
     },
   ];
   const reported = figures.filter((figure) => figure.value != null);
   if (reported.length === 0) return null;
-  const leverageRisk = highlightLeverageRisk && account.highLeverage;
+  const risk = riskLineFor(account);
   return (
-    <div className={styles.accountMetricsBar}>
-      {reported.map((figure) => {
-        const danger = figure.label === "Real leverage" && leverageRisk;
-        return (
-          <div
-            key={figure.label}
-            className={`${styles.accountMetricChip}${danger ? ` ${styles.accountMetricChipDanger}` : ""}`}
-            data-leverage-risk={danger ? "true" : undefined}
-          >
-            {danger ? <TriangleAlert size={iconSize.xs} aria-hidden="true" /> : null}
-            <span className={styles.accountMetricLabel}>{figure.label}</span>
-            <span className={styles.accountMetricValue}>
-              <NumericText>{figure.format(figure.value)}</NumericText>
-            </span>
-          </div>
-        );
-      })}
-    </div>
+    <>
+      <div className={styles.accountMetricsBar}>
+        {reported.map((figure) => {
+          const level = figure.metric ? riskFactorLevel(account.riskFactors, figure.metric) : null;
+          const danger = level === "HIGH";
+          const warning = level === "MEDIUM";
+          const tone = danger
+            ? ` ${styles.accountMetricChipDanger}`
+            : warning
+              ? ` ${styles.accountMetricChipWarn}`
+              : "";
+          return (
+            <div
+              key={figure.label}
+              className={`${styles.accountMetricChip}${tone}`}
+              data-risk-level={level ?? undefined}
+            >
+              {danger || warning ? <TriangleAlert size={iconSize.xs} aria-hidden="true" /> : null}
+              <span className={styles.accountMetricLabel}>{figure.label}</span>
+              <span className={styles.accountMetricValue}>
+                <NumericText>{figure.format(figure.value)}</NumericText>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {risk ? (
+        <p
+          className={`${styles.riskLine} ${
+            risk.level === "HIGH" ? styles.riskLineDanger : styles.riskLineWarn
+          }`}
+        >
+          <TriangleAlert size={iconSize.xs} aria-hidden="true" />
+          <span>
+            <strong>{risk.title}</strong> · {risk.details}. {risk.action}
+          </span>
+        </p>
+      ) : null}
+    </>
   );
+}
+
+function riskFactorLevel(factors: RiskFactor[], metric: RiskMetric): RiskLevel | null {
+  return factors.find((factor) => factor.metric === metric)?.level ?? null;
+}
+
+function riskLineFor(
+  account: AccountValuation,
+): { level: RiskLevel; title: string; details: string; action: string } | null {
+  const level = account.riskLevel;
+  if (level !== "HIGH" && level !== "MEDIUM") return null;
+  const details = account.riskFactors.map((factor) => riskFactorText(factor, level)).join(" · ");
+  return {
+    level,
+    title: level === "HIGH" ? "High risk" : "Medium risk",
+    details: details || "Risk metric above a threshold",
+    action:
+      level === "HIGH"
+        ? "Add margin or reduce position size."
+        : "Watch this account; no action is required yet.",
+  };
+}
+
+function riskFactorText(factor: RiskFactor, accountLevel: RiskLevel): string {
+  // A factor below the account level names that level, so a MEDIUM reason in a
+  // HIGH line is not read as a high threshold.
+  const label = factor.level === accountLevel ? "" : ` (${factor.level})`;
+  if (factor.metric === "ADJUSTED_EQUITY") {
+    return `Adjusted equity ${formatUsd(factor.value)} is at or below $0${label}`;
+  }
+  const value =
+    factor.metric === "REAL_LEVERAGE" ? formatLeverage(factor.value) : formatRatio(factor.value);
+  const threshold =
+    factor.metric === "REAL_LEVERAGE"
+      ? `${formatDecimal(factor.threshold)}x`
+      : formatRatio(factor.threshold);
+  const comparison =
+    value === threshold ? `at or above ${threshold}` : `${value} at or above ${threshold}`;
+  return `${riskMetricLabel(factor.metric)} ${comparison}${label}`;
+}
+
+function riskMetricLabel(metric: RiskMetric): string {
+  if (metric === "REAL_LEVERAGE") return "Real leverage";
+  if (metric === "MAINTENANCE_MARGIN_RATIO") return "MMR";
+  return "Adjusted equity";
 }
 
 function marginRatioLabel(account: AccountValuation) {

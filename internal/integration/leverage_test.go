@@ -11,12 +11,13 @@ import (
 	"github.com/rbee3u/plutus/internal/service/identity"
 	"github.com/rbee3u/plutus/internal/service/valuation"
 	"github.com/rbee3u/plutus/internal/shared/decimal"
+	"github.com/rbee3u/plutus/internal/shared/risk"
 )
 
-// TestOverviewAndHistoryExposeLeverage locks the one server-side decision: the
-// Overview evaluates the configured threshold, and a retained point detail
-// carries the same ratio for display without evaluating a current warning.
-func TestOverviewAndHistoryExposeLeverage(t *testing.T) {
+// TestOverviewAndHistoryRateAccounts locks the one server-side decision: the
+// Overview evaluates the saved policy, and a retained point detail carries the
+// ratio for display without evaluating a current level.
+func TestOverviewAndHistoryRateAccounts(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t)
@@ -29,37 +30,64 @@ func TestOverviewAndHistoryExposeLeverage(t *testing.T) {
 	_, cycleID := h.runCycle()
 	pctx := financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}
 
-	overview, err := h.services.Financial.Overview(h.ctx, pctx, big.NewRat(3, 1))
+	policy := policyWithLeverage(big.NewRat(2, 1), big.NewRat(3, 1))
+	overview, err := h.services.Financial.Overview(h.ctx, pctx, &policy)
 	if err != nil {
 		t.Fatal(err)
 	}
-	ratio, high := onlyLeverage(t, overviewAccounts(overview))
-	if !high {
-		t.Fatalf("4x did not exceed 3: %s", ratio)
+	account := onlyRatedAccount(t, overviewAccounts(overview))
+	if account.RiskLevel != string(risk.High) {
+		t.Fatalf("4x did not reach HIGH: %+v", account)
 	}
-	if overview.LeverageThreshold == nil || *overview.LeverageThreshold != "3" {
-		t.Fatalf("overview threshold: %v", overview.LeverageThreshold)
+	factor := leverageFactor(t, account.RiskFactors)
+	if factor.Value == "" || factor.Threshold != "3" {
+		t.Fatalf("real-leverage factor: %+v", factor)
 	}
 
-	atThreshold, ok := decimal.Parse(ratio)
+	// A threshold at the ratio now rates; the risk package owns the exact
+	// equality boundary because a displayed ratio is rounded.
+	ratio, ok := decimal.Parse(*account.RealLeverage)
 	if !ok {
-		t.Fatalf("parse ratio %q", ratio)
+		t.Fatalf("parse ratio %q", *account.RealLeverage)
 	}
-	strict, err := h.services.Financial.Overview(h.ctx, pctx, atThreshold)
+	atThreshold := policyWithLeverage(ratio, new(big.Rat).Add(ratio, big.NewRat(1, 1)))
+	overview, err = h.services.Financial.Overview(h.ctx, pctx, &atThreshold)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strictRatio, strictHigh := onlyLeverage(t, overviewAccounts(strict)); strictHigh || strictRatio != ratio {
-		t.Fatalf("ratio exactly at the threshold warned: %s %v", strictRatio, strictHigh)
+	thresholdAccount := onlyRatedAccount(t, overviewAccounts(overview))
+	if thresholdAccount.RiskLevel != string(risk.Medium) || len(thresholdAccount.RiskFactors) != 1 {
+		t.Fatalf("ratio exactly at the medium threshold did not rate: %+v", thresholdAccount)
+	}
+
+	above := policyWithLeverage(new(big.Rat).Add(ratio, big.NewRat(1, 100)), new(big.Rat).Add(ratio, big.NewRat(1, 1)))
+	overview, err = h.services.Financial.Overview(h.ctx, pctx, &above)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aboveAccount := onlyRatedAccount(t, overviewAccounts(overview))
+	if aboveAccount.RiskLevel != string(risk.Normal) || len(aboveAccount.RiskFactors) != 0 {
+		t.Fatalf("ratio below the medium threshold rated: %+v", aboveAccount)
 	}
 
 	history, err := h.services.Financial.DetailForHistory(h.ctx, pctx, cycleID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	historyRatio, historyHigh := onlyLeverage(t, history.Accounts)
-	if historyHigh || historyRatio != ratio {
-		t.Fatalf("history ratio: %s high=%v, want %s high=false", historyRatio, historyHigh, ratio)
+	historyAccount := onlyRatedAccount(t, history.Accounts)
+	if historyAccount.RealLeverage == nil || *historyAccount.RealLeverage != *account.RealLeverage {
+		t.Fatalf("history ratio: %v", historyAccount.RealLeverage)
+	}
+	if historyAccount.RiskLevel != "" || len(historyAccount.RiskFactors) != 0 {
+		t.Fatalf("history rated the point: %+v", historyAccount)
+	}
+}
+
+// policyWithLeverage neutralizes MMR so a case isolates the leverage metric.
+func policyWithLeverage(medium, high *big.Rat) risk.Policy {
+	return risk.Policy{
+		RealLeverage:           risk.Limits{Medium: medium, High: high},
+		MaintenanceMarginRatio: risk.Limits{Medium: big.NewRat(10, 1), High: big.NewRat(100, 1)},
 	}
 }
 
@@ -73,13 +101,24 @@ func overviewAccounts(overview financial.Overview) []valuation.AccountValuation 
 	return out
 }
 
-func onlyLeverage(t *testing.T, accounts []valuation.AccountValuation) (string, bool) {
+func onlyRatedAccount(t *testing.T, accounts []valuation.AccountValuation) *valuation.AccountValuation {
 	t.Helper()
 	for i := range accounts {
 		if accounts[i].RealLeverage != nil {
-			return *accounts[i].RealLeverage, accounts[i].HighLeverage
+			return &accounts[i]
 		}
 	}
 	t.Fatal("no account exposed real leverage")
-	return "", false
+	return nil
+}
+
+func leverageFactor(t *testing.T, factors []valuation.RiskFactor) valuation.RiskFactor {
+	t.Helper()
+	for _, factor := range factors {
+		if factor.Metric == string(risk.MetricRealLeverage) {
+			return factor
+		}
+	}
+	t.Fatalf("no real-leverage factor in %+v", factors)
+	return valuation.RiskFactor{}
 }

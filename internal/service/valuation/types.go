@@ -94,6 +94,14 @@ func (p *Point) Completeness() string {
 	return CompletenessComplete
 }
 
+// RiskFactor is one reason an account is above its normal level.
+type RiskFactor struct {
+	Metric    string
+	Value     string
+	Level     string
+	Threshold string
+}
+
 // AccountValuation is one account's report and value at a point.
 type AccountValuation struct {
 	BalanceValuations      []BalanceValuation
@@ -126,11 +134,11 @@ type AccountValuation struct {
 	// adjusted equity. It is filled for Overview and point-detail reads, and is
 	// nil when unknown or outside a supported scope.
 	RealLeverage *string
-	// HighLeverage is true only when RealLeverage is strictly above the
-	// configured threshold, not when the ratio is merely displayed as such.
-	// Point-detail reads leave it false because they never evaluate the current
-	// warning.
-	HighLeverage     bool
+	// RiskLevel is the highest known metric level, or empty when the account
+	// could not be rated at this valuation point.
+	RiskLevel string
+	// RiskFactors lists the MEDIUM and HIGH reasons, highest level first.
+	RiskFactors      []RiskFactor
 	Omitted          []Omitted
 	valueRat         *big.Rat
 	AccountStructure string  `json:"-"`

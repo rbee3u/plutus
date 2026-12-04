@@ -1,8 +1,12 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Owner risk configuration
+
+> Superseded by [ADR 0020](./0020-three-risk-levels.md), which replaces the one
+> threshold and one Telegram target with two thresholds per metric and two
+> independent alert channels.
 
 Overview warns when a supported unified account's real leverage is strictly
 above a fixed 3, and [ADR 0016](./0016-telegram-risk-alerts.md) sends the same
@@ -105,7 +109,7 @@ line becomes `Real leverage: 3.60x (threshold: above 3.5x)`.
 - Keeping the threshold client-side would duplicate the predicate over a value
   that can now change, and the server could not deliver the same condition.
 
-[Domain rules](../domain-rules.md#collection-and-account-reports) own warning
-and delivery behavior, [presentation](../presentation.md#risk-configuration)
-owns display, [development](../development.md#telegram-high-leverage-alerts)
-owns setup, and [deployment](../deployment.md#telegram-alerts) owns upgrades.
+[Domain rules](../domain-rules.md#account-risk-levels) own warning and delivery
+behavior, [presentation](../presentation.md#risk-configuration) owns display,
+[development](../development.md#telegram-risk-alerts) owns setup, and
+[deployment](../deployment.md#telegram-alerts) owns upgrades.

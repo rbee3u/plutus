@@ -367,9 +367,11 @@ account.
 6. **Classic futures**: USDⓈ-M per-asset margin balances match the futures
    wallet. In Multi-Assets Mode, `AdjEq` equals the margin balance and the
    maintenance margin ratio equals the margin ratio of the futures page. In
-   Single-Asset Mode, those figures are empty. COIN-M balances are per coin, and
-   source position quantities are in contracts; displayed size is quote face
-   amount.
+   Single-Asset Mode the adapter keeps the same account figures when the
+   response supplies them; an absent field stays unknown, and the requirements
+   stay unknown while an isolated position is open. COIN-M reports no
+   account-level figures; its balances are per coin, and source position
+   quantities are in contracts; displayed size is quote face amount.
 7. **Spot, funding, and earn**: coin amounts match the Spot and funding wallets,
    and flexible-earn receipts do not appear under spot. Simple Earn flexible and
    locked amounts match the earn page. Each running dual investment position

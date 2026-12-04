@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded
 ---
 
 # Telegram high-leverage alerts
+
+> Superseded by [ADR 0020](./0020-three-risk-levels.md), which rates three
+> levels from two metrics and delivers each alert level to its own channel.
 
 Overview already marks a supported unified account whose known real leverage is
 strictly above the configured threshold, which defaults to 3. The owner asked

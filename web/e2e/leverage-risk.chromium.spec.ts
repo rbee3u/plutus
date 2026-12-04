@@ -7,6 +7,8 @@ import type {
   IdentityList,
   Overview,
   PositionRow,
+  RiskFactor,
+  RiskLevel,
 } from "../src/api/generated/types.gen";
 
 const portfolioId = "00000000-0000-7000-8000-000000000001";
@@ -14,23 +16,31 @@ const cycleId = "00000000-0000-7000-8000-000000000003";
 const observed = "2026-10-03T00:00:00Z";
 
 type PlatformKey = "binance" | "okx" | "bybit" | "kraken";
+type Levels = Record<PlatformKey, RiskLevel>;
 
-type Leverages = Record<PlatformKey, string | null>;
-type HighLeverage = Record<PlatformKey, boolean>;
-
-const defaultLeverages: Leverages = {
+const leverages: Record<PlatformKey, string> = {
   binance: "3.24",
   okx: "3.5",
-  bybit: "3",
+  bybit: "1.2",
   kraken: "4",
 };
 
-const defaultHighLeverage: HighLeverage = {
-  binance: true,
-  okx: true,
-  bybit: false,
-  kraken: true,
+const defaultLevels: Levels = {
+  binance: "HIGH",
+  okx: "HIGH",
+  bybit: "NORMAL",
+  kraken: "HIGH",
 };
+
+function factorsFor(level: RiskLevel, leverage: string): RiskFactor[] {
+  if (level === "NORMAL") return [];
+  if (level === "HIGH") {
+    return [{ metric: "REAL_LEVERAGE", value: leverage, level: "HIGH", threshold: "3" }];
+  }
+  return [
+    { metric: "MAINTENANCE_MARGIN_RATIO", value: "0.03", level: "MEDIUM", threshold: "0.025" },
+  ];
+}
 
 function account(
   id: string,
@@ -38,8 +48,8 @@ function account(
   accountType: string,
   accountName: string,
   identityName: string,
-  realLeverage: string | null,
-  highLeverage: boolean,
+  level: RiskLevel,
+  leverage: string,
 ): AccountValuation {
   return {
     sourceReportId: `report-${id}`,
@@ -63,8 +73,9 @@ function account(
     initialMarginRatio: "0.1",
     maintenanceMarginRatio: "0.01",
     marginRatio: "4.2",
-    realLeverage,
-    highLeverage,
+    realLeverage: leverage,
+    riskLevel: level,
+    riskFactors: factorsFor(level, leverage),
     omitted: [],
   };
 }
@@ -131,25 +142,16 @@ const identities: IdentityList = {
 };
 
 type FixtureOptions = {
-  leverages?: Partial<Leverages>;
-  highLeverage?: Partial<HighLeverage>;
-  leverageUnavailable?: boolean;
-  threshold?: string;
+  levels?: Partial<Levels>;
+  unavailable?: boolean;
+  unrated?: boolean;
 };
 
 async function fixture(page: Page, options: FixtureOptions = {}) {
-  const leverages = { ...defaultLeverages, ...options.leverages };
-  const highLeverage = options.leverageUnavailable
-    ? { binance: false, okx: false, bybit: false, kraken: false }
-    : { ...defaultHighLeverage, ...options.highLeverage };
-  const unavailable = options.leverageUnavailable
-    ? [
-        {
-          code: "leverage_unavailable",
-          detail: "Real leverage could not be checked for every account at this valuation point.",
-        },
-      ]
-    : [];
+  const levels: Levels = { ...defaultLevels, ...options.levels };
+  if (options.unavailable) {
+    for (const key of Object.keys(levels) as PlatformKey[]) levels[key] = "NORMAL";
+  }
   const accounts = {
     binance: account(
       "00000000-0000-7000-8000-000000000011",
@@ -157,8 +159,8 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
       "portfolio_margin",
       "Portfolio margin",
       "binance-main",
-      options.leverageUnavailable ? null : leverages.binance,
-      highLeverage.binance,
+      levels.binance,
+      leverages.binance,
     ),
     okx: account(
       "00000000-0000-7000-8000-000000000012",
@@ -166,8 +168,8 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
       "trading",
       "Trading",
       "okx-main",
-      options.leverageUnavailable ? null : leverages.okx,
-      highLeverage.okx,
+      levels.okx,
+      leverages.okx,
     ),
     bybit: account(
       "00000000-0000-7000-8000-000000000013",
@@ -175,8 +177,8 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
       "unified",
       "Unified",
       "bybit-main",
-      options.leverageUnavailable ? null : leverages.bybit,
-      highLeverage.bybit,
+      levels.bybit,
+      leverages.bybit,
     ),
     kraken: account(
       "00000000-0000-7000-8000-000000000014",
@@ -184,10 +186,30 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
       "main",
       "Main",
       "kraken-main",
-      options.leverageUnavailable ? null : leverages.kraken,
-      highLeverage.kraken,
+      levels.kraken,
+      leverages.kraken,
     ),
   };
+  if (options.unrated) {
+    accounts.bybit.riskLevel = null;
+    accounts.bybit.riskFactors = [];
+    accounts.bybit.realLeverage = null;
+    accounts.bybit.adjustedEquityUsd = null;
+  }
+  const issues: Overview["issues"] = [];
+  if (options.unavailable) {
+    issues.push({
+      code: "risk_unavailable",
+      detail: "Real leverage could not be checked for every account at this valuation point.",
+    });
+  }
+  if (options.unrated) {
+    issues.push({
+      code: "risk_unrated",
+      detail:
+        "Risk could not be rated for 1 account: Bybit / bybit-main / Unified (adjusted equity is unavailable).",
+    });
+  }
   const overview: Overview = {
     context: {
       portfolioId,
@@ -195,7 +217,6 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
       cycleId,
       evaluatedAt: observed,
     },
-    leverageThreshold: options.threshold ?? "3",
     point: {
       cycleId,
       calculationVersion: 1,
@@ -279,7 +300,7 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
         ],
       },
     ],
-    issues: unavailable,
+    issues,
   };
   const byId = new Map(Object.values(accounts).map((item) => [item.accountId, item]));
   const state = { accountRequests: 0 };
@@ -287,8 +308,8 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
   await mockApi(
     page,
     sessionFixture({
-      user: { username: "leverage-risk-check" },
-      portfolio: { id: portfolioId, name: "Leverage risk check", timezone: "UTC" },
+      user: { username: "risk-level-check" },
+      portfolio: { id: portfolioId, name: "Risk level check", timezone: "UTC" },
     }),
     async (route) => {
       const request = route.request();
@@ -342,134 +363,99 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
   return state;
 }
 
-test("Overview warns at every level and reddens the expanded Real leverage chip", async ({
-  page,
-}) => {
+test("Overview badges HIGH accounts and explains the reached threshold", async ({ page }) => {
   const state = await fixture(page);
   await page.goto(`/p/${portfolioId}/overview`);
 
   await expect(page.getByRole("heading", { name: "Holdings tree", exact: true })).toBeVisible();
-  await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(6);
-
-  await expect(page.getByRole("button", { name: "Collapse Binance" })).toContainText(
-    "High leverage",
-  );
-  await expect(page.getByRole("button", { name: "Collapse Bybit" })).not.toContainText(
-    "High leverage",
-  );
+  await expect(page.getByText("3 accounts at high risk")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collapse Binance" })).toContainText("High risk");
+  await expect(page.getByRole("button", { name: "Collapse Bybit" })).not.toContainText("High risk");
   await expect(page.getByRole("button", { name: "Collapse Binance" })).toHaveAccessibleDescription(
-    /binance-main \/ Portfolio margin \(3\.24x\)/,
+    /binance-main \/ Portfolio margin \(high risk: real leverage 3\.24x\)/,
   );
-  await expect(
-    page.getByRole("button", { name: "Expand binance-main" }),
-  ).toHaveAccessibleDescription(/High leverage in Portfolio margin \(3\.24x\)/);
 
   await page.getByRole("button", { name: "Expand binance-main" }).click();
   const account = page.getByRole("button", {
     name: "Expand balances and positions for Portfolio margin",
   });
-  await expect(account).toContainText("High leverage");
-  await expect(account).toHaveAccessibleDescription(
-    /Real leverage 3\.24x is above 3x\. Add margin to reduce risk\./,
-  );
+  await expect(account).toContainText("High risk");
+  await expect(account).toHaveAccessibleDescription(/High risk in Portfolio margin/);
   expect(state.accountRequests).toBe(0);
 
   await account.click();
-  const chip = page.locator('[data-leverage-risk="true"]');
+  const chip = page.locator('[data-risk-level="HIGH"]').filter({ hasText: "Real leverage" });
   await expect(chip).toHaveCount(1);
   await expect(chip).toContainText("Real leverage");
   await expect(chip).toContainText("3.24x");
-  await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(7);
+  await expect(page.getByText("Real leverage 3.24x at or above 3x")).toBeVisible();
+  await expect(
+    page.locator("p").filter({ hasText: "Add margin or reduce position size." }).first(),
+  ).toBeVisible();
   expect(state.accountRequests).toBe(1);
 });
 
-test("Exactly 3x stays neutral and makes no warning claim", async ({ page }) => {
-  await fixture(page, {
-    leverages: { binance: "3", okx: "3", bybit: "3", kraken: "3" },
-    highLeverage: { binance: false, okx: false, bybit: false, kraken: false },
-  });
+test("A MEDIUM account is badged but keeps the watch advice", async ({ page }) => {
+  await fixture(page, { levels: { bybit: "MEDIUM" } });
+  await page.goto(`/p/${portfolioId}/overview`);
+
+  await expect(page.getByText("3 accounts at high risk · 1 account at medium risk")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collapse Bybit" })).toContainText("Medium risk");
+  await page.getByRole("button", { name: "Expand bybit-main" }).click();
+  await page.getByRole("button", { name: "Expand balances and positions for Unified" }).click();
+  await expect(page.getByText("Watch this account; no action is required yet.")).toBeVisible();
+});
+
+test("NORMAL accounts stay neutral", async ({ page }) => {
+  await fixture(page, { levels: { binance: "NORMAL", okx: "NORMAL", kraken: "NORMAL" } });
   await page.goto(`/p/${portfolioId}/overview`);
 
   await expect(page.getByRole("heading", { name: "Holdings tree", exact: true })).toBeVisible();
-  await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(0);
-  await expect(page.getByText("Leverage warnings could not be checked.")).toHaveCount(0);
+  await expect(page.locator("[data-risk-level]")).toHaveCount(0);
+  await expect(page.getByText(/accounts at high risk/)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Expand binance-main" }).click();
   await page
     .getByRole("button", { name: "Expand balances and positions for Portfolio margin" })
     .click();
-  const neutralChip = page.getByText("Real leverage", { exact: true }).locator("..");
-  await expect(neutralChip).toContainText("3x");
-  await expect(page.locator('[data-leverage-risk="true"]')).toHaveCount(0);
+  await expect(page.locator("[data-risk-level]")).toHaveCount(0);
 });
 
-test("A flagged ratio above 3x warns even when the chip displays 3x", async ({ page }) => {
-  await fixture(page, {
-    leverages: { binance: "3.0001", okx: "3", bybit: "3", kraken: "3" },
-    highLeverage: { binance: true, okx: false, bybit: false, kraken: false },
-  });
+test("The server level stays authoritative when the ratio is high", async ({ page }) => {
+  await fixture(page, { levels: { binance: "NORMAL", okx: "NORMAL", kraken: "NORMAL" } });
   await page.goto(`/p/${portfolioId}/overview`);
 
-  await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "Collapse Binance" })).toHaveAccessibleDescription(
-    /binance-main \/ Portfolio margin \(above 3x\)/,
+  await expect(page.getByRole("button", { name: "Collapse Binance" })).not.toContainText(
+    "High risk",
   );
-  await page.getByRole("button", { name: "Expand binance-main" }).click();
-  const account = page.getByRole("button", {
-    name: "Expand balances and positions for Portfolio margin",
-  });
-  await expect(account).toHaveAccessibleDescription(/Real leverage is above 3x/);
-  await account.click();
-  const chip = page.locator('[data-leverage-risk="true"]');
-  await expect(chip).toHaveCount(1);
-  await expect(chip).toContainText("3x");
+  await expect(page.getByText(/high risk/)).toHaveCount(0);
 });
 
-test("A custom threshold names its own value in warning copy", async ({ page }) => {
-  await fixture(page, {
-    leverages: { binance: "5.0001", okx: "3", bybit: "3", kraken: "3" },
-    highLeverage: { binance: true, okx: false, bybit: false, kraken: false },
-    threshold: "5",
-  });
+test("An unrated account is named without a badge", async ({ page }) => {
+  await fixture(page, { unrated: true });
   await page.goto(`/p/${portfolioId}/overview`);
 
-  await expect(page.getByRole("button", { name: "Collapse Binance" })).toHaveAccessibleDescription(
-    /binance-main \/ Portfolio margin \(above 5x\)/,
-  );
-  await page.getByRole("button", { name: "Expand binance-main" }).click();
-  const account = page.getByRole("button", {
-    name: "Expand balances and positions for Portfolio margin",
-  });
-  await expect(account).toHaveAccessibleDescription(
-    /Real leverage is above 5x\. Add margin to reduce risk\./,
-  );
+  await expect(
+    page
+      .getByText(
+        "Risk could not be rated for 1 account: Bybit / bybit-main / Unified (adjusted equity is unavailable).",
+      )
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Collapse Bybit" })).not.toContainText("High risk");
 });
 
-test("A server flag stays authoritative when the ratio would exceed three", async ({ page }) => {
-  await fixture(page, {
-    leverages: { binance: "3.24", okx: "3", bybit: "3", kraken: "3" },
-    highLeverage: { binance: false, okx: false, bybit: false, kraken: false },
-  });
+test("An unavailable check keeps the tree and shows the neutral status", async ({ page }) => {
+  await fixture(page, { unavailable: true });
   await page.goto(`/p/${portfolioId}/overview`);
 
   await expect(page.getByRole("heading", { name: "Holdings tree", exact: true })).toBeVisible();
-  await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(0);
-  await expect(page.getByText("Leverage warnings could not be checked.")).toHaveCount(0);
-});
-
-test("An unavailable leverage check keeps the tree and shows the neutral status", async ({
-  page,
-}) => {
-  await fixture(page, { leverageUnavailable: true });
-  await page.goto(`/p/${portfolioId}/overview`);
-
-  await expect(page.getByRole("heading", { name: "Holdings tree", exact: true })).toBeVisible();
-  await expect(page.getByText("Leverage warnings could not be checked.")).toBeVisible();
-  await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(0);
+  await expect(page.getByText("Risk could not be checked for every account.")).toBeVisible();
+  await expect(page.locator("[data-risk-level]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Collapse Binance" })).toBeVisible();
 });
 
-test("The warning holds at 375px dark and 1280px light without overflow", async ({ page }) => {
+test("Risk badges hold at 375px dark and 1280px light without overflow", async ({ page }) => {
   await fixture(page);
   for (const view of [
     { width: 375, height: 812, scheme: "dark" as const },
@@ -479,7 +465,7 @@ test("The warning holds at 375px dark and 1280px light without overflow", async 
     await page.emulateMedia({ colorScheme: view.scheme });
     await page.goto(`/p/${portfolioId}/overview`);
 
-    await expect(page.locator('[data-leverage-warning="true"]')).toHaveCount(6);
+    await expect(page.locator('[data-risk-level="HIGH"]').first()).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.resolvedTheme))
       .toBe(view.scheme);

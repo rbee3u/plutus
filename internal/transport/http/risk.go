@@ -7,8 +7,8 @@ import (
 	"github.com/rbee3u/plutus/internal/transport/http/api"
 )
 
-// GetRiskConfig reads the signed-in owner's risk settings. The resource is
-// user-owned, so it is not nested under a portfolio.
+// GetRiskConfig reads the signed-in owner's risk policy and channels. The
+// resource is user-owned, so it is not nested under a portfolio.
 func (a *API) GetRiskConfig(ctx context.Context, _ api.GetRiskConfigRequestObject) (api.GetRiskConfigResponseObject, error) {
 	user, _, err := a.currentSession(ctx)
 	if err != nil {
@@ -44,10 +44,20 @@ func (a *API) PutRiskConfig(ctx context.Context, request api.PutRiskConfigReques
 		return nil, validationError("A request body is required.")
 	}
 	settings, err := a.Risk.Put(ctx, user.ID, version, risk.Input{
-		Threshold:       request.Body.LeverageThreshold,
-		TelegramEnabled: request.Body.Telegram.Enabled,
-		ChatID:          request.Body.Telegram.ChatId,
-		Token:           request.Body.Telegram.Token,
+		LeverageMedium: request.Body.Metrics.RealLeverage.MediumThreshold,
+		LeverageHigh:   request.Body.Metrics.RealLeverage.HighThreshold,
+		MMRMedium:      request.Body.Metrics.MaintenanceMarginRatio.MediumThreshold,
+		MMRHigh:        request.Body.Metrics.MaintenanceMarginRatio.HighThreshold,
+		Warning: risk.ChannelInput{
+			Enabled: request.Body.Channels.Warning.Enabled,
+			ChatID:  request.Body.Channels.Warning.ChatId,
+			Token:   request.Body.Channels.Warning.Token,
+		},
+		Critical: risk.ChannelInput{
+			Enabled: request.Body.Channels.Critical.Enabled,
+			ChatID:  request.Body.Channels.Critical.ChatId,
+			Token:   request.Body.Channels.Critical.Token,
+		},
 	})
 	if err != nil {
 		return nil, err
@@ -55,8 +65,8 @@ func (a *API) PutRiskConfig(ctx context.Context, request api.PutRiskConfigReques
 	return api.PutRiskConfig200JSONResponse(toAPIRiskConfig(settings)), nil
 }
 
-// PostRiskTelegramTest sends one real message and saves nothing.
-func (a *API) PostRiskTelegramTest(ctx context.Context, request api.PostRiskTelegramTestRequestObject) (api.PostRiskTelegramTestResponseObject, error) {
+// PostRiskChannelTest sends one real message and saves nothing.
+func (a *API) PostRiskChannelTest(ctx context.Context, request api.PostRiskChannelTestRequestObject) (api.PostRiskChannelTestResponseObject, error) {
 	user, session, err := a.currentSession(ctx)
 	if err != nil {
 		return nil, err
@@ -70,14 +80,19 @@ func (a *API) PostRiskTelegramTest(ctx context.Context, request api.PostRiskTele
 	if request.Body == nil {
 		return nil, validationError("A request body is required.")
 	}
+	alertType, ok := riskAlertType(request.AlertType)
+	if !ok {
+		return nil, validationError("Alert type must be warning or critical.")
+	}
 	receipt, err := a.Risk.TestTelegram(ctx, user.ID, risk.TestInput{
-		ChatID: request.Body.ChatId,
-		Token:  request.Body.Token,
+		AlertType: alertType,
+		ChatID:    request.Body.ChatId,
+		Token:     request.Body.Token,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return api.PostRiskTelegramTest200JSONResponse{
+	return api.PostRiskChannelTest200JSONResponse{
 		MessageId:   receipt.MessageID,
 		ChatTitle:   receipt.ChatTitle,
 		BotUsername: receipt.BotUsername,
@@ -85,21 +100,49 @@ func (a *API) PostRiskTelegramTest(ctx context.Context, request api.PostRiskTele
 	}, nil
 }
 
+func riskAlertType(value api.PostRiskChannelTestParamsAlertType) (risk.AlertType, bool) {
+	switch value {
+	case api.Warning:
+		return risk.AlertWarning, true
+	case api.Critical:
+		return risk.AlertCritical, true
+	default:
+		return "", false
+	}
+}
+
 func toAPIRiskConfig(settings risk.Settings) api.RiskConfig {
 	out := api.RiskConfig{
-		LeverageThreshold: settings.Threshold,
-		Telegram: api.RiskTelegramConfig{
-			Enabled:         settings.TelegramEnabled,
-			ChatId:          settings.ChatID,
-			TokenConfigured: settings.TokenConfigured,
+		Metrics: api.RiskMetrics{
+			RealLeverage: api.LeverageThresholds{
+				MediumThreshold: settings.LeverageMedium,
+				HighThreshold:   settings.LeverageHigh,
+			},
+			MaintenanceMarginRatio: api.MaintenanceMarginRatioThresholds{
+				MediumThreshold: settings.MMRMedium,
+				HighThreshold:   settings.MMRHigh,
+			},
+		},
+		Channels: api.RiskChannels{
+			Warning:  toAPIRiskChannel(settings.Warning),
+			Critical: toAPIRiskChannel(settings.Critical),
 		},
 		Version: int(settings.Version), //nolint:gosec // edit versions are bounded small counters
 	}
-	if settings.TokenSetAt != nil {
-		out.Telegram.TokenSetAt = settings.TokenSetAt
-	}
 	if settings.UpdatedAt != nil {
 		out.UpdatedAt = settings.UpdatedAt
+	}
+	return out
+}
+
+func toAPIRiskChannel(channel risk.Channel) api.RiskChannelConfig {
+	out := api.RiskChannelConfig{
+		Enabled:         channel.Enabled,
+		ChatId:          channel.ChatID,
+		TokenConfigured: channel.TokenConfigured,
+	}
+	if channel.TokenSetAt != nil {
+		out.TokenSetAt = channel.TokenSetAt
 	}
 	return out
 }

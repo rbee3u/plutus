@@ -23,10 +23,10 @@ func (s *captureSender) Send(_ context.Context, text string) error {
 	return nil
 }
 
-// TestTelegramNotifierReadsStoredRiskSettings locks the database-backed
-// per-user settings seam: the notifier must honor the stored threshold, the
-// enabled switch, and the sealed token instead of process configuration.
-func TestTelegramNotifierReadsStoredRiskSettings(t *testing.T) {
+// TestTelegramNotifierRoutesByStoredRiskLevel locks the database-backed
+// per-user policy seam: the notifier rates the point, routes MEDIUM to the
+// warning channel and HIGH to the critical channel, and honors each switch.
+func TestTelegramNotifierRoutesByStoredRiskLevel(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t)
@@ -40,8 +40,12 @@ func TestTelegramNotifierReadsStoredRiskSettings(t *testing.T) {
 
 	token := "123456:AAH-integration"
 	const chatID = "@plutus_alerts"
+	// The seeded account is about 4x. MMR thresholds are neutralized so the
+	// cases isolate leverage routing.
 	settings, err := h.services.Risk.Put(h.ctx, h.userID, 0, risk.Input{
-		Threshold: "5", TelegramEnabled: true, ChatID: chatID, Token: &token,
+		LeverageMedium: "2", LeverageHigh: "5", MMRMedium: "1", MMRHigh: "10",
+		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID, Token: &token},
+		Critical: risk.ChannelInput{Enabled: true, ChatID: chatID, Token: &token},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -64,16 +68,37 @@ func TestTelegramNotifierReadsStoredRiskSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The seeded account is about 4x, so a stored threshold of 5 suppresses it.
+	// 4x is above the medium threshold and below the high threshold.
 	if err := notifier.NotifyCycle(h.ctx, h.portfolioID, cycleID); err != nil {
 		t.Fatal(err)
 	}
-	if len(sender.messages) != 0 {
-		t.Fatalf("threshold 5 sent %d messages", len(sender.messages))
+	if len(sender.messages) != 1 {
+		t.Fatalf("medium level sent %d messages", len(sender.messages))
+	}
+	if usedToken != token {
+		t.Fatalf("notifier used token %q", usedToken)
+	}
+	message := sender.messages[0]
+	for _, part := range []string{
+		"Risk warning · MEDIUM",
+		"Binance / main / Portfolio margin",
+		"Real leverage: ",
+		"x (at or above 2x)",
+		"Adjusted equity: $1,000.00",
+		"Watch this account; no action is required yet.",
+	} {
+		if !strings.Contains(message, part) {
+			t.Fatalf("missing %q in:\n%s", part, message)
+		}
+	}
+	if strings.Contains(message, "Risk critical") {
+		t.Fatalf("medium level reached the critical channel:\n%s", message)
 	}
 
 	settings, err = h.services.Risk.Put(h.ctx, h.userID, settings.Version, risk.Input{
-		Threshold: "3", TelegramEnabled: true, ChatID: chatID,
+		LeverageMedium: "2", LeverageHigh: "3", MMRMedium: "1", MMRHigh: "10",
+		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID},
+		Critical: risk.ChannelInput{Enabled: true, ChatID: chatID},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -81,36 +106,36 @@ func TestTelegramNotifierReadsStoredRiskSettings(t *testing.T) {
 	if err := notifier.NotifyCycle(h.ctx, h.portfolioID, cycleID); err != nil {
 		t.Fatal(err)
 	}
-	if len(sender.messages) != 1 {
-		t.Fatalf("threshold 3 sent %d messages", len(sender.messages))
+	if len(sender.messages) != 2 {
+		t.Fatalf("high level sent %d messages", len(sender.messages))
 	}
-	if usedToken != token {
-		t.Fatalf("notifier used token %q", usedToken)
-	}
-	message := sender.messages[0]
+	message = sender.messages[1]
 	for _, part := range []string{
-		"High leverage",
-		"default · Binance / main / Portfolio margin",
-		"Real leverage: ",
-		"threshold: above 3x",
-		"Adjusted equity: $1,000.00",
-		"Gross notional: $",
-		"Add margin to reduce risk.",
+		"Risk critical · HIGH",
+		"(at or above 3x)",
+		"Add margin or reduce position size.",
 	} {
 		if !strings.Contains(message, part) {
 			t.Fatalf("missing %q in:\n%s", part, message)
 		}
 	}
+	if strings.Contains(message, "Risk warning") {
+		t.Fatalf("high level reached the warning channel:\n%s", message)
+	}
 
+	// A disabled critical channel drops the HIGH account; the warning channel
+	// must not receive an account rated HIGH.
 	if _, err := h.services.Risk.Put(h.ctx, h.userID, settings.Version, risk.Input{
-		Threshold: "3", TelegramEnabled: false, ChatID: chatID,
+		LeverageMedium: "2", LeverageHigh: "3", MMRMedium: "1", MMRHigh: "10",
+		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID},
+		Critical: risk.ChannelInput{Enabled: false, ChatID: chatID},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := notifier.NotifyCycle(h.ctx, h.portfolioID, cycleID); err != nil {
 		t.Fatal(err)
 	}
-	if len(sender.messages) != 1 {
-		t.Fatalf("disabled switch sent %d messages", len(sender.messages))
+	if len(sender.messages) != 2 {
+		t.Fatalf("disabled critical channel sent %d messages", len(sender.messages))
 	}
 }

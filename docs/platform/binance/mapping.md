@@ -80,7 +80,7 @@ UID from `/api/v3/account` in both structures.
 Only `portfolio_margin` reports a USD equity. Every other account keeps
 `reported_equity_usd` null and is valued from its balances.
 
-| Stored fact or read projection        | `portfolio_margin`                                                                | `um_futures`, Multi-Assets Mode                                                     | `cross_margin`                                                                                                                                                      |
+| Stored fact or read projection        | `portfolio_margin`                                                                | `um_futures` (Multi- and Single-Asset modes)                                        | `cross_margin`                                                                                                                                                      |
 | ------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `reported_equity_usd`                 | `actualEquity` (USD, no collateral haircut)                                       | `null`                                                                              | `null`                                                                                                                                                              |
 | `adjusted_equity_usd`                 | `accountEquity` (USD, after collateral rates)                                     | `totalMarginBalance`                                                                | `null`                                                                                                                                                              |
@@ -93,10 +93,13 @@ Only `portfolio_margin` reports a USD equity. Every other account keeps
 
 - `spot`, `funding`, `earn`, `isolated_margin`, and `cm_futures` report no
   account figures. Isolated margin's `marginLevel` belongs to one pair, not the
-  account. COIN-M margins each coin on its own.
-- In Single-Asset Mode (`multiAssetsMargin: false`) every USDⓈ-M margin asset
-  stands alone. `/fapi/v3/account` totals then cover USDT only, so none is
-  stored.
+  account. `/dapi/v1/account` exposes no account-level equity or maintenance
+  margin, so COIN-M stays outside the risk rating.
+- Single-Asset Mode (`multiAssetsMargin: false`) retains the same USDⓈ-M totals
+  when the response supplies them; an absent field stays null rather than zero.
+- In both asset modes, the maintenance and initial requirements stay null while
+  an open isolated position exists, because Binance reports those totals for
+  cross positions only.
 - A cross margin account with `created: false` succeeds with an empty report.
 
 Not stored: PM `totalMarginOpenLoss`, `virtualMaxWithdrawAmount`,
@@ -106,11 +109,13 @@ Not stored: PM `totalMarginOpenLoss`, `virtualMaxWithdrawAmount`,
 
 Raw initial and maintenance requirements (`accountInitialMargin` /
 `accountMaintMargin` for portfolio margin and `totalInitialMargin` /
-`totalMaintMargin` for USDⓈ-M Multi-Assets Mode) are stored in
-`initial_margin_requirement_usd` and `maintenance_margin_requirement_usd`. The
-read projection derives ratios from these facts and positive
-`adjusted_equity_usd`; derived ratios are not persisted as reported ratios.
-Missing or nonpositive denominators produce null.
+`totalMaintMargin` for classic USDⓈ-M futures) are stored in
+`initial_margin_requirement_usd` and `maintenance_margin_requirement_usd` when
+the response supplies them and no open isolated position exists. The read
+projection derives ratios from these facts and positive `adjusted_equity_usd`;
+derived ratios are not persisted as reported ratios. Classic spot cross margin
+and isolated margin report no maintenance margin requirement, so they are not
+part of the risk rating. Missing or nonpositive denominators produce null.
 
 ## Balance
 

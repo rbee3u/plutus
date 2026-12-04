@@ -1074,14 +1074,16 @@ func TestClassicMultiAssetsWithOneWayPosition(t *testing.T) {
 	}
 }
 
-func TestClassicUSDMFuturesInSingleAssetModeHasNoAccountFigures(t *testing.T) {
+func TestClassicUSDMFuturesInSingleAssetModeKeepsAccountFigures(t *testing.T) {
 	t.Parallel()
 
 	_, a := newReplay(t, classicSingleAsset)
 	report := reportOf(t, collect(t, a, adapter.StructureBinanceClassic, TypeUMFutures), TypeUMFutures)
-	if report.Status != adapter.StatusSucceeded || report.AdjustedEquity != nil || report.AvailableEquity != nil ||
+	if report.Status != adapter.StatusSucceeded || deref(report.AdjustedEquity) != "101.5" ||
+		deref(report.AvailableEquity) != "100" || deref(report.InitialMarginRequirementUSD) != "12.15" ||
+		deref(report.MaintenanceMarginRequirementUSD) != "2.43" ||
 		report.ReportedInitialMarginRatio != nil || report.ReportedMaintenanceMarginRatio != nil || len(report.Balances) != 1 {
-		t.Fatalf("report %+v: Single-Asset totals cover USDT only and are not stored", report)
+		t.Fatalf("report %+v: Single-Asset account figures were not retained", report)
 	}
 }
 
@@ -1447,4 +1449,40 @@ func decimalOrZero(value string) *big.Rat {
 		return new(big.Rat)
 	}
 	return decimal.ParseOrZero(value)
+}
+
+// TestClassicFuturesOmitRequirementsWithAnIsolatedPosition locks the cross-only
+// account totals: equity is retained, but the maintenance and initial
+// requirements stay unknown because Binance excludes isolated positions.
+func TestClassicFuturesOmitRequirementsWithAnIsolatedPosition(t *testing.T) {
+	t.Parallel()
+
+	account := futuresAccount{
+		TotalInitialMargin: "12.15", TotalMaintMargin: "2.43",
+		TotalMarginBalance: "101.5", AvailableBalance: "100",
+	}
+	report := adapter.AccountReport{}
+	if err := mapOptionalFuturesFigures("test", &account, true, &report); err != nil {
+		t.Fatal(err)
+	}
+	if deref(report.AdjustedEquity) != "101.5" || deref(report.AvailableEquity) != "100" ||
+		report.InitialMarginRequirementUSD != nil || report.MaintenanceMarginRequirementUSD != nil {
+		t.Fatalf("single-asset isolated report = %+v", report)
+	}
+
+	multi := adapter.AccountReport{}
+	if err := mapMultiAssets(&account, true, &multi); err != nil {
+		t.Fatal(err)
+	}
+	if deref(multi.AdjustedEquity) != "101.5" || deref(multi.AvailableEquity) != "100" ||
+		multi.InitialMarginRequirementUSD != nil || multi.MaintenanceMarginRequirementUSD != nil {
+		t.Fatalf("multi-asset isolated report = %+v", multi)
+	}
+
+	if !hasOpenIsolatedPosition([]positionRisk{{MarginType: "isolated", PositionAmt: "2"}}) {
+		t.Fatal("open isolated position was missed")
+	}
+	if hasOpenIsolatedPosition([]positionRisk{{MarginType: "isolated", PositionAmt: "0"}, {MarginType: "cross", PositionAmt: "1"}}) {
+		t.Fatal("flat isolated position marked the account")
+	}
 }

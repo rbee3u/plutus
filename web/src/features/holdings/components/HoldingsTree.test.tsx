@@ -26,17 +26,16 @@ const account: AccountValuation = {
   maintenanceMarginRatio: "0.01",
   marginRatio: "4.2",
   realLeverage: "1.29",
-  highLeverage: false,
+  riskLevel: null,
+  riskFactors: [],
   omitted: [],
 };
 
 function treeWithAccount(
   overrides: Partial<AccountValuation>,
   issues: Overview["issues"] = [],
-  leverageThreshold = "3",
-) {
+): Overview {
   return {
-    leverageThreshold,
     context: {
       portfolioId: "portfolio",
       timezone: "UTC",
@@ -76,60 +75,109 @@ function treeWithAccount(
       },
     ],
     issues,
-  } satisfies Overview;
+  };
 }
 
 function markup(tree: Overview) {
   return renderToStaticMarkup(<HoldingsTree portfolioId="portfolio" tree={tree} />);
 }
 
-describe("HoldingsTree leverage warning", () => {
-  it("badges the platform and identity rows from the account flag", () => {
-    const html = markup(treeWithAccount({ realLeverage: "3.24", highLeverage: true }));
+describe("HoldingsTree risk levels", () => {
+  it("badges the account, identity, and platform rows with HIGH", () => {
+    const html = markup(
+      treeWithAccount({
+        realLeverage: "3.24",
+        riskLevel: "HIGH",
+        riskFactors: [
+          { metric: "REAL_LEVERAGE", value: "3.24", level: "HIGH", threshold: "3" },
+          {
+            metric: "MAINTENANCE_MARGIN_RATIO",
+            value: "0.031",
+            level: "MEDIUM",
+            threshold: "0.025",
+          },
+        ],
+      }),
+    );
 
-    expect(html.match(/>High leverage</g)).toHaveLength(2);
+    // The identity is collapsed, so the account row appears only after expanding it.
+    expect(html.match(/>High risk</g)).toHaveLength(2);
+    expect(html).toContain('data-risk-level="HIGH"');
     expect(html).toContain(
-      'title="High leverage in main / Portfolio margin (3.24x). Add margin to reduce risk."',
+      'title="High risk in main / Portfolio margin (high risk: real leverage 3.24x, MMR 0.031). Add margin or reduce position size."',
     );
     expect(html).toContain(
-      'title="High leverage in Portfolio margin (3.24x). Add margin to reduce risk."',
+      'title="High risk in Portfolio margin (high risk: real leverage 3.24x, MMR 0.031). Add margin or reduce position size."',
     );
     expect(html).toContain("aria-describedby=");
   });
 
-  it("names the configured threshold when a rounded ratio equals it", () => {
-    const html = markup(treeWithAccount({ realLeverage: "5.0001", highLeverage: true }, [], "5"));
-
-    expect(html).toContain(
-      'title="High leverage in Portfolio margin (above 5x). Add margin to reduce risk."',
+  it("badges MEDIUM accounts without the critical advice", () => {
+    const html = markup(
+      treeWithAccount({
+        riskLevel: "MEDIUM",
+        riskFactors: [
+          {
+            metric: "MAINTENANCE_MARGIN_RATIO",
+            value: "0.026",
+            level: "MEDIUM",
+            threshold: "0.025",
+          },
+        ],
+      }),
     );
+
+    expect(html.match(/>Medium risk</g)).toHaveLength(2);
+    expect(html).toContain('data-risk-level="MEDIUM"');
+    expect(html).toContain("Watch these accounts; no action is required yet.");
+    expect(html).not.toContain(">High risk<");
   });
 
-  it("trusts the server flag even when the ratio would exceed three", () => {
-    const html = markup(treeWithAccount({ realLeverage: "3.24", highLeverage: false }));
-    expect(html).not.toContain(">High leverage<");
-    expect(html).not.toContain("High leverage in");
+  it("names zero equity rather than a negative balance", () => {
+    const html = markup(
+      treeWithAccount({
+        riskLevel: "HIGH",
+        riskFactors: [{ metric: "ADJUSTED_EQUITY", value: "0", level: "HIGH", threshold: "0" }],
+      }),
+    );
+    expect(html).toContain("zero equity with an open position");
+    expect(html).not.toContain("negative adjusted equity");
   });
 
-  it("keeps the tree when there is no warning", () => {
-    const html = markup(treeWithAccount({}));
-    expect(html).not.toContain(">High leverage<");
-    expect(html).not.toContain("High leverage in");
+  it("trusts the server level even when the ratio is high", () => {
+    const html = markup(treeWithAccount({ realLeverage: "3.24" }));
+    expect(html).not.toContain(">High risk<");
+    expect(html).not.toContain(">Medium risk<");
     expect(html).toContain("Binance");
     expect(html).toContain("main");
   });
 
-  it("shows the neutral status when leverage could not be checked", () => {
+  it("shows the neutral status when risk could not be checked", () => {
     const html = markup(
-      treeWithAccount({ realLeverage: null, highLeverage: false }, [
+      treeWithAccount({ realLeverage: null }, [
         {
-          code: "leverage_unavailable",
+          code: "risk_unavailable",
           detail: "Real leverage could not be checked for every account at this valuation point.",
         },
       ]),
     );
-    expect(html).toContain("Leverage warnings could not be checked.");
+    expect(html).toContain("Risk could not be checked for every account.");
     expect(html).toContain('role="status"');
-    expect(html).not.toContain(">High leverage<");
+    expect(html).not.toContain(">High risk<");
+  });
+
+  it("names an account that could not be rated", () => {
+    const html = markup(
+      treeWithAccount({}, [
+        {
+          code: "risk_unrated",
+          detail:
+            "Risk could not be rated for 1 account: Kraken / Main (adjusted equity is unavailable).",
+        },
+      ]),
+    );
+    expect(html).toContain(
+      "Risk could not be rated for 1 account: Kraken / Main (adjusted equity is unavailable).",
+    );
   });
 });

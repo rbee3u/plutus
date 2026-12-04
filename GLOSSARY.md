@@ -107,10 +107,18 @@ an inverse contract. _Avoid_: contract count, mark-derived settlement amount.
 position, or allocated funds excluding unrealized PnL for an isolated position.
 _Avoid_: shared collateral allocation, account margin requirement.
 
-**real leverage**: An account-level display ratio for supported unified
-accounts: the absolute USD notional of every open position divided by adjusted
-equity from the same account report. _Avoid_: a universal leverage measure,
-position leverage, account margin ratio.
+**real leverage**: An account-level display ratio for supported accounts: the
+absolute USD notional of every open position divided by adjusted equity from the
+same account report. Supported scopes are Binance portfolio margin, Binance
+classic USDⓈ-M futures, OKX unified trading, Kraken unified main or separate
+Multi-M, and Bybit unified. _Avoid_: a universal leverage measure, position
+leverage, account margin ratio.
+
+**maintenance margin ratio**: An account-level ratio of the maintenance margin
+requirement to adjusted equity from the same account report, or a
+platform-reported rate with that meaning. It is the share of equity already
+committed to maintenance margin, not the platform-reported margin ratio.
+_Avoid_: margin ratio, margin level, UniMMR.
 
 **risk exposure**: One asset's signed coin quantity in one supported unified
 account: balance equity plus the base quantity of open linear and inverse
@@ -136,20 +144,35 @@ separately in exposure value. Classification is by canonical symbol; USD, USDT,
 and USDC use 1 USD parity, while other stablecoins use their reference price.
 _Avoid_: cash, fiat, USD equivalent.
 
-**high-leverage warning**: An Overview warning on a supported unified account
-whose known real leverage is strictly above the configured threshold; it repeats
-on the visible identity and platform rows without defining a parent ratio.
-_Avoid_: risk score, margin call, universal risk ratio.
+**risk metric**: One account-level rating input: real leverage or the
+maintenance margin ratio, each compared with a medium and a high threshold. The
+adjusted-equity rule uses the `ADJUSTED_EQUITY` metric code without a threshold
+comparison. _Avoid_: risk score, margin ratio.
+
+**risk level**: The worse level across an account's known metrics and the
+adjusted-equity rule: `NORMAL`, `MEDIUM`, or `HIGH`; a confirmed empty
+zero-equity account is `NORMAL` without a metric. An account in a rated scope
+with no known metric, no adjusted-equity rule, and no confirmed empty
+zero-equity state is unrated and has no level. _Avoid_: risk score, margin call,
+liquidation level.
+
+**risk factor**: One `MEDIUM` or `HIGH` reason, carrying the metric code, the
+value, the level, and the threshold reached. _Avoid_: warning reason, alert
+cause.
+
+**risk policy**: The per-user medium and high thresholds for every risk metric,
+edited under `Risk > Config` and applied to every portfolio of that user.
+_Avoid_: risk settings, preferences, per-portfolio thresholds.
+
+**risk channel**: One alert level's Telegram delivery: the warning channel for
+`MEDIUM` and the critical channel for `HIGH`. Channels are independent and may
+share a bot token and chat ID. _Avoid_: alert group, notification target.
 
 **risk alert**: An optional Telegram message after a completed collection cycle
-that lists every supported unified account whose known real leverage is strictly
-above the configured threshold. It repeats each cycle, never aggregates
-ancestors, and is not a margin call or a delivery guarantee. _Avoid_: margin
-call, liquidation notice, alert history.
-
-**risk settings**: The per-user high-leverage threshold and Telegram delivery
-configuration edited under `Risk > Config`. _Avoid_: preferences, risk score,
-alert settings.
+that lists the accounts at one alert level and the thresholds their factors
+reached. It repeats each cycle, never includes another level's accounts, and is
+not a margin call or a delivery guarantee. _Avoid_: margin call, liquidation
+notice, alert history.
 
 **complete set**: All balances, positions, earn positions, and dual positions
 held by one account according to a successful account report.

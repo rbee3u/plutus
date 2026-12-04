@@ -2,27 +2,28 @@ package financial
 
 import (
 	"context"
-	"math/big"
-
-	"github.com/rbee3u/plutus/internal/infra/mysql"
-	"github.com/rbee3u/plutus/internal/infra/mysql/sqlcgen"
+	"fmt"
+	"sort"
+	"strings"
 
 	"github.com/google/uuid"
 
+	"github.com/rbee3u/plutus/internal/infra/mysql"
+	"github.com/rbee3u/plutus/internal/infra/mysql/sqlcgen"
 	"github.com/rbee3u/plutus/internal/platform/adapter"
 	"github.com/rbee3u/plutus/internal/service/valuation"
 	"github.com/rbee3u/plutus/internal/shared/decimal"
-	"github.com/rbee3u/plutus/internal/shared/leverage"
+	"github.com/rbee3u/plutus/internal/shared/risk"
 )
 
 // Overview reads the latest point and ownership tree from one snapshot.
-func (s *Service) Overview(ctx context.Context, p PortfolioContext, threshold *big.Rat) (Overview, error) {
+func (s *Service) Overview(ctx context.Context, p PortfolioContext, policy *risk.Policy) (Overview, error) {
 	return mysql.WithReadContext(ctx, s.db, func(ctx context.Context) (Overview, error) {
 		c, point, accounts, err := s.latestContext(ctx, p)
 		if err != nil {
 			return Overview{}, err
 		}
-		out := Overview{Context: c, Point: point, LeverageThreshold: decimal.FormatPtr(threshold), Platforms: []TreePlatform{}, Issues: []valuation.Issue{}}
+		out := Overview{Context: c, Point: point, Platforms: []TreePlatform{}, Issues: []valuation.Issue{}}
 		if point == nil {
 			out.Issues = append(out.Issues, valuation.Issue{Code: "no_point", Detail: "No collection cycle has produced a valuation point yet."})
 		} else {
@@ -38,7 +39,7 @@ func (s *Service) Overview(ctx context.Context, p PortfolioContext, threshold *b
 		if err != nil {
 			return Overview{}, err
 		}
-		out.Issues = append(out.Issues, s.applyRealLeverage(ctx, p, point, accounts, threshold)...)
+		out.Issues = append(out.Issues, s.applyRisk(ctx, p, point, accounts, policy)...)
 		current, err := s.currentManualBalances(ctx, p)
 		if err != nil {
 			return Overview{}, err
@@ -111,53 +112,134 @@ func (s *Service) Overview(ctx context.Context, p PortfolioContext, threshold *b
 	})
 }
 
-// applyRealLeverage fills the derived leverage fields for supported accounts
-// from the point's stored positions. One cycle-scoped read covers every
-// account; a failure leaves the fields unknown and reports one issue rather
-// than failing the read, because the warning is advisory.
-func (s *Service) applyRealLeverage(ctx context.Context, p PortfolioContext, point *valuation.Point, accounts []valuation.AccountValuation, threshold *big.Rat) []valuation.Issue {
+// applyRisk fills derived real leverage for supported accounts and, when a
+// policy is supplied, each account's risk level and factors. One cycle-scoped
+// position read covers every account; a failure leaves real leverage unknown
+// and reports one issue rather than failing the read, because the warning is
+// advisory. MMR and the negative-equity rule do not need positions.
+func (s *Service) applyRisk(ctx context.Context, p PortfolioContext, point *valuation.Point, accounts []valuation.AccountValuation, policy *risk.Policy) []valuation.Issue {
 	if point == nil {
 		return nil
 	}
 	supported := make(map[uuid.UUID]*valuation.AccountValuation)
 	for i := range accounts {
 		a := &accounts[i]
-		if a.SourceReportID != nil && leverage.Supports(a.Platform, a.AccountType) {
+		if a.SourceReportID != nil && risk.Supports(a.Platform, a.AccountStructure, a.AccountType) {
 			supported[a.AccountID] = a
 		}
 	}
 	if len(supported) == 0 {
 		return nil
 	}
-	unavailable := valuation.Issue{Code: "leverage_unavailable", Detail: "Real leverage could not be checked for every account at this valuation point."}
+	issues := make([]valuation.Issue, 0, 2)
+	notionals := make(map[uuid.UUID][]*string, len(supported))
+	positionsKnown := true
 	positions, err := mysql.Queries(ctx, s.db).ListPositionsByCycle(ctx, sqlcgen.ListPositionsByCycleParams{PortfolioID: p.ID[:], CycleID: point.CycleID[:]})
 	if err != nil {
-		return []valuation.Issue{unavailable}
+		positionsKnown = false
+	} else {
+		for i := range positions {
+			r := &positions[i]
+			accountID, err := uuid.FromBytes(r.AccountID)
+			if err != nil {
+				positionsKnown = false
+				break
+			}
+			a, ok := supported[accountID]
+			if !ok {
+				continue
+			}
+			row, err := positionRow(a, reportPositionRow(r))
+			if err != nil {
+				positionsKnown = false
+				break
+			}
+			notionals[accountID] = append(notionals[accountID], row.NotionalUSD)
+		}
 	}
-	notionals := make(map[uuid.UUID][]*string, len(supported))
-	for i := range positions {
-		r := &positions[i]
-		accountID, err := uuid.FromBytes(r.AccountID)
-		if err != nil {
-			return []valuation.Issue{unavailable}
-		}
-		a, ok := supported[accountID]
-		if !ok {
-			continue
-		}
-		row, err := positionRow(a, reportPositionRow(r))
-		if err != nil {
-			return []valuation.Issue{unavailable}
-		}
-		notionals[accountID] = append(notionals[accountID], row.NotionalUSD)
+	if !positionsKnown {
+		issues = append(issues, valuation.Issue{Code: "risk_unavailable", Detail: "Real leverage could not be checked for every account at this valuation point."})
 	}
+	unrated := make([]unratedAccount, 0)
 	for accountID, a := range supported {
-		measure, ok := leverage.MeasureOf(a.AdjustedEquity, notionals[accountID])
-		if !ok {
+		if positionsKnown {
+			if measure, ok := risk.MeasureOf(a.AdjustedEquity, notionals[accountID]); ok {
+				a.RealLeverage = decimal.FormatPtr(measure.Leverage)
+			}
+		}
+		if policy == nil {
 			continue
 		}
-		a.RealLeverage = decimal.FormatPtr(measure.Leverage)
-		a.HighLeverage = leverage.Exceeds(measure.Leverage, threshold)
+		assessment := risk.Evaluate(risk.Facts{
+			AdjustedEquity:         a.AdjustedEquity,
+			NotionalsKnown:         positionsKnown,
+			Notionals:              notionals[accountID],
+			MaintenanceMarginRatio: a.MaintenanceMarginRatio,
+		}, *policy)
+		a.RiskLevel = string(assessment.Level)
+		a.RiskFactors = toValuationRiskFactors(assessment.Factors)
+		if assessment.Level == "" {
+			unrated = append(unrated, unratedEntry(a, positionsKnown))
+		}
 	}
-	return nil
+	if len(unrated) > 0 {
+		issues = append(issues, riskUnratedIssue(unrated))
+	}
+	return issues
+}
+
+// unratedAccount names one account that has a report but no known metric.
+type unratedAccount struct {
+	path   string
+	reason string
+}
+
+func unratedEntry(account *valuation.AccountValuation, positionsKnown bool) unratedAccount {
+	path := adapter.PlatformName(adapter.Platform(account.Platform))
+	if account.IdentityName != "" {
+		path += " / " + account.IdentityName
+	}
+	path += " / " + account.AccountName
+	reason := "real leverage and maintenance margin ratio are unavailable"
+	switch {
+	case account.AdjustedEquity == nil:
+		reason = "adjusted equity is unavailable"
+	case !positionsKnown:
+		reason = "position notionals are unavailable"
+	}
+	return unratedAccount{path: path, reason: reason}
+}
+
+// riskUnratedIssue is one disclosure naming up to three unrated accounts.
+func riskUnratedIssue(entries []unratedAccount) valuation.Issue {
+	sort.Slice(entries, func(i, j int) bool { return entries[i].path < entries[j].path })
+	names := make([]string, 0, 3)
+	for i := range entries {
+		if i == 3 {
+			break
+		}
+		names = append(names, entries[i].path+" ("+entries[i].reason+")")
+	}
+	noun := "accounts"
+	if len(entries) == 1 {
+		noun = "account"
+	}
+	detail := fmt.Sprintf("Risk could not be rated for %d %s: %s", len(entries), noun, strings.Join(names, ", "))
+	if len(entries) > 3 {
+		detail += fmt.Sprintf(" and %d more", len(entries)-3)
+	}
+	return valuation.Issue{Code: "risk_unrated", Detail: detail + "."}
+}
+
+func toValuationRiskFactors(factors []risk.Factor) []valuation.RiskFactor {
+	out := make([]valuation.RiskFactor, len(factors))
+	for i := range factors {
+		out[i] = valuation.RiskFactor{
+			Metric:    string(factors[i].Metric),
+			Value:     factors[i].Value,
+			Level:     string(factors[i].Level),
+			Threshold: factors[i].Threshold,
+		}
+	}
+	return out
 }

@@ -1,5 +1,12 @@
 import { keepPreviousData } from "@tanstack/react-query";
-import { ArrowRight, Layers, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  ArrowRight,
+  Layers,
+  RefreshCw,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { getHistoryWindow, keys, listValuationPoints } from "@/api";
@@ -56,6 +63,20 @@ export function OverviewPage() {
       ),
     [overview],
   );
+
+  const riskCounts = useMemo(() => {
+    let high = 0;
+    let medium = 0;
+    for (const platform of overview?.platforms ?? []) {
+      for (const identity of platform.identities) {
+        for (const account of identity.accounts) {
+          if (account.riskLevel === "HIGH") high += 1;
+          else if (account.riskLevel === "MEDIUM") medium += 1;
+        }
+      }
+    }
+    return { high, medium };
+  }, [overview]);
 
   const [selectedRange, setSelectedRange] = useState<HistoryPreset>("1W");
 
@@ -285,6 +306,35 @@ export function OverviewPage() {
               </div>
             </div>
           )}
+          {riskCounts.high + riskCounts.medium > 0 ? (
+            <div
+              className={`${styles.riskBanner}${
+                riskCounts.high === 0 ? ` ${styles.riskBannerWarn}` : ""
+              }`}
+              role="status"
+            >
+              <TriangleAlert size={iconSize.md} aria-hidden="true" />
+              <div className={styles.riskBannerText}>
+                <p className={styles.riskBannerTitle}>
+                  {riskCounts.high > 0
+                    ? `${accountCount(riskCounts.high)} at high risk${
+                        riskCounts.medium > 0
+                          ? ` · ${accountCount(riskCounts.medium)} at medium risk`
+                          : ""
+                      }`
+                    : `${accountCount(riskCounts.medium)} at medium risk`}
+                </p>
+                <p className={styles.riskBannerBody}>
+                  {riskCounts.high > 0
+                    ? "A risk metric is at or above the high threshold, or an account has negative adjusted equity or zero equity with an open position. High risk needs margin or a smaller position."
+                    : "A risk metric is at or above the medium threshold. Watch the account; no action is required yet."}
+                </p>
+              </div>
+              <Link className={styles.riskBannerLink} to={`/p/${portfolioId}/risk/config`}>
+                Review thresholds
+              </Link>
+            </div>
+          ) : null}
           <HoldingsTree portfolioId={portfolioId} tree={overview} />
           {point ? (
             <IssuesPanel
@@ -308,4 +358,8 @@ function boundarySummary(contribution: string, withdrawal: string): string | nul
     parts.push(`boundary withdrawal ${formatUsd(withdrawal)}`);
   }
   return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+function accountCount(count: number): string {
+  return count === 1 ? "1 account" : `${count} accounts`;
 }

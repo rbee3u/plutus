@@ -1,20 +1,23 @@
 .page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   max-width: var(--measure-text);
   padding: var(--space-2xl);
   gap: var(--space-xl);
+  align-content: start;
 }
 
 .card {
   display: grid;
   gap: var(--space-lg);
-  max-width: var(--measure-compact);
-  padding: var(--space-xl);
+  padding: var(--space-xl) var(--space-2xl);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
+}
+
+.card + .card {
+  margin-top: var(--space-xl);
 }
 
 .card h2 {
@@ -24,20 +27,96 @@
   line-height: var(--line-height-md);
 }
 
+.cardHead {
+  display: grid;
+  gap: 2px;
+}
+
+.cardSub {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-sm);
+}
+
+/* Threshold matrix: one metric per row, one column per level. */
+.metricTable {
+  display: grid;
+  border-top: 1px solid var(--line-soft);
+}
+
+.metricHead {
+  display: grid;
+  gap: var(--space-xl);
+  padding: var(--space-md) 0 var(--space-sm);
+  grid-template-columns: minmax(0, 1fr) 140px 140px;
+}
+
+.metricHead span {
+  color: var(--faint);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.metricRow {
+  display: grid;
+  gap: var(--space-xl);
+  align-items: start;
+  padding: var(--space-lg) 0;
+  border-bottom: 1px solid var(--line-soft);
+  grid-template-columns: minmax(0, 1fr) 140px 140px;
+}
+
+.metricDesc {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.metricName {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--line-height-sm);
+}
+
+.metricHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-sm);
+}
+
+.thresholdCell {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.mobileLabel {
+  display: none;
+}
+
 .inputWithUnit {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.unitInput {
+.inputWithUnit input {
+  width: 100%;
   padding-right: 28px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .unit {
   position: absolute;
   right: 10px;
   color: var(--muted);
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
   pointer-events: none;
 }
@@ -55,6 +134,91 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   line-height: var(--line-height-sm);
+}
+
+/* Level legend under the thresholds. */
+.levelLegend {
+  display: grid;
+  gap: var(--space-sm);
+  padding-top: var(--space-md);
+}
+
+.levelRow {
+  display: grid;
+  gap: var(--space-md);
+  align-items: center;
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.levelRow > span:last-child {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-sm);
+}
+
+.levelNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  margin: var(--space-xs) 0 0;
+  padding-left: 84px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-sm);
+}
+
+.levelNote svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.disclosure {
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--line-soft);
+}
+
+.disclosure summary {
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.disclosure p {
+  margin: var(--space-sm) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-sm);
+}
+
+/* Alert channels. */
+.panelLead {
+  margin: 0 0 var(--space-xl);
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: var(--line-height-lg);
+}
+
+.channelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.channelTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.channelHead .cardSub {
+  flex-basis: 100%;
+}
+
+.toggleRow {
+  display: grid;
+  gap: var(--space-xs);
 }
 
 .secretRow {
@@ -76,7 +240,7 @@
 
 .secretText {
   display: grid;
-  flex: 1 1 220px;
+  flex: 1 1 200px;
   gap: var(--space-2xs);
   min-width: 0;
 }
@@ -103,16 +267,53 @@
 }
 
 .testStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
   margin: 0;
-  color: var(--ink-secondary);
+  color: var(--success);
   font-size: var(--text-sm);
   line-height: var(--line-height-sm);
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 900px) {
+.testStatus svg {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 720px) {
   .page {
     padding: var(--space-xl) var(--space-lg);
+  }
+
+  .card {
+    padding: var(--space-lg);
+  }
+
+  .metricHead {
+    display: none;
+  }
+
+  .metricRow {
+    gap: var(--space-md);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .metricDesc {
+    grid-column: 1 / -1;
+  }
+
+  .mobileLabel {
+    display: block;
+    color: var(--faint);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .levelNote {
+    padding-left: 0;
   }
 }
 

@@ -1,13 +1,14 @@
-// Package risk owns the per-user risk settings behind the Risk > Config view:
-// the high-leverage threshold and the Telegram delivery configuration. The bot
-// token is write-only and sealed with the instance master key, so the plaintext
-// never reaches SQL, logs, or an API response.
+// Package risk owns the per-user risk policy and Telegram delivery settings
+// behind Risk > Config: two thresholds per metric and one independent channel
+// per alert level. Bot tokens are write-only and sealed with the instance
+// master key, so plaintext never reaches SQL, logs, or an API response.
 package risk
 
 import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"math"
 	"math/big"
 	"net/url"
@@ -23,22 +24,42 @@ import (
 	"github.com/rbee3u/plutus/internal/service/notification"
 	"github.com/rbee3u/plutus/internal/shared/apperr"
 	"github.com/rbee3u/plutus/internal/shared/decimal"
+	sharedrisk "github.com/rbee3u/plutus/internal/shared/risk"
 )
 
-// DefaultThreshold applies until the owner saves a value.
-const DefaultThreshold = "3"
+// Defaults apply until the owner saves a value.
+const (
+	DefaultLeverageMedium = "2"
+	DefaultLeverageHigh   = "3"
+	DefaultMMRMedium      = "0.025"
+	DefaultMMRHigh        = "0.1"
+)
 
 // tokenPurpose binds the sealed bot token to this use.
 const tokenPurpose = "risk.telegram.token"
 
-// testMessage is the body of the delivery test.
-const testMessage = "Plutus risk alert test.\n\nThis message confirms the bot token and chat ID can deliver high-leverage alerts."
+// AlertType selects one delivery channel.
+type AlertType string
+
+const (
+	AlertWarning  AlertType = "WARNING"
+	AlertCritical AlertType = "CRITICAL"
+)
+
+// testMessages are the bodies of the per-channel delivery tests.
+var testMessages = map[AlertType]string{
+	AlertWarning:  "Plutus risk alert test.\n\nThis message confirms this channel can deliver WARNING alerts.",
+	AlertCritical: "Plutus risk alert test.\n\nThis message confirms this channel can deliver CRITICAL alerts.",
+}
 
 // Errors returned to the transport. Each names what the owner must fix.
 var (
-	ErrPrecondition      = apperr.Precondition("Risk settings changed elsewhere. Reload before saving.")
-	ErrInvalidThreshold  = apperr.Invalid("Enter a threshold between 0.1 and 100 with up to two decimals.")
+	ErrPrecondition      = apperr.Precondition("Risk policy changed elsewhere. Reload before saving.")
+	ErrInvalidLeverage   = apperr.Invalid("Enter 0.1 to 100 with up to 2 decimals.")
+	ErrInvalidMMR        = apperr.Invalid("Enter 0.0001 to 10 with up to 4 decimals.")
+	ErrThresholdOrder    = apperr.Invalid("The medium threshold must be below the high threshold.")
 	ErrInvalidChatID     = apperr.Invalid("Enter a numeric chat ID or an @username.")
+	ErrInvalidAlertType  = apperr.Invalid("Alert type must be warning or critical.")
 	ErrInvalidToken      = apperr.Invalid("Enter the Telegram bot token from BotFather in the form id:secret.")
 	ErrDeliverySetup     = apperr.Unprocessable("Telegram alerts need a bot token and a chat ID.")
 	ErrMasterKeyRequired = apperr.Unavailable("The instance master key is required to store the bot token. Clear the token to save the other settings.")
@@ -47,29 +68,75 @@ var (
 	ErrMasterKeyUnavailable = apperr.Unavailable("The instance master key is required to read the stored bot token.")
 )
 
-// Settings is one owner's risk configuration as the API presents it.
-type Settings struct {
-	Threshold       string
-	TelegramEnabled bool
+// Channel is one delivery configuration as the API presents it.
+type Channel struct {
+	Enabled         bool
 	ChatID          string
 	TokenConfigured bool
 	TokenSetAt      *time.Time
-	Version         uint64
-	UpdatedAt       *time.Time
 }
 
-// Input is one save. A nil Token leaves the stored token unchanged.
+// Settings is one owner's risk configuration as the API presents it.
+type Settings struct {
+	LeverageMedium string
+	LeverageHigh   string
+	MMRMedium      string
+	MMRHigh        string
+	Warning        Channel
+	Critical       Channel
+	Version        uint64
+	UpdatedAt      *time.Time
+}
+
+// Policy parses the saved thresholds into the shared risk policy.
+func (s Settings) Policy() (sharedrisk.Policy, error) {
+	leverageMedium, err := parseLeverageThreshold(s.LeverageMedium)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	leverageHigh, err := parseLeverageThreshold(s.LeverageHigh)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	mmrMedium, err := parseMMRThreshold(s.MMRMedium)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	mmrHigh, err := parseMMRThreshold(s.MMRHigh)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	if leverageMedium.Cmp(leverageHigh) >= 0 || mmrMedium.Cmp(mmrHigh) >= 0 {
+		return sharedrisk.Policy{}, ErrThresholdOrder
+	}
+	return sharedrisk.Policy{
+		RealLeverage:           sharedrisk.Limits{Medium: leverageMedium, High: leverageHigh},
+		MaintenanceMarginRatio: sharedrisk.Limits{Medium: mmrMedium, High: mmrHigh},
+	}, nil
+}
+
+// ChannelInput is one save's delivery settings. A nil Token keeps the stored token.
+type ChannelInput struct {
+	Enabled bool
+	ChatID  string
+	Token   *string
+}
+
+// Input is one save.
 type Input struct {
-	Threshold       string
-	TelegramEnabled bool
-	ChatID          string
-	Token           *string
+	LeverageMedium string
+	LeverageHigh   string
+	MMRMedium      string
+	MMRHigh        string
+	Warning        ChannelInput
+	Critical       ChannelInput
 }
 
 // TestInput is one delivery test. An empty Token uses the stored token.
 type TestInput struct {
-	ChatID string
-	Token  *string
+	AlertType AlertType
+	ChatID    string
+	Token     *string
 }
 
 // Sender delivers one message with explicit credentials and reports who accepted it.
@@ -123,7 +190,7 @@ func NewService(db *sql.DB, opts Options) (*Service, error) {
 func (s *Service) Get(ctx context.Context, userID uuid.UUID) (Settings, error) {
 	row, err := mysql.Queries(ctx, s.db).GetRiskSettings(ctx, userID[:])
 	if errors.Is(err, sql.ErrNoRows) {
-		return Settings{Threshold: DefaultThreshold}, nil
+		return defaultSettings(), nil
 	}
 	if err != nil {
 		return Settings{}, err
@@ -133,12 +200,31 @@ func (s *Service) Get(ctx context.Context, userID uuid.UUID) (Settings, error) {
 
 // Put stores one save at the expected version. Version zero expects no row.
 func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in Input) (Settings, error) {
-	threshold, err := parseThreshold(in.Threshold)
+	leverageMedium, err := parseLeverageThreshold(in.LeverageMedium)
 	if err != nil {
 		return Settings{}, err
 	}
-	chatID := strings.TrimSpace(in.ChatID)
-	if chatID != "" && !validChatID(chatID) {
+	leverageHigh, err := parseLeverageThreshold(in.LeverageHigh)
+	if err != nil {
+		return Settings{}, err
+	}
+	mmrMedium, err := parseMMRThreshold(in.MMRMedium)
+	if err != nil {
+		return Settings{}, err
+	}
+	mmrHigh, err := parseMMRThreshold(in.MMRHigh)
+	if err != nil {
+		return Settings{}, err
+	}
+	if leverageMedium.Cmp(leverageHigh) >= 0 || mmrMedium.Cmp(mmrHigh) >= 0 {
+		return Settings{}, ErrThresholdOrder
+	}
+	warningChatID := strings.TrimSpace(in.Warning.ChatID)
+	if warningChatID != "" && !validChatID(warningChatID) {
+		return Settings{}, ErrInvalidChatID
+	}
+	criticalChatID := strings.TrimSpace(in.Critical.ChatID)
+	if criticalChatID != "" && !validChatID(criticalChatID) {
 		return Settings{}, ErrInvalidChatID
 	}
 	// A missing row is the expected state at version zero, so the first save
@@ -151,18 +237,30 @@ func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in 
 		return Settings{}, ErrPrecondition
 	}
 	now := s.now().UTC()
-	ciphertext, nonce, keyVersion, setAt, err := s.tokenColumns(userID, in.Token, current, now)
+	warningToken, err := s.sealedToken(userID, in.Warning.Token, warningTokenOf(current), now)
 	if err != nil {
 		return Settings{}, err
 	}
-	if in.TelegramEnabled && (chatID == "" || len(ciphertext) == 0) {
+	criticalToken, err := s.sealedToken(userID, in.Critical.Token, criticalTokenOf(current), now)
+	if err != nil {
+		return Settings{}, err
+	}
+	if in.Warning.Enabled && (warningChatID == "" || len(warningToken.ciphertext) == 0) {
+		return Settings{}, ErrDeliverySetup
+	}
+	if in.Critical.Enabled && (criticalChatID == "" || len(criticalToken.ciphertext) == 0) {
 		return Settings{}, ErrDeliverySetup
 	}
 	if version == 0 {
 		err = mysql.Queries(ctx, s.db).InsertRiskSettings(ctx, sqlcgen.InsertRiskSettingsParams{
-			UserID: userID[:], LeverageThreshold: canonical(threshold), TelegramEnabled: in.TelegramEnabled,
-			TelegramChatID: nullString(chatID), TelegramTokenCiphertext: ciphertext, TelegramTokenNonce: nonce,
-			TelegramTokenKeyVersion: keyVersion, TelegramTokenSetAt: setAt,
+			UserID: userID[:], LeverageMediumThreshold: canonical(leverageMedium), LeverageHighThreshold: canonical(leverageHigh),
+			MmrMediumThreshold: canonical(mmrMedium), MmrHighThreshold: canonical(mmrHigh),
+			WarningTelegramEnabled: in.Warning.Enabled, WarningTelegramChatID: nullString(warningChatID),
+			WarningTelegramTokenCiphertext: warningToken.ciphertext, WarningTelegramTokenNonce: warningToken.nonce,
+			WarningTelegramTokenKeyVersion: warningToken.keyVersion, WarningTelegramTokenSetAt: warningToken.setAt,
+			CriticalTelegramEnabled: in.Critical.Enabled, CriticalTelegramChatID: nullString(criticalChatID),
+			CriticalTelegramTokenCiphertext: criticalToken.ciphertext, CriticalTelegramTokenNonce: criticalToken.nonce,
+			CriticalTelegramTokenKeyVersion: criticalToken.keyVersion, CriticalTelegramTokenSetAt: criticalToken.setAt,
 			Version: 1, CreatedAt: now, UpdatedAt: now,
 		})
 		if mysql.IsDuplicate(err) {
@@ -174,9 +272,15 @@ func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in 
 		return s.Get(ctx, userID)
 	}
 	n, err := mysql.Queries(ctx, s.db).UpdateRiskSettings(ctx, sqlcgen.UpdateRiskSettingsParams{
-		LeverageThreshold: canonical(threshold), TelegramEnabled: in.TelegramEnabled, TelegramChatID: nullString(chatID),
-		TelegramTokenCiphertext: ciphertext, TelegramTokenNonce: nonce, TelegramTokenKeyVersion: keyVersion,
-		TelegramTokenSetAt: setAt, UpdatedAt: now, UserID: userID[:], Version: version,
+		LeverageMediumThreshold: canonical(leverageMedium), LeverageHighThreshold: canonical(leverageHigh),
+		MmrMediumThreshold: canonical(mmrMedium), MmrHighThreshold: canonical(mmrHigh),
+		WarningTelegramEnabled: in.Warning.Enabled, WarningTelegramChatID: nullString(warningChatID),
+		WarningTelegramTokenCiphertext: warningToken.ciphertext, WarningTelegramTokenNonce: warningToken.nonce,
+		WarningTelegramTokenKeyVersion: warningToken.keyVersion, WarningTelegramTokenSetAt: warningToken.setAt,
+		CriticalTelegramEnabled: in.Critical.Enabled, CriticalTelegramChatID: nullString(criticalChatID),
+		CriticalTelegramTokenCiphertext: criticalToken.ciphertext, CriticalTelegramTokenNonce: criticalToken.nonce,
+		CriticalTelegramTokenKeyVersion: criticalToken.keyVersion, CriticalTelegramTokenSetAt: criticalToken.setAt,
+		UpdatedAt: now, UserID: userID[:], Version: version,
 	})
 	if err != nil {
 		return Settings{}, err
@@ -187,37 +291,51 @@ func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in 
 	return s.Get(ctx, userID)
 }
 
-// AlertConfig supplies the current delivery configuration to the notifier.
+// AlertConfig supplies the current policy and delivery configuration to the notifier.
 func (s *Service) AlertConfig(ctx context.Context, userID uuid.UUID) (notification.AlertConfig, error) {
 	row, err := s.row(ctx, userID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return notification.AlertConfig{Threshold: mustRatio(DefaultThreshold)}, nil
+		policy, err := defaultSettings().Policy()
+		if err != nil {
+			return notification.AlertConfig{}, err
+		}
+		return notification.AlertConfig{Policy: policy}, nil
 	}
 	if err != nil {
 		return notification.AlertConfig{}, err
 	}
-	threshold, ok := decimal.Parse(row.LeverageThreshold)
-	if !ok {
-		threshold = mustRatio(DefaultThreshold)
-	}
-	if !row.TelegramEnabled {
-		return notification.AlertConfig{Threshold: threshold}, nil
-	}
-	token, err := s.openToken(userID, row)
+	policy, err := settingsOf(row).Policy()
 	if err != nil {
 		return notification.AlertConfig{}, err
 	}
-	return notification.AlertConfig{
-		Threshold: threshold,
-		Enabled:   true,
-		ChatID:    row.TelegramChatID.String,
-		Token:     token,
-	}, nil
+	config := notification.AlertConfig{Policy: policy}
+	var channelErrors []error
+	if row.WarningTelegramEnabled {
+		token, err := s.openToken(userID, warningTokenOf(row))
+		if err != nil {
+			channelErrors = append(channelErrors, fmt.Errorf("warning channel: %w", err))
+		} else {
+			config.Warning = notification.Delivery{Enabled: true, ChatID: row.WarningTelegramChatID.String, Token: token}
+		}
+	}
+	if row.CriticalTelegramEnabled {
+		token, err := s.openToken(userID, criticalTokenOf(row))
+		if err != nil {
+			channelErrors = append(channelErrors, fmt.Errorf("critical channel: %w", err))
+		} else {
+			config.Critical = notification.Delivery{Enabled: true, ChatID: row.CriticalTelegramChatID.String, Token: token}
+		}
+	}
+	return config, errors.Join(channelErrors...)
 }
 
 // TestTelegram sends one real message with the form's values, falling back to
-// the stored token when the form leaves the token untouched. It saves nothing.
+// the selected channel's stored token when the form leaves the token untouched.
+// It saves nothing.
 func (s *Service) TestTelegram(ctx context.Context, userID uuid.UUID, in TestInput) (notification.Receipt, error) {
+	if in.AlertType != AlertWarning && in.AlertType != AlertCritical {
+		return notification.Receipt{}, ErrInvalidAlertType
+	}
 	chatID := strings.TrimSpace(in.ChatID)
 	if !validChatID(chatID) {
 		return notification.Receipt{}, ErrInvalidChatID
@@ -225,13 +343,17 @@ func (s *Service) TestTelegram(ctx context.Context, userID uuid.UUID, in TestInp
 	var token string
 	if in.Token == nil {
 		row, err := s.row(ctx, userID)
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && len(row.TelegramTokenCiphertext) == 0) {
+		if errors.Is(err, sql.ErrNoRows) {
 			return notification.Receipt{}, ErrDeliverySetup
 		}
 		if err != nil {
 			return notification.Receipt{}, err
 		}
-		token, err = s.openToken(userID, row)
+		columns := warningTokenOf(row)
+		if in.AlertType == AlertCritical {
+			columns = criticalTokenOf(row)
+		}
+		token, err = s.openToken(userID, columns)
 		if err != nil {
 			return notification.Receipt{}, err
 		}
@@ -245,7 +367,7 @@ func (s *Service) TestTelegram(ctx context.Context, userID uuid.UUID, in TestInp
 	if err != nil {
 		return notification.Receipt{}, ErrDeliverySetup
 	}
-	receipt, err := sender.SendMessage(ctx, token, chatID, testMessage)
+	receipt, err := sender.SendMessage(ctx, token, chatID, testMessages[in.AlertType])
 	if err != nil {
 		return notification.Receipt{}, apperr.Unprocessable(err.Error())
 	}
@@ -258,54 +380,113 @@ func (s *Service) TestTelegram(ctx context.Context, userID uuid.UUID, in TestInp
 	return receipt, nil
 }
 
+// tokenColumns groups the four sealed-token columns of one channel.
+type tokenColumns struct {
+	ciphertext []byte
+	nonce      []byte
+	keyVersion sql.NullInt16
+	setAt      sql.NullTime
+}
+
+func warningTokenOf(row sqlcgen.GetRiskSettingsRow) tokenColumns {
+	return tokenColumns{
+		ciphertext: row.WarningTelegramTokenCiphertext,
+		nonce:      row.WarningTelegramTokenNonce,
+		keyVersion: row.WarningTelegramTokenKeyVersion,
+		setAt:      row.WarningTelegramTokenSetAt,
+	}
+}
+
+func criticalTokenOf(row sqlcgen.GetRiskSettingsRow) tokenColumns {
+	return tokenColumns{
+		ciphertext: row.CriticalTelegramTokenCiphertext,
+		nonce:      row.CriticalTelegramTokenNonce,
+		keyVersion: row.CriticalTelegramTokenKeyVersion,
+		setAt:      row.CriticalTelegramTokenSetAt,
+	}
+}
+
 // row loads the stored row, leaving sql.ErrNoRows to the caller.
-func (s *Service) row(ctx context.Context, userID uuid.UUID) (sqlcgen.RiskSetting, error) {
+func (s *Service) row(ctx context.Context, userID uuid.UUID) (sqlcgen.GetRiskSettingsRow, error) {
 	return mysql.Queries(ctx, s.db).GetRiskSettings(ctx, userID[:])
 }
 
-func (s *Service) tokenColumns(userID uuid.UUID, token *string, current sqlcgen.RiskSetting, now time.Time) ([]byte, []byte, sql.NullInt16, sql.NullTime, error) {
-	if token != nil {
-		value := strings.TrimSpace(*token)
-		if !validToken(value) {
-			return nil, nil, sql.NullInt16{}, sql.NullTime{}, ErrInvalidToken
-		}
-		if s.box == nil {
-			return nil, nil, sql.NullInt16{}, sql.NullTime{}, ErrMasterKeyRequired
-		}
-		keyVersion := secret.CurrentKeyVersion()
-		if keyVersion == 0 || keyVersion > math.MaxInt16 {
-			return nil, nil, sql.NullInt16{}, sql.NullTime{}, errors.New("secret key version exceeds the SQL driver representation")
-		}
-		ciphertext, nonce, err := s.box.SealToken(userID, tokenPurpose, keyVersion, value)
-		if err != nil {
-			return nil, nil, sql.NullInt16{}, sql.NullTime{}, err
-		}
-		return ciphertext, nonce, sql.NullInt16{Int16: int16(keyVersion), Valid: true}, sql.NullTime{Time: now, Valid: true}, nil
+func (s *Service) sealedToken(userID uuid.UUID, token *string, current tokenColumns, now time.Time) (tokenColumns, error) {
+	if token == nil {
+		return current, nil
 	}
-	return current.TelegramTokenCiphertext, current.TelegramTokenNonce, current.TelegramTokenKeyVersion, current.TelegramTokenSetAt, nil
+	value := strings.TrimSpace(*token)
+	if value == "" {
+		// The configuration API treats an explicit empty token as unchanged,
+		// matching its documented write-only contract.
+		return current, nil
+	}
+	if !validToken(value) {
+		return tokenColumns{}, ErrInvalidToken
+	}
+	if s.box == nil {
+		return tokenColumns{}, ErrMasterKeyRequired
+	}
+	keyVersion := secret.CurrentKeyVersion()
+	if keyVersion == 0 || keyVersion > math.MaxInt16 {
+		return tokenColumns{}, errors.New("secret key version exceeds the SQL driver representation")
+	}
+	ciphertext, nonce, err := s.box.SealToken(userID, tokenPurpose, keyVersion, value)
+	if err != nil {
+		return tokenColumns{}, err
+	}
+	return tokenColumns{
+		ciphertext: ciphertext,
+		nonce:      nonce,
+		keyVersion: sql.NullInt16{Int16: int16(keyVersion), Valid: true},
+		setAt:      sql.NullTime{Time: now, Valid: true},
+	}, nil
 }
 
-func (s *Service) openToken(userID uuid.UUID, row sqlcgen.RiskSetting) (string, error) {
-	if len(row.TelegramTokenCiphertext) == 0 || !row.TelegramTokenKeyVersion.Valid || row.TelegramTokenKeyVersion.Int16 <= 0 {
+func (s *Service) openToken(userID uuid.UUID, columns tokenColumns) (string, error) {
+	if len(columns.ciphertext) == 0 || !columns.keyVersion.Valid || columns.keyVersion.Int16 <= 0 {
 		return "", ErrDeliverySetup
 	}
 	if s.box == nil {
 		return "", ErrMasterKeyUnavailable
 	}
-	return s.box.OpenToken(userID, tokenPurpose, uint16(row.TelegramTokenKeyVersion.Int16), row.TelegramTokenCiphertext, row.TelegramTokenNonce)
+	return s.box.OpenToken(userID, tokenPurpose, uint16(columns.keyVersion.Int16), columns.ciphertext, columns.nonce)
 }
 
-func settingsOf(row sqlcgen.RiskSetting) Settings {
-	out := Settings{
-		Threshold:       compactDecimal(row.LeverageThreshold),
-		TelegramEnabled: row.TelegramEnabled,
-		ChatID:          row.TelegramChatID.String,
-		TokenConfigured: len(row.TelegramTokenCiphertext) > 0,
-		Version:         row.Version,
+func defaultSettings() Settings {
+	return Settings{
+		LeverageMedium: DefaultLeverageMedium,
+		LeverageHigh:   DefaultLeverageHigh,
+		MMRMedium:      DefaultMMRMedium,
+		MMRHigh:        DefaultMMRHigh,
 	}
-	if row.TelegramTokenSetAt.Valid {
-		at := row.TelegramTokenSetAt.Time.UTC()
-		out.TokenSetAt = &at
+}
+
+func settingsOf(row sqlcgen.GetRiskSettingsRow) Settings {
+	out := Settings{
+		LeverageMedium: compactDecimal(row.LeverageMediumThreshold),
+		LeverageHigh:   compactDecimal(row.LeverageHighThreshold),
+		MMRMedium:      compactDecimal(row.MmrMediumThreshold),
+		MMRHigh:        compactDecimal(row.MmrHighThreshold),
+		Warning: Channel{
+			Enabled:         row.WarningTelegramEnabled,
+			ChatID:          row.WarningTelegramChatID.String,
+			TokenConfigured: len(row.WarningTelegramTokenCiphertext) > 0,
+		},
+		Critical: Channel{
+			Enabled:         row.CriticalTelegramEnabled,
+			ChatID:          row.CriticalTelegramChatID.String,
+			TokenConfigured: len(row.CriticalTelegramTokenCiphertext) > 0,
+		},
+		Version: row.Version,
+	}
+	if row.WarningTelegramTokenSetAt.Valid {
+		at := row.WarningTelegramTokenSetAt.Time.UTC()
+		out.Warning.TokenSetAt = &at
+	}
+	if row.CriticalTelegramTokenSetAt.Valid {
+		at := row.CriticalTelegramTokenSetAt.Time.UTC()
+		out.Critical.TokenSetAt = &at
 	}
 	if !row.UpdatedAt.IsZero() {
 		at := row.UpdatedAt.UTC()
@@ -314,7 +495,12 @@ func settingsOf(row sqlcgen.RiskSetting) Settings {
 	return out
 }
 
-func currentVersion(row sqlcgen.RiskSetting) uint64 { return row.Version }
+func currentVersion(row sqlcgen.GetRiskSettingsRow) uint64 {
+	if row.UserID == nil {
+		return 0
+	}
+	return row.Version
+}
 
 func nullString(value string) sql.NullString {
 	return sql.NullString{String: value, Valid: value != ""}
@@ -329,35 +515,36 @@ func compactDecimal(value string) string {
 
 func canonical(value *big.Rat) string { return decimal.Format(value) }
 
-// mustRatio parses a stored threshold, falling back to the documented default
-// so one source owns the value.
-func mustRatio(value string) *big.Rat {
-	if ratio, ok := decimal.Parse(value); ok {
-		return ratio
-	}
-	return decimal.ParseOrZero(DefaultThreshold)
-}
-
-// thresholdPattern is the only accepted shape, matching the API's Decimal.
+// thresholdPattern is the only accepted threshold shape.
 var thresholdPattern = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
-// parseThreshold accepts 0.1 through 100 with at most two fractional digits.
-func parseThreshold(value string) (*big.Rat, error) {
+// parseLeverageThreshold accepts 0.1 through 100 with at most two fractional digits.
+func parseLeverageThreshold(value string) (*big.Rat, error) {
+	return parseBounded(value, 2, big.NewRat(1, 10), big.NewRat(100, 1), ErrInvalidLeverage)
+}
+
+// parseMMRThreshold accepts 0.0001 through 10 with at most four fractional digits.
+func parseMMRThreshold(value string) (*big.Rat, error) {
+	return parseBounded(value, 4, big.NewRat(1, 10000), big.NewRat(10, 1), ErrInvalidMMR)
+}
+
+func parseBounded(value string, digits int, min, max *big.Rat, invalid error) (*big.Rat, error) {
 	trimmed := strings.TrimSpace(value)
 	if !thresholdPattern.MatchString(trimmed) {
-		return nil, ErrInvalidThreshold
+		return nil, invalid
 	}
 	ratio, ok := decimal.Parse(trimmed)
-	if !ok {
-		return nil, ErrInvalidThreshold
+	if !ok || ratio.Cmp(min) < 0 || ratio.Cmp(max) > 0 {
+		return nil, invalid
 	}
-	if ratio.Sign() <= 0 || ratio.Cmp(big.NewRat(1, 10)) < 0 || ratio.Cmp(big.NewRat(100, 1)) > 0 {
-		return nil, ErrInvalidThreshold
-	}
-	if !new(big.Rat).Mul(ratio, big.NewRat(100, 1)).IsInt() {
-		return nil, ErrInvalidThreshold
+	if !new(big.Rat).Mul(ratio, new(big.Rat).SetInt(pow10(digits))).IsInt() {
+		return nil, invalid
 	}
 	return ratio, nil
+}
+
+func pow10(digits int) *big.Int {
+	return new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(digits)), nil)
 }
 
 // validChatID accepts a numeric ID or an @username.

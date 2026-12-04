@@ -18,15 +18,13 @@ type Context struct {
 }
 
 // Overview is the latest point and its ownership tree in one read snapshot.
+// Account risk levels are filled when the caller supplied a policy; the
+// thresholds are carried per factor, so no separate threshold field is needed.
 type Overview struct {
-	Context Context
-	Point   *valuation.Point
-	// LeverageThreshold is the threshold used for each account's HighLeverage
-	// flag, so authored warning copy can name the configured value. Nil when
-	// the caller supplied no threshold.
-	LeverageThreshold *string
-	Platforms         []TreePlatform
-	Issues            []valuation.Issue
+	Context   Context
+	Point     *valuation.Point
+	Platforms []TreePlatform
+	Issues    []valuation.Issue
 }
 
 // TreeIdentity groups accounts of one identity.
@@ -195,8 +193,8 @@ type PositionList struct {
 }
 
 // PointDetail is one point with its account valuations. RealLeverage is
-// filled for display on point-detail reads; HighLeverage stays false because
-// those reads never evaluate the current warning.
+// filled for display on point-detail reads; RiskLevel and RiskFactors stay
+// empty because those reads never evaluate the current warning.
 type PointDetail struct {
 	Point    valuation.Point
 	Accounts []valuation.AccountValuation

@@ -3,25 +3,26 @@ import { sessionFixture } from "./support/session";
 import { expect, test, type Page } from "@playwright/test";
 import type {
   PutRiskConfigRequest,
+  RiskChannelTestResult,
   RiskConfig,
-  RiskTelegramTestResult,
 } from "../src/api/generated/types.gen";
 
 const portfolioId = "00000000-0000-7000-8000-000000000001";
 const path = "/api/v1/risk/config";
-const testPath = "/api/v1/risk/config/telegram/test";
+const channelTestPath = "/api/v1/risk/config/channels";
 
 type Write = { version: string | undefined; body: PutRiskConfigRequest };
-type TestRequest = { chatId: string; token?: string };
+type TestRequest = { channel: string; chatId: string; token?: string };
 
 function config(overrides: Partial<RiskConfig> = {}): RiskConfig {
   return {
-    leverageThreshold: "3",
-    telegram: {
-      enabled: false,
-      chatId: "",
-      tokenConfigured: false,
-      tokenSetAt: null,
+    metrics: {
+      realLeverage: { mediumThreshold: "2", highThreshold: "3" },
+      maintenanceMarginRatio: { mediumThreshold: "0.025", highThreshold: "0.1" },
+    },
+    channels: {
+      warning: { enabled: false, chatId: "", tokenConfigured: false, tokenSetAt: null },
+      critical: { enabled: false, chatId: "", tokenConfigured: false, tokenSetAt: null },
     },
     version: 0,
     updatedAt: null,
@@ -49,14 +50,12 @@ async function fixture(page: Page, initial: RiskConfig) {
           return route.fulfill({ json: state.config });
         }
         if (request.method() === "PUT") {
-          state.writes.push({
-            version: request.headers()["if-edit-version"],
-            body: request.postDataJSON() as PutRiskConfigRequest,
-          });
+          const body = request.postDataJSON() as PutRiskConfigRequest;
+          state.writes.push({ version: request.headers()["if-edit-version"], body });
           if (state.conflict) {
             return route.fulfill({ status: 412, json: { detail: "Version conflict" } });
           }
-          if (state.unavailable && state.writes.at(-1)?.body.telegram.token) {
+          if (state.unavailable && (body.channels.warning.token || body.channels.critical.token)) {
             return route.fulfill({
               status: 503,
               json: {
@@ -65,31 +64,29 @@ async function fixture(page: Page, initial: RiskConfig) {
               },
             });
           }
-          const body = state.writes.at(-1)!.body;
+          const channel = (key: "warning" | "critical") => ({
+            enabled: body.channels[key].enabled,
+            chatId: body.channels[key].chatId,
+            tokenConfigured:
+              Boolean(body.channels[key].token) || state.config.channels[key].tokenConfigured,
+            tokenSetAt: body.channels[key].token
+              ? "2026-10-03T10:00:00Z"
+              : state.config.channels[key].tokenSetAt,
+          });
           state.config = {
-            leverageThreshold: body.leverageThreshold,
-            telegram: {
-              enabled: body.telegram.enabled,
-              chatId: body.telegram.chatId,
-              tokenConfigured:
-                Boolean(body.telegram.token) || state.config.telegram.tokenConfigured,
-              tokenSetAt: body.telegram.token
-                ? "2026-10-03T10:00:00Z"
-                : state.config.telegram.tokenSetAt,
-            },
+            metrics: body.metrics,
+            channels: { warning: channel("warning"), critical: channel("critical") },
             version: state.config.version + 1,
             updatedAt: "2026-10-03T10:00:00Z",
           };
           return route.fulfill({ json: state.config });
         }
       }
-      if (url === testPath && request.method() === "POST") {
-        state.tests.push(request.postDataJSON() as TestRequest);
+      if (url.startsWith(channelTestPath) && url.endsWith("/test") && request.method() === "POST") {
+        const channel = url.split("/").at(-2) ?? "";
+        state.tests.push({ channel, ...(request.postDataJSON() as Omit<TestRequest, "channel">) });
         if (state.testFailure) {
-          return route.fulfill({
-            status: 422,
-            json: { detail: "Bad Request: chat not found" },
-          });
+          return route.fulfill({ status: 422, json: { detail: "Bad Request: chat not found" } });
         }
         return route.fulfill({
           json: {
@@ -97,7 +94,7 @@ async function fixture(page: Page, initial: RiskConfig) {
             chatTitle: "Plutus alerts",
             botUsername: "plutus_bot",
             sentAt: "2026-10-03T10:15:00Z",
-          } satisfies RiskTelegramTestResult,
+          } satisfies RiskChannelTestResult,
         });
       }
       return route.fallback();
@@ -106,19 +103,30 @@ async function fixture(page: Page, initial: RiskConfig) {
   return state;
 }
 
-test("Risk config seeds from the response, saves with the loaded version, and omits an untouched token", async ({
+function channelRegion(page: Page, name: "Warning channel" | "Critical channel") {
+  return page.getByRole("region", { name });
+}
+
+test("Risk config loads defaults, switches tabs, and saves the loaded version", async ({
   page,
 }) => {
   const state = await fixture(
     page,
     config({
       version: 2,
-      leverageThreshold: "3",
-      telegram: {
-        enabled: false,
-        chatId: "-1001234567890",
-        tokenConfigured: true,
-        tokenSetAt: "2026-10-01T00:00:00Z",
+      channels: {
+        warning: {
+          enabled: true,
+          chatId: "@plutus_warn",
+          tokenConfigured: true,
+          tokenSetAt: "2026-10-01T00:00:00Z",
+        },
+        critical: {
+          enabled: false,
+          chatId: "-1009876543210",
+          tokenConfigured: true,
+          tokenSetAt: "2026-10-01T00:00:00Z",
+        },
       },
     }),
   );
@@ -129,257 +137,190 @@ test("Risk config seeds from the response, saves with the loaded version, and om
     "aria-current",
     "page",
   );
-  await expect(page.getByText(/One threshold drives both the Overview warning/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Leverage", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Telegram alerts", exact: true })).toBeVisible();
-  await expect(page.getByText("Configured", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Sealed with the instance master key · updated /)).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Thresholds" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByLabel("Real leverage medium threshold")).toHaveValue("2");
+  await expect(page.getByLabel("Real leverage high threshold")).toHaveValue("3");
+  await expect(page.getByLabel("Maintenance margin ratio medium threshold")).toHaveValue("0.025");
+  await expect(page.getByLabel("Maintenance margin ratio high threshold")).toHaveValue("0.1");
 
-  const threshold = page.getByLabel("High-leverage threshold", { exact: true });
-  const chat = page.getByLabel("Chat ID", { exact: true });
-  await expect(threshold).toHaveValue("3");
-  await expect(chat).toHaveValue("-1001234567890");
+  await page.getByLabel("Real leverage high threshold").fill("3.5");
+  await page.getByRole("tab", { name: "Alert channels" }).click();
+  await expect(channelRegion(page, "Warning channel")).toBeVisible();
+  await expect(channelRegion(page, "Critical channel")).toBeVisible();
+  await expect(page.getByText("Configured")).toHaveCount(2);
 
-  await threshold.fill("3.5");
-  await chat.fill("@plutus_alerts");
+  await channelRegion(page, "Critical channel").getByLabel("Chat ID").fill("-1001234567890");
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
-  await expect(page.getByRole("status")).toContainText("Saved just now");
-  expect(state.writes).toHaveLength(1);
+  await expect.poll(() => state.writes.length).toBe(1);
   expect(state.writes[0]?.version).toBe("2");
-  expect(state.writes[0]?.body).toEqual({
-    leverageThreshold: "3.5",
-    telegram: { enabled: false, chatId: "@plutus_alerts" },
-  });
-  expect(state.writes[0]?.body.telegram).not.toHaveProperty("token");
-});
-
-test("Replacing a stored token stages it for the form save and never echoes it before the write", async ({
-  page,
-}) => {
-  const state = await fixture(
-    page,
-    config({
-      version: 4,
-      telegram: {
-        enabled: true,
-        chatId: "-1001234567890",
-        tokenConfigured: true,
-        tokenSetAt: "2026-10-01T00:00:00Z",
-      },
-    }),
-  );
-  await page.goto(`/p/${portfolioId}/risk/config`);
-
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
-  const token = page.getByLabel("Bot token", { exact: true });
-  await expect(token).toHaveValue("");
-  await token.fill("123456:new-secret");
-
-  await page.getByRole("button", { name: "Use token", exact: true }).click();
-  await expect(page.getByText("Configured", { exact: true })).toBeVisible();
-  await expect(page.getByText(/A replacement token is ready/)).toBeVisible();
-
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Saved just now");
-  expect(state.writes).toHaveLength(1);
-  expect(state.writes[0]?.body.telegram.token).toBe("123456:new-secret");
-
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
-  await expect(page.getByLabel("Bot token", { exact: true })).toHaveValue("");
-
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByText("Configured", { exact: true })).toBeVisible();
-});
-
-test("Cancel discards a replacement without writing", async ({ page }) => {
-  const state = await fixture(
-    page,
-    config({
-      version: 1,
-      telegram: {
-        enabled: false,
-        chatId: "-1001234567890",
-        tokenConfigured: true,
-        tokenSetAt: "2026-10-01T00:00:00Z",
-      },
-    }),
-  );
-  await page.goto(`/p/${portfolioId}/risk/config`);
-
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
-  await page.getByLabel("Bot token", { exact: true }).fill("123456:discarded");
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-
-  await expect(page.getByText("Configured", { exact: true })).toBeVisible();
-  expect(state.writes).toHaveLength(0);
-});
-
-test("Send test message uses the current form values, reports success, and shows a rejection", async ({
-  page,
-}) => {
-  const state = await fixture(
-    page,
-    config({
-      version: 2,
-      telegram: {
-        enabled: false,
-        chatId: "-1001234567890",
-        tokenConfigured: true,
-        tokenSetAt: "2026-10-01T00:00:00Z",
-      },
-    }),
-  );
-  await page.goto(`/p/${portfolioId}/risk/config`);
-
-  await page.getByLabel("Chat ID", { exact: true }).fill("@plutus_alerts");
-  await page.getByRole("button", { name: "Send test message", exact: true }).click();
-
-  await expect(
-    page.getByRole("status").filter({ hasText: 'Delivered to "Plutus alerts"' }),
-  ).toHaveText(/Delivered to "Plutus alerts" at \d{2}:\d{2} · message 41 · @plutus_bot/);
-  expect(state.tests).toEqual([{ chatId: "@plutus_alerts" }]);
-  expect(state.writes).toHaveLength(0);
-
-  state.testFailure = true;
-  await page.getByRole("button", { name: "Send test message", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("The test message was rejected.");
-  await expect(page.getByRole("alert")).toContainText("Bad Request: chat not found");
-});
-
-test("Enabling alerts requires a token and then saves the switch", async ({ page }) => {
-  const state = await fixture(
-    page,
-    config({
-      version: 1,
-      telegram: {
-        enabled: false,
-        chatId: "-1001234567890",
-        tokenConfigured: false,
-        tokenSetAt: null,
-      },
-    }),
-  );
-  await page.goto(`/p/${portfolioId}/risk/config`);
-
-  await page.getByText("Send a risk alert after each collection cycle", { exact: true }).click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-
-  await expect(page.getByText("Enter a bot token for the Telegram alert.")).toBeVisible();
-  expect(state.writes).toHaveLength(0);
-
-  await page.getByLabel("Bot token", { exact: true }).fill("123456:new-secret");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Saved just now");
-  expect(state.writes[0]?.body.telegram).toEqual({
-    enabled: true,
-    chatId: "-1001234567890",
-    token: "123456:new-secret",
-  });
-});
-
-test("A test can use a typed token before it is saved", async ({ page }) => {
-  const state = await fixture(
-    page,
-    config({
-      version: 2,
-      telegram: {
-        enabled: false,
-        chatId: "-1001234567890",
-        tokenConfigured: true,
-        tokenSetAt: "2026-10-01T00:00:00Z",
-      },
-    }),
-  );
-  await page.goto(`/p/${portfolioId}/risk/config`);
-
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
-  await page.getByLabel("Bot token", { exact: true }).fill("123456:typed-secret");
-  await page.getByRole("button", { name: "Send test message", exact: true }).click();
-
-  await expect(page.getByText(/Delivered to "Plutus alerts"/)).toBeVisible();
-  expect(state.tests).toEqual([{ chatId: "-1001234567890", token: "123456:typed-secret" }]);
-  expect(state.writes).toHaveLength(0);
-});
-
-test("A conflict blocks saving until Reload replaces the form", async ({ page }) => {
-  const state = await fixture(page, config({ version: 2, leverageThreshold: "3" }));
-  await page.goto(`/p/${portfolioId}/risk/config`);
-
-  state.conflict = true;
-  await page.getByLabel("High-leverage threshold", { exact: true }).fill("5");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-
-  await expect(page.getByRole("alert")).toContainText(
-    "These settings changed elsewhere. Reload the latest values before saving.",
-  );
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-
-  state.conflict = false;
-  state.config = config({
-    version: 9,
-    leverageThreshold: "7",
-    telegram: {
-      enabled: false,
-      chatId: "@latest_channel",
-      tokenConfigured: false,
-      tokenSetAt: null,
-    },
-  });
-  await page.getByRole("button", { name: "Reload", exact: true }).click();
-
-  await expect(page.getByLabel("High-leverage threshold", { exact: true })).toHaveValue("7");
-  await expect(page.getByLabel("Chat ID", { exact: true })).toHaveValue("@latest_channel");
-  await expect(page.getByLabel("Bot token", { exact: true })).toHaveValue("");
+  expect(state.writes[0]?.body.metrics.realLeverage.mediumThreshold).toBe("2");
+  expect(state.writes[0]?.body.metrics.realLeverage.highThreshold).toBe("3.5");
+  expect(state.writes[0]?.body.metrics.maintenanceMarginRatio.mediumThreshold).toBe("0.025");
+  expect(state.writes[0]?.body.channels.warning).not.toHaveProperty("token");
+  expect(state.writes[0]?.body.channels.critical.chatId).toBe("-1001234567890");
+  expect(state.writes[0]?.body.channels.critical).not.toHaveProperty("token");
+  await expect(page.getByText("Saved just now")).toBeVisible();
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
 
+  const critical = channelRegion(page, "Critical channel");
+  await critical.getByRole("button", { name: "Replace" }).click();
+  await critical
+    .getByLabel("Critical channel bot token", { exact: true })
+    .fill("123456:stored-secret");
+  await critical.getByRole("button", { name: "Use token" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Saved just now");
-  expect(state.writes.at(-1)?.version).toBe("9");
+
+  await expect.poll(() => state.writes.length).toBe(2);
+  expect(state.writes[1]?.version).toBe("3");
+  expect(state.writes[1]?.body.channels.critical.token).toBe("123456:stored-secret");
+  await expect(page.getByText("Configured")).toHaveCount(2);
 });
 
-test("A master-key rejection keeps the token field so the other fields can save after clearing it", async ({
+test("Validation blocks a bad order and an enabled channel without delivery settings", async ({
   page,
 }) => {
-  const state = await fixture(page, config({ version: 1 }));
-  state.unavailable = true;
-  await page.goto(`/p/${portfolioId}/risk/config`);
-
-  const token = page.getByLabel("Bot token", { exact: true });
-  await token.fill("123456:new-secret");
-  await page.getByLabel("Chat ID", { exact: true }).fill("-1001234567890");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-
-  await expect(page.getByRole("alert")).toContainText(
-    "The instance master key is required to store the bot token. Clear the token to save the other settings.",
-  );
-  await expect(token).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
-
-  await token.fill("");
-  state.unavailable = false;
-  await page.getByLabel("High-leverage threshold", { exact: true }).fill("2.5");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-
-  await expect(page.getByRole("status")).toContainText("Saved just now");
-  expect(state.writes.at(-1)?.body.telegram).not.toHaveProperty("token");
-  expect(state.writes.at(-1)?.body.leverageThreshold).toBe("2.5");
-});
-
-test("Validation blocks the write and focuses the first invalid field", async ({ page }) => {
   const state = await fixture(page, config());
   await page.goto(`/p/${portfolioId}/risk/config`);
 
-  const threshold = page.getByLabel("High-leverage threshold", { exact: true });
-  await threshold.fill("0");
-  await page.getByLabel("Chat ID", { exact: true }).fill("-1001234567890");
+  await page.getByLabel("Real leverage medium threshold").fill("3");
+  await page.getByLabel("Real leverage high threshold").fill("3");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(page.getByText("Must be below the high threshold.")).toBeVisible();
+  await expect(page.getByLabel("Real leverage medium threshold")).toBeFocused();
+  expect(state.writes).toHaveLength(0);
+
+  // Fix the threshold order before the channel fields can be submitted.
+  await page.getByLabel("Real leverage high threshold").fill("4");
+  await page.getByRole("tab", { name: "Alert channels" }).click();
+  await channelRegion(page, "Warning channel")
+    .getByText("Send MEDIUM risk alerts to Telegram")
+    .click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(page.getByText("Enter a chat ID for this channel.")).toBeVisible();
+  await expect(page.getByText("Enter a bot token for this channel.")).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+});
+
+test("Each channel tests its stored token and a typed replacement", async ({ page }) => {
+  const state = await fixture(
+    page,
+    config({
+      version: 1,
+      channels: {
+        warning: {
+          enabled: true,
+          chatId: "@plutus_warn",
+          tokenConfigured: true,
+          tokenSetAt: "2026-10-01T00:00:00Z",
+        },
+        critical: {
+          enabled: true,
+          chatId: "@plutus_critical",
+          tokenConfigured: true,
+          tokenSetAt: "2026-10-01T00:00:00Z",
+        },
+      },
+    }),
+  );
+  await page.goto(`/p/${portfolioId}/risk/config?tab=channels`);
+
+  const warning = channelRegion(page, "Warning channel");
+  await warning.getByRole("button", { name: "Send test message" }).click();
+  await expect.poll(() => state.tests.length).toBe(1);
+  expect(state.tests[0]).toEqual({ channel: "warning", chatId: "@plutus_warn" });
+  await expect(warning.getByText(/Delivered to "Plutus alerts"/)).toBeVisible();
+  await expect(warning.getByText(/message 41/)).toBeVisible();
+
+  await warning.getByRole("button", { name: "Replace" }).click();
+  await warning.getByLabel("Warning channel bot token", { exact: true }).fill("123456:cancel-me");
+  await warning.getByRole("button", { name: "Cancel" }).click();
+  await expect(warning.getByText("Configured")).toBeVisible();
+
+  await warning.getByRole("button", { name: "Replace" }).click();
+  await warning.getByLabel("Warning channel bot token", { exact: true }).fill("123456:new-secret");
+  await warning.getByRole("button", { name: "Use token" }).click();
+  await warning.getByRole("button", { name: "Send test message" }).click();
+  await expect.poll(() => state.tests.length).toBe(2);
+  expect(state.tests[1]).toEqual({
+    channel: "warning",
+    chatId: "@plutus_warn",
+    token: "123456:new-secret",
+  });
+
+  state.testFailure = true;
+  await channelRegion(page, "Critical channel")
+    .getByRole("button", { name: "Send test message" })
+    .click();
+  await expect(page.getByText("The test message was rejected.")).toBeVisible();
+  await expect(page.getByText("Bad Request: chat not found")).toBeVisible();
+});
+
+test("A version conflict keeps the form and reloads the latest values", async ({ page }) => {
+  const state = await fixture(page, config({ version: 3 }));
+  await page.goto(`/p/${portfolioId}/risk/config`);
+
+  await page.getByLabel("Real leverage high threshold").fill("4");
+  state.conflict = true;
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(
-    page.getByText("Enter a threshold between 0.1 and 100 with up to two decimals."),
+    page.getByText("These settings changed elsewhere. Reload the latest values before saving."),
   ).toBeVisible();
-  await expect(threshold).toHaveAttribute("aria-invalid", "true");
-  await expect(threshold).toBeFocused();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Real leverage high threshold")).toHaveValue("4");
+
+  state.conflict = false;
+  await page.getByRole("button", { name: "Reload" }).click();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+  await expect(page.getByLabel("Real leverage high threshold")).toHaveValue("3");
+});
+
+test("A save with a token without the master key focuses the token field", async ({ page }) => {
+  const state = await fixture(page, config({ version: 1 }));
+  state.unavailable = true;
+  await page.goto(`/p/${portfolioId}/risk/config?tab=channels`);
+
+  const critical = channelRegion(page, "Critical channel");
+  await critical.getByText("Send HIGH risk alerts to Telegram").click();
+  await critical.getByLabel("Chat ID").fill("@plutus_critical");
+  await critical
+    .getByLabel("Critical channel bot token", { exact: true })
+    .fill("123456:new-secret");
+  await page.getByRole("tab", { name: "Thresholds" }).click();
+  await page.getByLabel("Real leverage high threshold").fill("3.5");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(
+    page.getByText(/The instance master key is required to store the bot token/),
+  ).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Alert channels" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(critical.getByLabel("Critical channel bot token", { exact: true })).toBeFocused();
+});
+
+test("A save focuses the first invalid field on the other tab", async ({ page }) => {
+  const state = await fixture(page, config());
+  await page.goto(`/p/${portfolioId}/risk/config?tab=channels`);
+
+  const warning = channelRegion(page, "Warning channel");
+  await warning.getByText("Send MEDIUM risk alerts to Telegram").click();
+  await page.getByRole("tab", { name: "Thresholds" }).click();
+  await page.getByLabel("Real leverage high threshold").fill("3.5");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(page.getByRole("tab", { name: "Alert channels" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(warning.getByLabel("Warning channel bot token", { exact: true })).toBeFocused();
   expect(state.writes).toHaveLength(0);
 });
 
@@ -388,11 +329,19 @@ test("Risk config stays contained at 375px dark", async ({ page }) => {
     page,
     config({
       version: 1,
-      telegram: {
-        enabled: true,
-        chatId: "@plutus_alerts",
-        tokenConfigured: true,
-        tokenSetAt: "2026-10-01T00:00:00Z",
+      channels: {
+        warning: {
+          enabled: true,
+          chatId: "@plutus_warn",
+          tokenConfigured: true,
+          tokenSetAt: "2026-10-01T00:00:00Z",
+        },
+        critical: {
+          enabled: true,
+          chatId: "@plutus_critical",
+          tokenConfigured: true,
+          tokenSetAt: "2026-10-01T00:00:00Z",
+        },
       },
     }),
   );
@@ -401,13 +350,17 @@ test("Risk config stays contained at 375px dark", async ({ page }) => {
   await page.goto(`/p/${portfolioId}/risk/config`);
 
   await expect(page.getByRole("heading", { name: "Risk", exact: true })).toBeVisible();
-  await expect(page.getByLabel("High-leverage threshold", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send test message", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Real leverage medium threshold")).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.resolvedTheme))
     .toBe("dark");
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  const overflow = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+  expect(await overflow()).toBeLessThanOrEqual(0);
+
+  await page.getByRole("tab", { name: "Alert channels" }).click();
+  await expect(page.getByRole("button", { name: "Send test message" }).first()).toBeVisible();
+  expect(await overflow()).toBeLessThanOrEqual(0);
 });

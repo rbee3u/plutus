@@ -133,7 +133,8 @@ func (t *marginTotals) balances() []adapter.Balance {
 	return out
 }
 
-// futuresAccount is /fapi/v3/account or /dapi/v1/account. Only USDⓈ-M reports the totals.
+// futuresAccount is /fapi/v3/account or /dapi/v1/account. Total figures are in
+// USD; single-asset USDⓈ-M may omit them.
 type futuresAccount struct {
 	TotalInitialMargin string                   `json:"totalInitialMargin"`
 	TotalMaintMargin   string                   `json:"totalMaintMargin"`
@@ -162,8 +163,8 @@ type futuresAsset struct {
 }
 
 // umFutures maps the USDⓈ-M futures wallet. In Multi-Assets Mode its margin assets form one pool
-// and Binance reports USD account figures for it; in Single-Asset Mode every margin asset stands
-// alone and the totals cover USDT only, so no account figure is stored.
+// and Binance reports USD account figures for it; in Single-Asset Mode the totals cover USDT only,
+// and they are retained only when the response supplies them.
 func (a *Adapter) umFutures(ctx context.Context, c *client) (adapter.AccountReport, error) {
 	var mode struct {
 		MultiAssets *bool `json:"multiAssetsMargin"`
@@ -186,10 +187,13 @@ func (a *Adapter) umFutures(ctx context.Context, c *client) (adapter.AccountRepo
 		return adapter.AccountReport{}, err
 	}
 	report := adapter.AccountReport{AccountType: TypeUMFutures, Status: adapter.StatusSucceeded, CollectedAt: a.now()}
+	isolated := hasOpenIsolatedPosition(rows)
 	if *mode.MultiAssets {
-		if err := mapMultiAssets(&account, &report); err != nil {
+		if err := mapMultiAssets(&account, isolated, &report); err != nil {
 			return adapter.AccountReport{}, err
 		}
+	} else if err := mapOptionalFuturesFigures(epUMAccount.String(), &account, isolated, &report); err != nil {
+		return adapter.AccountReport{}, err
 	}
 	var err error
 	if report.Balances, err = mapFuturesAssets(epUMAccount, account.Assets); err != nil {
@@ -202,8 +206,10 @@ func (a *Adapter) umFutures(ctx context.Context, c *client) (adapter.AccountRepo
 }
 
 // mapMultiAssets retains the USD account measures of Multi-Assets Mode.
-// Ratios are read-model calculations, not platform-reported observations.
-func mapMultiAssets(account *futuresAccount, report *adapter.AccountReport) error {
+// Ratios are read-model calculations, not platform-reported observations. With
+// an open isolated position, Binance reports the requirements for cross
+// positions only, so they stay unknown instead of understating the account.
+func mapMultiAssets(account *futuresAccount, isolated bool, report *adapter.AccountReport) error {
 	where := epUMAccount.String()
 	for name, value := range map[string]string{
 		"totalMarginBalance": account.TotalMarginBalance, "totalInitialMargin": account.TotalInitialMargin,
@@ -215,12 +221,58 @@ func mapMultiAssets(account *futuresAccount, report *adapter.AccountReport) erro
 	}
 	report.AdjustedEquity = adapter.Plain(account.TotalMarginBalance)
 	report.AvailableEquity = adapter.Plain(account.AvailableBalance)
-	report.InitialMarginRequirementUSD = adapter.Plain(account.TotalInitialMargin)
-	report.MaintenanceMarginRequirementUSD = adapter.Plain(account.TotalMaintMargin)
+	if !isolated {
+		report.InitialMarginRequirementUSD = adapter.Plain(account.TotalInitialMargin)
+		report.MaintenanceMarginRequirementUSD = adapter.Plain(account.TotalMaintMargin)
+	}
 	return nil
 }
 
-// cmFutures maps the COIN-M futures wallet, where every margin coin stands alone.
+// mapOptionalFuturesFigures retains whichever USDⓈ-M account figures a
+// single-asset wallet reports. An absent field stays unknown instead of becoming
+// zero. With an open isolated position, Binance reports the requirements for
+// cross positions only, so they stay unknown.
+func mapOptionalFuturesFigures(where string, account *futuresAccount, isolated bool, report *adapter.AccountReport) error {
+	for _, field := range []struct {
+		name, raw   string
+		requirement bool
+		dst         **string
+	}{
+		{"totalMarginBalance", account.TotalMarginBalance, false, &report.AdjustedEquity},
+		{"availableBalance", account.AvailableBalance, false, &report.AvailableEquity},
+		{"totalInitialMargin", account.TotalInitialMargin, true, &report.InitialMarginRequirementUSD},
+		{"totalMaintMargin", account.TotalMaintMargin, true, &report.MaintenanceMarginRequirementUSD},
+	} {
+		parsed, err := adapter.OptionalDecimal(where, field.name, field.raw)
+		if err != nil {
+			return err
+		}
+		if isolated && field.requirement {
+			continue
+		}
+		*field.dst = adapter.Reported(field.raw, parsed)
+	}
+	return nil
+}
+
+// hasOpenIsolatedPosition reports whether a risk row is an open isolated
+// position. The account totals then cover cross positions only.
+func hasOpenIsolatedPosition(rows []positionRisk) bool {
+	for i := range rows {
+		row := &rows[i]
+		if row.MarginType != "isolated" {
+			continue
+		}
+		if amount, ok := decimal.Parse(row.PositionAmt); ok && amount.Sign() != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// cmFutures maps the COIN-M futures wallet, where every margin coin stands
+// alone. /dapi/v1/account exposes no account-level equity or maintenance margin,
+// so this wallet stays outside the risk rating.
 func (a *Adapter) cmFutures(ctx context.Context, c *client) (adapter.AccountReport, error) {
 	var account futuresAccount
 	if err := c.call(ctx, epCMAccount, nil, &account); err != nil {

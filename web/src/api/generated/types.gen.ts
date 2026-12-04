@@ -316,10 +316,6 @@ export type ValuationPointSummary = {
 
 export type Overview = {
     context: ReadContext;
-    /**
-     * High-leverage threshold used for the account warning flags in this response. Null when the read supplied no threshold.
-     */
-    leverageThreshold?: NullableDecimal;
     point: ValuationPointSummary | null;
     platforms: Array<TreePlatform>;
     issues: Array<Issue>;
@@ -368,9 +364,13 @@ export type AccountValuation = {
      */
     realLeverage: NullableDecimal;
     /**
-     * True only when realLeverage is known and strictly above the configured threshold.
+     * Highest level across the known metrics and the adjusted-equity rule; null only when the account is not rated (no known metric, no adjusted-equity rule, and no confirmed empty zero-equity state at this valuation point).
      */
-    highLeverage: boolean;
+    riskLevel: RiskLevel | null;
+    /**
+     * Known metrics at MEDIUM or HIGH, highest level first. Empty for NORMAL and unrated accounts.
+     */
+    riskFactors: Array<RiskFactor>;
     omitted: Array<OmittedBalance>;
     /**
      * Last user quantity adjustment, distinct from report observation time.
@@ -1251,12 +1251,59 @@ export type ValuationSeriesPoint = {
     completeness: Completeness;
 };
 
-export type RiskConfig = {
+export type RiskLevel = 'NORMAL' | 'MEDIUM' | 'HIGH';
+
+/**
+ * ADJUSTED_EQUITY is the adjusted-equity rule: negative equity, and zero equity with a known positive position notional, is HIGH immediately.
+ */
+export type RiskMetric = 'REAL_LEVERAGE' | 'MAINTENANCE_MARGIN_RATIO' | 'ADJUSTED_EQUITY';
+
+export type RiskFactor = {
+    metric: RiskMetric;
+    value: Decimal;
+    level: RiskLevel;
     /**
-     * Decimal string from 0.1 to 100 with at most two fractional digits.
+     * The threshold this factor reached, or zero for the adjusted-equity rule.
      */
-    leverageThreshold: string;
-    telegram: RiskTelegramConfig;
+    threshold: Decimal;
+};
+
+export type LeverageThresholds = {
+    /**
+     * Leverage threshold from 0.1 to 100 with at most two decimals.
+     */
+    mediumThreshold: string;
+    highThreshold: string;
+};
+
+export type MaintenanceMarginRatioThresholds = {
+    /**
+     * Maintenance margin ratio threshold from 0.0001 to 10 with at most four decimals.
+     */
+    mediumThreshold: string;
+    highThreshold: string;
+};
+
+export type RiskMetrics = {
+    realLeverage: LeverageThresholds;
+    maintenanceMarginRatio: MaintenanceMarginRatioThresholds;
+};
+
+export type RiskChannelConfig = {
+    enabled: boolean;
+    chatId: string;
+    tokenConfigured: boolean;
+    tokenSetAt?: string | null;
+};
+
+export type RiskChannels = {
+    warning: RiskChannelConfig;
+    critical: RiskChannelConfig;
+};
+
+export type RiskConfig = {
+    metrics: RiskMetrics;
+    channels: RiskChannels;
     /**
      * Edit version; zero when nothing is saved yet.
      */
@@ -1264,36 +1311,34 @@ export type RiskConfig = {
     updatedAt?: string | null;
 };
 
-export type RiskTelegramConfig = {
+export type PutRiskChannel = {
     enabled: boolean;
     chatId: string;
-    tokenConfigured: boolean;
-    tokenSetAt?: string | null;
+    /**
+     * Omit or send an empty string to keep the stored token. BotFather token in the form id:secret.
+     */
+    token?: string;
+};
+
+export type PutRiskChannels = {
+    warning: PutRiskChannel;
+    critical: PutRiskChannel;
 };
 
 export type PutRiskConfigRequest = {
-    leverageThreshold: string;
-    telegram: PutRiskTelegramConfig;
+    metrics: RiskMetrics;
+    channels: PutRiskChannels;
 };
 
-export type PutRiskTelegramConfig = {
-    enabled: boolean;
+export type RiskChannelTestRequest = {
     chatId: string;
     /**
-     * Omit to keep the stored token. BotFather token in the form id:secret.
+     * Omit to use that channel's stored token. BotFather token in the form id:secret.
      */
     token?: string;
 };
 
-export type RiskTelegramTestRequest = {
-    chatId: string;
-    /**
-     * Omit to use the stored token. BotFather token in the form id:secret.
-     */
-    token?: string;
-};
-
-export type RiskTelegramTestResult = {
+export type RiskChannelTestResult = {
     messageId: number;
     chatTitle: string;
     botUsername: string;
@@ -4658,7 +4703,7 @@ export type GetRiskConfigError = GetRiskConfigErrors[keyof GetRiskConfigErrors];
 
 export type GetRiskConfigResponses = {
     /**
-     * Risk settings, or the defaults when nothing is saved.
+     * Risk policy and channels, or the defaults when nothing is saved.
      */
     200: RiskConfig;
 };
@@ -4728,20 +4773,22 @@ export type PutRiskConfigResponses = {
 
 export type PutRiskConfigResponse = PutRiskConfigResponses[keyof PutRiskConfigResponses];
 
-export type PostRiskTelegramTestData = {
-    body: RiskTelegramTestRequest;
+export type PostRiskChannelTestData = {
+    body: RiskChannelTestRequest;
     headers?: {
         /**
          * Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
          */
         'X-CSRF-Token'?: string;
     };
-    path?: never;
+    path: {
+        alertType: 'warning' | 'critical';
+    };
     query?: never;
-    url: '/api/v1/risk/config/telegram/test';
+    url: '/api/v1/risk/config/channels/{alertType}/test';
 };
 
-export type PostRiskTelegramTestErrors = {
+export type PostRiskChannelTestErrors = {
     /**
      * Problem details.
      */
@@ -4772,13 +4819,13 @@ export type PostRiskTelegramTestErrors = {
     default: Problem;
 };
 
-export type PostRiskTelegramTestError = PostRiskTelegramTestErrors[keyof PostRiskTelegramTestErrors];
+export type PostRiskChannelTestError = PostRiskChannelTestErrors[keyof PostRiskChannelTestErrors];
 
-export type PostRiskTelegramTestResponses = {
+export type PostRiskChannelTestResponses = {
     /**
      * Telegram accepted the test message.
      */
-    200: RiskTelegramTestResult;
+    200: RiskChannelTestResult;
 };
 
-export type PostRiskTelegramTestResponse = PostRiskTelegramTestResponses[keyof PostRiskTelegramTestResponses];
+export type PostRiskChannelTestResponse = PostRiskChannelTestResponses[keyof PostRiskChannelTestResponses];

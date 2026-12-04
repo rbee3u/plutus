@@ -258,14 +258,20 @@ func TestSyntheticBinanceClassicPositionsStoreAndValueBalances(t *testing.T) {
 			}
 
 			measures := map[string]*string{"adjusted": account.AdjustedEquity, "available": account.AvailableEquity, "initialRatio": account.InitialMarginRatio, "maintenanceRatio": account.MaintenanceMarginRatio}
-			wantMeasures := map[string]string{"adjusted": "121.5", "available": "100", "initialRatio": "0.1", "maintenanceRatio": "0.02"}
+			wantMeasures := map[string]string{"adjusted": "101.5", "available": "100", "initialRatio": "0.11970443", "maintenanceRatio": "0.02394089"}
+			if tc.selection == "binance_classic_multi_assets" {
+				wantMeasures = map[string]string{"adjusted": "121.5", "available": "100", "initialRatio": "0.1", "maintenanceRatio": "0.02"}
+			} else if tc.selection == "binance_classic_one_way_isolated" {
+				wantMeasures = map[string]string{"adjusted": "101"}
+			}
 			for name, value := range measures {
-				if tc.selection != "binance_classic_multi_assets" {
+				want, ok := wantMeasures[name]
+				if !ok {
 					if value != nil {
-						t.Fatalf("Single-Asset %s must remain unknown, got %s", name, *value)
+						t.Fatalf("%s %s must remain unknown, got %s", tc.selection, name, *value)
 					}
-				} else if value == nil || decimal.Compact(*value) != wantMeasures[name] {
-					t.Fatalf("stored Multi-Assets %s = %v, want %s", name, value, wantMeasures[name])
+				} else if value == nil || decimal.Compact(*value) != want {
+					t.Fatalf("stored %s %s = %v, want %s", tc.selection, name, value, want)
 				}
 			}
 			view, err := h.financial.AccountPositions(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}, account.AccountID)

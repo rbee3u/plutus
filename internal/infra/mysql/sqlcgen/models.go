@@ -330,17 +330,26 @@ type PriceObservation struct {
 }
 
 type RiskSetting struct {
-	UserID                  []byte
-	LeverageThreshold       string
-	TelegramEnabled         bool
-	TelegramChatID          sql.NullString
-	TelegramTokenCiphertext []byte
-	TelegramTokenNonce      []byte
-	TelegramTokenKeyVersion sql.NullInt16
-	TelegramTokenSetAt      sql.NullTime
-	Version                 uint64
-	CreatedAt               time.Time
-	UpdatedAt               time.Time
+	UserID                          []byte
+	Version                         uint64
+	CreatedAt                       time.Time
+	UpdatedAt                       time.Time
+	LeverageHighThreshold           string
+	CriticalTelegramEnabled         bool
+	CriticalTelegramChatID          sql.NullString
+	CriticalTelegramTokenCiphertext []byte
+	CriticalTelegramTokenNonce      []byte
+	CriticalTelegramTokenKeyVersion sql.NullInt16
+	CriticalTelegramTokenSetAt      sql.NullTime
+	LeverageMediumThreshold         string
+	MmrMediumThreshold              string
+	MmrHighThreshold                string
+	WarningTelegramEnabled          bool
+	WarningTelegramChatID           sql.NullString
+	WarningTelegramTokenCiphertext  []byte
+	WarningTelegramTokenNonce       []byte
+	WarningTelegramTokenKeyVersion  sql.NullInt16
+	WarningTelegramTokenSetAt       sql.NullTime
 }
 
 type Session struct {

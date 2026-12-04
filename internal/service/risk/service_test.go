@@ -11,19 +11,36 @@ import (
 	"github.com/rbee3u/plutus/internal/service/notification"
 )
 
-func TestParseThreshold(t *testing.T) {
+func TestParseLeverageThreshold(t *testing.T) {
 	t.Parallel()
 
 	valid := []string{"0.1", "3", "3.5", "3.55", "50", "100"}
 	for _, value := range valid {
-		if _, err := parseThreshold(value); err != nil {
-			t.Errorf("parseThreshold(%q) rejected: %v", value, err)
+		if _, err := parseLeverageThreshold(value); err != nil {
+			t.Errorf("parseLeverageThreshold(%q) rejected: %v", value, err)
 		}
 	}
 	invalid := []string{"", "  ", "0", "0.05", "100.01", "101", "3.456", "abc", "-3", "1e2", "3,5"}
 	for _, value := range invalid {
-		if _, err := parseThreshold(value); err == nil {
-			t.Errorf("parseThreshold(%q) accepted", value)
+		if _, err := parseLeverageThreshold(value); err == nil {
+			t.Errorf("parseLeverageThreshold(%q) accepted", value)
+		}
+	}
+}
+
+func TestParseMMRThreshold(t *testing.T) {
+	t.Parallel()
+
+	valid := []string{"0.0001", "0.025", "0.1", "9.9999", "10"}
+	for _, value := range valid {
+		if _, err := parseMMRThreshold(value); err != nil {
+			t.Errorf("parseMMRThreshold(%q) rejected: %v", value, err)
+		}
+	}
+	invalid := []string{"", "0", "0.00001", "10.0001", "100", "0.02501", "abc", "-0.1", "1e-2"}
+	for _, value := range invalid {
+		if _, err := parseMMRThreshold(value); err == nil {
+			t.Errorf("parseMMRThreshold(%q) accepted", value)
 		}
 	}
 }
@@ -91,21 +108,24 @@ func TestTestTelegramValidatesBeforeBuildingASender(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := testToken
-	if _, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{ChatID: "not a chat", Token: &token}); !errors.Is(err, ErrInvalidChatID) {
+	if _, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{AlertType: "urgent", ChatID: "@plutus_alerts", Token: &token}); !errors.Is(err, ErrInvalidAlertType) {
+		t.Fatalf("invalid alert type: %v", err)
+	}
+	if _, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{AlertType: AlertWarning, ChatID: "not a chat", Token: &token}); !errors.Is(err, ErrInvalidChatID) {
 		t.Fatalf("invalid chat: %v", err)
 	}
 	bad := "not-a-token"
-	if _, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{ChatID: "@plutus_alerts", Token: &bad}); !errors.Is(err, ErrInvalidToken) {
+	if _, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{AlertType: AlertWarning, ChatID: "@plutus_alerts", Token: &bad}); !errors.Is(err, ErrInvalidToken) {
 		t.Fatalf("invalid token: %v", err)
 	}
 	empty := ""
-	if _, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{ChatID: "@plutus_alerts", Token: &empty}); !errors.Is(err, ErrInvalidToken) {
+	if _, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{AlertType: AlertWarning, ChatID: "@plutus_alerts", Token: &empty}); !errors.Is(err, ErrInvalidToken) {
 		t.Fatalf("explicit empty token: %v", err)
 	}
 	if built != 0 {
 		t.Fatalf("built %d senders for invalid input", built)
 	}
-	receipt, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{ChatID: "@plutus_alerts", Token: &token})
+	receipt, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{AlertType: AlertWarning, ChatID: "@plutus_alerts", Token: &token})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +150,7 @@ func TestTestTelegramNamesTheChatWhenTheReceiptHasNoTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := testToken
-	receipt, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{ChatID: "-1001234567890", Token: &token})
+	receipt, err := svc.TestTelegram(t.Context(), uuid.New(), TestInput{AlertType: AlertCritical, ChatID: "-1001234567890", Token: &token})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +169,7 @@ func TestTestTelegramReportsSenderFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := testToken
-	_, err = svc.TestTelegram(t.Context(), uuid.New(), TestInput{ChatID: "@plutus_alerts", Token: &token})
+	_, err = svc.TestTelegram(t.Context(), uuid.New(), TestInput{AlertType: AlertWarning, ChatID: "@plutus_alerts", Token: &token})
 	if err == nil || !strings.Contains(err.Error(), "chat not found") {
 		t.Fatalf("sender failure: %v", err)
 	}

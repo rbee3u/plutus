@@ -1,11 +1,17 @@
 import { ChevronRight, CircleAlert, Plus, TriangleAlert } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
-import type { AccountValuation, Overview as Tree } from "@/api";
+import type { AccountValuation, Overview as Tree, RiskFactor, RiskLevel } from "@/api";
 import { type ManualTarget } from "../dialogs/manual";
 import { ManualDialog } from "../dialogs/ManualBalances";
 import { IconButton } from "@/shared/ui/IconButton";
 import { AccountDetail } from "@/features/holdings/components/AccountDetail";
-import { formatAmount, formatLeverage, formatPercent, parseDecimal } from "@/shared/lib/amount";
+import {
+  formatAmount,
+  formatLeverage,
+  formatPercent,
+  formatRatio,
+  parseDecimal,
+} from "@/shared/lib/amount";
 import { iconSize } from "@/shared/icons/iconSizes";
 import { Badge } from "@/shared/ui/Badge";
 import { NumericText } from "@/shared/ui/NumericText";
@@ -17,8 +23,10 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
   const [manualTarget, setManualTarget] = useState<ManualTarget | null>(null);
   const titleId = useId();
   const totalUsdDecimal = parseDecimal(tree.point?.totalUsd);
-  const leverageUnavailable = tree.issues.some((issue) => issue.code === "leverage_unavailable");
-  const thresholdDisplay = tree.leverageThreshold ? formatLeverage(tree.leverageThreshold) : null;
+  const riskUnavailable = tree.issues.some(
+    (issue) => issue.code === "risk_unavailable" || issue.code === "risk_policy_unavailable",
+  );
+  const unrated = tree.issues.find((issue) => issue.code === "risk_unrated");
 
   function toggle(key: string) {
     setExpanded((current) => {
@@ -36,10 +44,16 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
           Holdings tree
         </h2>
       </div>
-      {leverageUnavailable ? (
+      {riskUnavailable ? (
         <p className={styles.leverageRiskNotice} role="status">
           <CircleAlert size={iconSize.sm} aria-hidden="true" />
-          Leverage warnings could not be checked.
+          Risk could not be checked for every account.
+        </p>
+      ) : null}
+      {unrated ? (
+        <p className={styles.leverageRiskNotice} role="status">
+          <CircleAlert size={iconSize.sm} aria-hidden="true" />
+          {unrated.detail}
         </p>
       ) : null}
       {tree.platforms.length === 0 ? (
@@ -62,7 +76,8 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
                 name={platform.label}
                 value={platform.valueUsd}
                 percent={percent}
-                riskDescription={riskDescriptionFor("platform", platformRisk, thresholdDisplay)}
+                riskLevel={riskLevelOf(platformRisk)}
+                riskDescription={riskDescriptionFor(platformRisk)}
                 level="platform"
                 open={!expanded.has(`platform:${platform.platform}`)}
                 onToggle={() => toggle(`platform:${platform.platform}`)}
@@ -81,11 +96,8 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
                         name={identity.displayName}
                         value={identity.valueUsd}
                         percent={identityPercent}
-                        riskDescription={riskDescriptionFor(
-                          "identity",
-                          identityRisk,
-                          thresholdDisplay,
-                        )}
+                        riskLevel={riskLevelOf(identityRisk)}
+                        riskDescription={riskDescriptionFor(identityRisk)}
                         actions={
                           <IconButton
                             label={`Add manual balance for ${identity.displayName}`}
@@ -100,16 +112,15 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
                       >
                         <ul className={styles.treeChildren}>
                           {identity.accounts.map((account) => {
-                            const accountRiskDescription = account.highLeverage
-                              ? highLeverageAccountDescription(account, thresholdDisplay)
-                              : undefined;
+                            const accountRisk = riskEntriesForAccounts([account]);
                             return (
                               <TreeNode
                                 key={account.accountId}
                                 name={account.accountName}
                                 actionName={`balances and positions for ${account.accountName}`}
                                 value={account.valueUsd}
-                                riskDescription={accountRiskDescription}
+                                riskLevel={riskLevelOf(accountRisk)}
+                                riskDescription={riskDescriptionFor(accountRisk)}
                                 level="account"
                                 open={expanded.has(`account:${account.accountId}`)}
                                 onToggle={() => toggle(`account:${account.accountId}`)}
@@ -123,7 +134,6 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
                                     onManual={setManualTarget}
                                     cycleId={tree.context.cycleId ?? ""}
                                     timezone={tree.context.timezone}
-                                    highlightLeverageRisk
                                   />
                                 </div>
                               </TreeNode>
@@ -148,22 +158,39 @@ export function HoldingsTree({ portfolioId, tree }: { portfolioId: string; tree:
   );
 }
 
-type LeverageWarningEntry = {
+type RiskEntry = {
   identityName?: string;
   accountName: string;
-  display: string;
+  level: RiskLevel;
+  reasons: string;
 };
 
-function riskEntriesForAccounts(accounts: ReadonlyArray<AccountValuation>): LeverageWarningEntry[] {
+function riskEntriesForAccounts(accounts: ReadonlyArray<AccountValuation>): RiskEntry[] {
   return accounts.flatMap((account) => {
-    if (!account.highLeverage || account.realLeverage == null) {
+    if (account.riskLevel !== "HIGH" && account.riskLevel !== "MEDIUM") {
       return [];
     }
-    return [{ accountName: account.accountName, display: formatLeverage(account.realLeverage) }];
+    const reasons = account.riskFactors.map(riskFactorReason).join(", ");
+    return [
+      {
+        accountName: account.accountName,
+        level: account.riskLevel,
+        reasons,
+      },
+    ];
   });
 }
 
-function riskEntriesForPlatform(platform: Tree["platforms"][number]): LeverageWarningEntry[] {
+function riskFactorReason(factor: RiskFactor): string {
+  if (factor.metric === "REAL_LEVERAGE") return `real leverage ${formatLeverage(factor.value)}`;
+  if (factor.metric === "MAINTENANCE_MARGIN_RATIO") return `MMR ${formatRatio(factor.value)}`;
+  const adjusted = parseDecimal(factor.value);
+  return adjusted !== null && adjusted.lt(0)
+    ? "negative adjusted equity"
+    : "zero equity with an open position";
+}
+
+function riskEntriesForPlatform(platform: Tree["platforms"][number]): RiskEntry[] {
   return platform.identities.flatMap((identity) =>
     riskEntriesForAccounts(identity.accounts).map((entry) => ({
       ...entry,
@@ -172,44 +199,34 @@ function riskEntriesForPlatform(platform: Tree["platforms"][number]): LeverageWa
   );
 }
 
-/** The account names its own known ratio; ancestors only aggregate the flags. */
-function highLeverageAccountDescription(
-  account: AccountValuation,
-  thresholdDisplay: string | null,
-): string {
-  const display = account.realLeverage == null ? null : formatLeverage(account.realLeverage);
-  const limit = thresholdDisplay
-    ? `above ${thresholdDisplay}`
-    : "above your high-leverage threshold";
-  const ambiguous = display !== null && display === thresholdDisplay;
-  return display === null || ambiguous
-    ? `Real leverage is ${limit}. Add margin to reduce risk.`
-    : `Real leverage ${display} is ${limit}. Add margin to reduce risk.`;
+function riskLevelOf(entries: RiskEntry[]): RiskLevel | undefined {
+  if (entries.some((entry) => entry.level === "HIGH")) return "HIGH";
+  if (entries.some((entry) => entry.level === "MEDIUM")) return "MEDIUM";
+  return undefined;
 }
 
 /**
- * Ancestors aggregate flags, never a parent ratio. A ratio whose two-decimal
- * display equals the threshold would read as "not above", so it names the
- * threshold value instead.
+ * Ancestors aggregate levels, never a parent ratio. Each account keeps its own
+ * level and the metrics that reached a threshold.
  */
-function riskDescriptionFor(
-  level: "identity" | "platform",
-  entries: LeverageWarningEntry[],
-  thresholdDisplay: string | null,
-): string | undefined {
+function riskDescriptionFor(entries: RiskEntry[]): string | undefined {
   if (entries.length === 0) return undefined;
+  const worst = riskLevelOf(entries);
   const labels = entries.map((entry) => {
-    const account =
-      level === "platform" && entry.identityName
-        ? `${entry.identityName} / ${entry.accountName}`
-        : entry.accountName;
-    const shown =
-      thresholdDisplay !== null && entry.display === thresholdDisplay
-        ? `above ${thresholdDisplay}`
-        : entry.display;
-    return `${account} (${shown})`;
+    const account = entry.identityName
+      ? `${entry.identityName} / ${entry.accountName}`
+      : entry.accountName;
+    const level = entry.level === "HIGH" ? "high" : "medium";
+    return entry.reasons
+      ? `${account} (${level} risk: ${entry.reasons})`
+      : `${account} (${level} risk)`;
   });
-  return `High leverage in ${labels.join(", ")}. Add margin to reduce risk.`;
+  const title = worst === "HIGH" ? "High risk" : "Medium risk";
+  const action =
+    worst === "HIGH"
+      ? "Add margin or reduce position size."
+      : "Watch these accounts; no action is required yet.";
+  return `${title} in ${labels.join(", ")}. ${action}`;
 }
 
 /** Native disclosure buttons keep each level operable without ARIA tree navigation. */
@@ -218,6 +235,7 @@ function TreeNode({
   actionName = name,
   value,
   percent,
+  riskLevel,
   riskDescription,
   level,
   open,
@@ -229,6 +247,7 @@ function TreeNode({
   actionName?: string;
   value: string | null | undefined;
   percent?: string | null;
+  riskLevel?: RiskLevel;
   riskDescription?: string;
   level: "platform" | "identity" | "account";
   open: boolean;
@@ -264,11 +283,11 @@ function TreeNode({
           <span className={styles.treeNodeText}>
             <span className={styles.treeNodeLeft}>
               <span className={styles.treeNodeName}>{name}</span>
-              {riskDescription ? (
-                <Badge tone="bad" title={riskDescription}>
-                  <span className={styles.leverageRiskBadge} data-leverage-warning="true">
+              {riskLevel ? (
+                <Badge tone={riskLevel === "HIGH" ? "bad" : "warn"} title={riskDescription}>
+                  <span className={styles.leverageRiskBadge} data-risk-level={riskLevel}>
                     <TriangleAlert size={iconSize.xs} aria-hidden="true" />
-                    High leverage
+                    {riskLevel === "HIGH" ? "High risk" : "Medium risk"}
                   </span>
                 </Badge>
               ) : null}

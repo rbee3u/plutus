@@ -15,7 +15,7 @@ Agents use only `plutus_agent` on :8081. There are no seed profiles.
 | ------------------ | ------------- | -------------------------------------- | -------------------------------------------------------------- |
 | `default`          | Asia/Shanghai | 3 months                               | 12 healthy active identities and one archived historical login |
 | `edge-cases`       | Europe/Berlin | 3 months with an intentional empty day | 3 identities covering four representative valuation states     |
-| `leverage-warning` | UTC           | 3 months                               | One synthetic 4x Real leverage warning demo                    |
+| `leverage-warning` | UTC           | 3 months                               | One synthetic 4x Real leverage HIGH-risk demo                  |
 
 Long histories have daily older points and two-hour points in the last three
 local days, with brackets around event instants. The current local day is
@@ -60,13 +60,14 @@ earn, and dual investment. Risk > Exposure in `edge-cases` demonstrates partial
 account coverage, stale contributions, an excluded asset, and a value without a
 reference price. Create a new portfolio to inspect empty state.
 
-`leverage-warning` exists only to exercise the Overview high-leverage warning.
-Its Binance portfolio-margin account reports 1,000 USD adjusted equity and one
-4,000 USD position, so Real leverage is about 4x and the account warns at the
-default threshold of 3. Select the portfolio after login; it is synthetic data
-and does not affect `default`. A risk setting at or above 4 suppresses the
-warning for this portfolio. When Telegram is configured, collecting this
-portfolio sends one risk alert per cycle while the condition holds.
+`leverage-warning` exists only to exercise the Overview risk level warning. Its
+Binance portfolio-margin account reports 1,000 USD adjusted equity and one 4,000
+USD position, so Real leverage is about 4x and the account is HIGH at the
+default thresholds (medium 2, high 3). Select the portfolio after login; it is
+synthetic data and does not affect `default`. A medium leverage threshold above
+4x, with the high threshold above the medium, leaves this account NORMAL. When
+Telegram is configured, collecting this portfolio sends one or more messages to
+each active channel per cycle while the condition holds.
 
 The table uses `D` for the rounded UTC seed anchor. Find exact timestamps in
 capital or Activity; History labels use the portfolio timezone.

@@ -26,10 +26,11 @@ own setup, validation, and deployment procedures.
 | [0013](./0013-frontend-architecture.md)            | Feature ownership and shared browser mechanisms         |
 | [0014](./0014-position-provenance.md)              | Contract quantities and margin provenance               |
 | [0015](./0015-prelaunch-schema.md)                 | Prelaunch schema and retained financial provenance      |
-| [0016](./0016-telegram-risk-alerts.md)             | Telegram high-leverage alerts                           |
+| [0016](./0016-telegram-risk-alerts.md)             | Telegram high-leverage alerts (superseded by 0020)      |
 | [0017](./0017-account-risk-exposure.md)            | Account-level risk exposure                             |
 | [0018](./0018-portfolio-risk-exposure.md)          | Portfolio risk exposure                                 |
-| [0019](./0019-owner-risk-configuration.md)         | Owner risk configuration                                |
+| [0019](./0019-owner-risk-configuration.md)         | Owner risk configuration (superseded by 0020)           |
+| [0020](./0020-three-risk-levels.md)                | Three risk levels and two alert channels                |
 
 ## Maintenance
 

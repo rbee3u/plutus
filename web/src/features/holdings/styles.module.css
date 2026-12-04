@@ -315,6 +315,57 @@
   color: var(--danger);
 }
 
+.accountMetricChipWarn {
+  align-items: center;
+  background: var(--warning-soft);
+  border-color: color-mix(in srgb, var(--warning) 28%, transparent);
+}
+
+.accountMetricChipWarn .accountMetricLabel,
+.accountMetricChipWarn .accountMetricValue,
+.accountMetricChipWarn > svg {
+  color: var(--warning);
+}
+
+.riskLine {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-sm);
+}
+
+.riskLine svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.riskLine strong {
+  color: inherit;
+  font-weight: var(--weight-semibold);
+}
+
+.riskLine span {
+  color: var(--ink-secondary);
+}
+
+.riskLineDanger {
+  color: var(--danger-strong);
+}
+
+.riskLineDanger strong {
+  color: var(--danger-strong);
+}
+
+.riskLineWarn {
+  color: var(--warning);
+}
+
+.riskLineWarn strong {
+  color: var(--warning);
+}
+
 .accountSectionTitle {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);

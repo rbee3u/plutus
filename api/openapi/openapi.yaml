@@ -2210,14 +2210,14 @@ paths:
       operationId: getRiskConfig
       tags:
         - risk
-      summary: Read the owner's risk settings
+      summary: Read the owner's risk policy
       description: >-
-        Risk settings are user-owned, so this resource is not nested under a
-        portfolio. The bot token is write-only and the response reports only
-        whether one is stored.
+        Risk policy and channels are user-owned, so this resource is not nested
+        under a portfolio. Each bot token is write-only and the response reports
+        only whether one is stored.
       responses:
         "200":
-          description: Risk settings, or the defaults when nothing is saved.
+          description: Risk policy and channels, or the defaults when nothing is saved.
           content:
             application/json:
               schema:
@@ -2232,10 +2232,10 @@ paths:
       operationId: putRiskConfig
       tags:
         - risk
-      summary: Save the owner's risk settings
-      description:
-        Omit telegram.token to keep the stored token. A version of zero expects
-        no saved row yet.
+      summary: Save the owner's risk policy
+      description: >-
+        Omit a channel's token, or send an empty string, to keep that channel's
+        stored token. A version of zero expects no saved row yet.
       security:
         - sessionCookie: []
           csrfHeader: []
@@ -2271,33 +2271,39 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
-  /api/v1/risk/config/telegram/test:
+  /api/v1/risk/config/channels/{alertType}/test:
     post:
-      operationId: postRiskTelegramTest
+      operationId: postRiskChannelTest
       tags:
         - risk
-      summary: Send one test message to the configured chat
+      summary: Send one test message to one alert channel
       description:
-        Uses the token in the request when present and the stored token
-        otherwise. The call sends a real message and saves nothing.
+        Uses the token in the request when present and that channel's stored
+        token otherwise. The call sends a real message and saves nothing.
       security:
         - sessionCookie: []
           csrfHeader: []
       parameters:
+        - name: alertType
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [warning, critical]
         - $ref: "#/components/parameters/CSRFToken"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RiskTelegramTestRequest"
+              $ref: "#/components/schemas/RiskChannelTestRequest"
       responses:
         "200":
           description: Telegram accepted the test message.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RiskTelegramTestResult"
+                $ref: "#/components/schemas/RiskChannelTestResult"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -2312,6 +2318,7 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
+
 components:
   securitySchemes:
     sessionCookie:
@@ -3131,11 +3138,6 @@ components:
       properties:
         context:
           $ref: "#/components/schemas/ReadContext"
-        leverageThreshold:
-          $ref: "#/components/schemas/NullableDecimal"
-          description: >-
-            High-leverage threshold used for the account warning flags in this
-            response. Null when the read supplied no threshold.
         point:
           oneOf:
             - $ref: "#/components/schemas/ValuationPointSummary"
@@ -3176,7 +3178,8 @@ components:
           sourceReportId,
           reportObservedAt,
           realLeverage,
-          highLeverage,
+          riskLevel,
+          riskFactors,
         ]
       properties:
         sourceReportId:
@@ -3241,9 +3244,22 @@ components:
         realLeverage:
           $ref: "#/components/schemas/NullableDecimal"
           description: Unrounded absolute open-position notional divided by adjusted equity; null when unknown or outside a supported scope.
-        highLeverage:
-          type: boolean
-          description: True only when realLeverage is known and strictly above the configured threshold.
+        riskLevel:
+          oneOf:
+            - $ref: "#/components/schemas/RiskLevel"
+            - type: "null"
+          description: >-
+            Highest level across the known metrics and the adjusted-equity
+            rule; null only when the account is not rated (no known metric, no
+            adjusted-equity rule, and no confirmed empty zero-equity state at
+            this valuation point).
+        riskFactors:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskFactor"
+          description: >-
+            Known metrics at MEDIUM or HIGH, highest level first. Empty for
+            NORMAL and unrated accounts.
         omitted:
           type: array
           items:
@@ -5148,24 +5164,65 @@ components:
           $ref: "#/components/schemas/Decimal"
         completeness:
           $ref: "#/components/schemas/Completeness"
-    RiskConfig:
+    RiskLevel:
+      type: string
+      enum: [NORMAL, MEDIUM, HIGH]
+    RiskMetric:
+      type: string
+      enum: [REAL_LEVERAGE, MAINTENANCE_MARGIN_RATIO, ADJUSTED_EQUITY]
+      description: >-
+        ADJUSTED_EQUITY is the adjusted-equity rule: negative equity, and zero
+        equity with a known positive position notional, is HIGH immediately.
+    RiskFactor:
       type: object
       additionalProperties: false
-      required: [leverageThreshold, telegram, version]
+      required: [metric, value, level, threshold]
       properties:
-        leverageThreshold:
+        metric:
+          $ref: "#/components/schemas/RiskMetric"
+        value:
+          $ref: "#/components/schemas/Decimal"
+        level:
+          $ref: "#/components/schemas/RiskLevel"
+        threshold:
+          $ref: "#/components/schemas/Decimal"
+          description: >-
+            The threshold this factor reached, or zero for the
+            adjusted-equity rule.
+    LeverageThresholds:
+      type: object
+      additionalProperties: false
+      required: [mediumThreshold, highThreshold]
+      properties:
+        mediumThreshold:
           type: string
           pattern: '^[0-9]+(\.[0-9]{1,2})?$'
-          description: Decimal string from 0.1 to 100 with at most two fractional digits.
-        telegram:
-          $ref: "#/components/schemas/RiskTelegramConfig"
-        version:
-          type: integer
-          description: Edit version; zero when nothing is saved yet.
-        updatedAt:
-          type: [string, "null"]
-          format: date-time
-    RiskTelegramConfig:
+          description: Leverage threshold from 0.1 to 100 with at most two decimals.
+        highThreshold:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+    MaintenanceMarginRatioThresholds:
+      type: object
+      additionalProperties: false
+      required: [mediumThreshold, highThreshold]
+      properties:
+        mediumThreshold:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]{1,4})?$'
+          description: Maintenance margin ratio threshold from 0.0001 to 10 with at most four decimals.
+        highThreshold:
+          type: string
+          pattern: '^[0-9]+(\.[0-9]{1,4})?$'
+    RiskMetrics:
+      type: object
+      additionalProperties: false
+      required: [realLeverage, maintenanceMarginRatio]
+      properties:
+        realLeverage:
+          $ref: "#/components/schemas/LeverageThresholds"
+        maintenanceMarginRatio:
+          $ref: "#/components/schemas/MaintenanceMarginRatioThresholds"
+    RiskChannelConfig:
       type: object
       additionalProperties: false
       required: [enabled, chatId, tokenConfigured]
@@ -5174,22 +5231,38 @@ components:
           type: boolean
         chatId:
           type: string
+          maxLength: 64
         tokenConfigured:
           type: boolean
         tokenSetAt:
           type: [string, "null"]
           format: date-time
-    PutRiskConfigRequest:
+    RiskChannels:
       type: object
       additionalProperties: false
-      required: [leverageThreshold, telegram]
+      required: [warning, critical]
       properties:
-        leverageThreshold:
-          type: string
-          pattern: '^[0-9]+(\.[0-9]{1,2})?$'
-        telegram:
-          $ref: "#/components/schemas/PutRiskTelegramConfig"
-    PutRiskTelegramConfig:
+        warning:
+          $ref: "#/components/schemas/RiskChannelConfig"
+        critical:
+          $ref: "#/components/schemas/RiskChannelConfig"
+    RiskConfig:
+      type: object
+      additionalProperties: false
+      required: [metrics, channels, version]
+      properties:
+        metrics:
+          $ref: "#/components/schemas/RiskMetrics"
+        channels:
+          $ref: "#/components/schemas/RiskChannels"
+        version:
+          type: integer
+          minimum: 0
+          description: Edit version; zero when nothing is saved yet.
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+    PutRiskChannel:
       type: object
       additionalProperties: false
       required: [enabled, chatId]
@@ -5202,8 +5275,26 @@ components:
         token:
           type: string
           maxLength: 512
-          description: Omit to keep the stored token. BotFather token in the form id:secret.
-    RiskTelegramTestRequest:
+          description: Omit or send an empty string to keep the stored token. BotFather token in the form id:secret.
+    PutRiskChannels:
+      type: object
+      additionalProperties: false
+      required: [warning, critical]
+      properties:
+        warning:
+          $ref: "#/components/schemas/PutRiskChannel"
+        critical:
+          $ref: "#/components/schemas/PutRiskChannel"
+    PutRiskConfigRequest:
+      type: object
+      additionalProperties: false
+      required: [metrics, channels]
+      properties:
+        metrics:
+          $ref: "#/components/schemas/RiskMetrics"
+        channels:
+          $ref: "#/components/schemas/PutRiskChannels"
+    RiskChannelTestRequest:
       type: object
       additionalProperties: false
       required: [chatId]
@@ -5214,8 +5305,8 @@ components:
         token:
           type: string
           maxLength: 512
-          description: Omit to use the stored token. BotFather token in the form id:secret.
-    RiskTelegramTestResult:
+          description: Omit to use that channel's stored token. BotFather token in the form id:secret.
+    RiskChannelTestResult:
       type: object
       additionalProperties: false
       required: [messageId, chatTitle, botUsername, sentAt]

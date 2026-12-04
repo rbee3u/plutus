@@ -170,5 +170,5 @@ func (s *Service) applyHistoricalRealLeverage(ctx context.Context, p PortfolioCo
 	if detail.Point.DetailState != "full" && detail.Point.DetailState != "daily" {
 		return
 	}
-	_ = s.applyRealLeverage(ctx, p, &detail.Point, detail.Accounts, nil)
+	_ = s.applyRisk(ctx, p, &detail.Point, detail.Accounts, nil)
 }

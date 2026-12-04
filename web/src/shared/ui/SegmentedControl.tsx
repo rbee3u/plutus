@@ -6,6 +6,8 @@ export interface SegmentedControlOption<T extends string = string> {
   value: T;
   label: string;
   disabled?: boolean;
+  /** Shows a dot for a section with unsaved changes. */
+  dirty?: boolean;
 }
 
 export interface SegmentedControlProps<T extends string = string> {
@@ -91,6 +93,7 @@ export function SegmentedControl<T extends string = string>({
             tabIndex={isSelected ? 0 : -1}
             disabled={option.disabled}
             className={styles.segment}
+            aria-label={option.dirty ? `${option.label}, unsaved changes` : undefined}
             onClick={() => {
               if (!option.disabled && option.value !== value) {
                 onChange(option.value);
@@ -99,6 +102,7 @@ export function SegmentedControl<T extends string = string>({
             onKeyDown={(e) => handleKeyDown(e, option.value)}
           >
             {option.label}
+            {option.dirty ? <span className={styles.dirty} aria-hidden="true" /> : null}
           </button>
         );
       })}

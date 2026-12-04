@@ -119,7 +119,7 @@ type Querier interface {
 	GetReport(ctx context.Context, arg GetReportParams) (GetReportRow, error)
 	GetRetainedSnapshotBefore(ctx context.Context, arg GetRetainedSnapshotBeforeParams) (ValuationPoint, error)
 	// Risk settings are user-owned, so every statement keys on user_id alone.
-	GetRiskSettings(ctx context.Context, userID []byte) (RiskSetting, error)
+	GetRiskSettings(ctx context.Context, userID []byte) (GetRiskSettingsRow, error)
 	GetSessionByID(ctx context.Context, id []byte) (Session, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetSessionByTokenHashRow, error)
 	GetUserByID(ctx context.Context, id []byte) (User, error)

@@ -215,16 +215,17 @@ selects compatible source reports, calculates account values and boundary
 events, and writes one valuation point for the cycle.
 
 After the point transaction commits, the collection runner invokes the notifier
-for the portfolio and cycle. The notifier reads the owner's risk settings after
-every completed cycle, so a saved threshold or delivery change applies without a
-restart; delivery stops when the switch is off or the token and chat id are not
-both configured. It then loads the point's account valuations and each supported
-account's stored positions, applies the same real-leverage predicate and
-threshold as Overview, and sends one plain-text Telegram message per cycle when
-any account qualifies. The call is bounded and best-effort: a failure is logged
-and never changes the cycle result, and no delivery state is stored. The
-Telegram client uses its own explicit proxy policy and never reads proxy
-environment variables.
+for the portfolio and cycle. The notifier reads the owner's risk policy after
+every completed cycle, so saved thresholds or channels apply without a restart;
+a channel stops when its switch is off or its token and chat id are not both
+configured. It then loads the point's account valuations and each supported
+account's stored positions, applies the same risk rule and thresholds as
+Overview, and sends one or more plain-text Telegram messages per portfolio per
+alert level when an enabled channel has accounts at that level; a long account
+list is chunked with the header and footer repeated. The call is bounded and
+best-effort: a failure is logged and never changes the cycle result, and no
+delivery state is stored. The Telegram client uses its own explicit proxy policy
+and never reads proxy environment variables.
 
 Temporary and rate-limit adapter failures have bounded retries within the cycle.
 `unsupported` failures, including detected structure mismatches, are not retried
@@ -556,23 +557,24 @@ keyboard input while dismissing on external scroll.
 view-memory rules.
 
 Overview returns its point summary and ownership tree in one repeatable-read
-snapshot, sharing the latest point and adopted account evidence. The
-high-leverage warning is decided server-side in that read: each supported
-account's stored positions at the displayed point feed the shared
-[real-leverage rule](../internal/shared/leverage/leverage.go), and the response
-carries the account's real leverage and high-leverage flag, so the browser only
-renders them. The read is display-only and never starts a collection or exchange
-request. A failed positions read adds a `leverage_unavailable` issue and leaves
-the affected measure unknown rather than failing the response. The risk alert
-applies the same predicate and the same configured threshold after a point
-commits. The point owns its total, completeness, and counts; charts use the
-separate series read. Series points carry only their identity, time, total, and
-completeness, avoiding unused boundary aggregation. One account report read
-resolves its point and compatible source report once, then loads balances and
-the applicable product holdings within the same read transaction. Account query
-keys include the cycle, report, and manual-overlay choice; mismatched responses
-are withheld. Pending manual additions have no collected equity, freshness, or
-report observation time.
+snapshot, sharing the latest point and adopted account evidence. The account
+risk level is decided server-side in that read: each supported account's stored
+positions at the displayed point feed the shared
+[risk rule](../internal/shared/risk/risk.go), and the response carries the
+account's level and the factors above a threshold, so the browser only renders
+them. The read is display-only and never starts a collection or exchange
+request. A failed positions read adds a `risk_unavailable` issue and leaves the
+affected measure unknown rather than failing the response; an account with a
+report but no known metric, no adjusted-equity rule, and no confirmed empty
+zero-equity state is named by a `risk_unrated` issue. The risk alert applies the
+same rule and the same configured policy after a point commits. The point owns
+its total, completeness, and counts; charts use the separate series read. Series
+points carry only their identity, time, total, and completeness, avoiding unused
+boundary aggregation. One account report read resolves its point and compatible
+source report once, then loads balances and the applicable product holdings
+within the same read transaction. Account query keys include the cycle, report,
+and manual-overlay choice; mismatched responses are withheld. Pending manual
+additions have no collected equity, freshness, or report observation time.
 
 Flat holdings resolve the latest point on entry, retaining it across filter,
 page, and retry reads. A view lifetime and collection epoch separate query

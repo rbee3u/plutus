@@ -1,39 +1,69 @@
-export type RiskField = "leverageThreshold" | "chatId" | "token";
+export type RiskField =
+  | "leverageMedium"
+  | "leverageHigh"
+  | "mmrMedium"
+  | "mmrHigh"
+  | "warningChatId"
+  | "warningToken"
+  | "criticalChatId"
+  | "criticalToken";
 
 export type RiskFieldErrors = Partial<Record<RiskField, string>>;
 
-export const THRESHOLD_MESSAGE = "Enter a threshold between 0.1 and 100 with up to two decimals.";
+export const LEVERAGE_MESSAGE = "Enter 0.1 to 100 with up to 2 decimals.";
+export const MMR_MESSAGE = "Enter 0.0001 to 10 with up to 4 decimals.";
+export const ORDER_MESSAGE = "Must be below the high threshold.";
 export const CHAT_ID_MESSAGE = "Enter a numeric chat ID or an @username.";
 export const TOKEN_MESSAGE = "Enter the Telegram bot token from BotFather in the form id:secret.";
 
-const THRESHOLD_PATTERN = /^\d+(?:\.\d{1,2})?$/;
+const LEVERAGE_PATTERN = /^\d+(?:\.\d{1,2})?$/;
+const MMR_PATTERN = /^\d+(?:\.\d{1,4})?$/;
 const NUMERIC_CHAT_ID = /^-?\d{1,20}$/;
 const USERNAME_CHAT_ID = /^@[A-Za-z][A-Za-z0-9_]{4,31}$/;
 const TOKEN_PATTERN = /^\d+:[A-Za-z0-9_-]+$/;
 
-/** Matches the server's 0.1 to 100 threshold with at most two decimals. */
-export function thresholdError(value: string): string | null {
+/** Leverage thresholds accept 0.1 to 100 with at most two decimals. */
+export function leverageThresholdError(value: string): string | null {
   const trimmed = value.trim();
-  if (!THRESHOLD_PATTERN.test(trimmed)) return THRESHOLD_MESSAGE;
+  if (!LEVERAGE_PATTERN.test(trimmed)) return LEVERAGE_MESSAGE;
   const parsed = Number(trimmed);
-  return parsed >= 0.1 && parsed <= 100 ? null : THRESHOLD_MESSAGE;
+  return parsed >= 0.1 && parsed <= 100 ? null : LEVERAGE_MESSAGE;
 }
 
-/** Empty is allowed while alerts are off; an alert with no chat id is not. */
+/** Maintenance margin ratio thresholds accept 0.0001 to 10 with at most four decimals. */
+export function mmrThresholdError(value: string): string | null {
+  const trimmed = value.trim();
+  if (!MMR_PATTERN.test(trimmed)) return MMR_MESSAGE;
+  const parsed = Number(trimmed);
+  return parsed >= 0.0001 && parsed <= 10 ? null : MMR_MESSAGE;
+}
+
+/** The medium threshold must stay strictly below the high threshold. */
+export function thresholdOrderError(medium: string, high: string): string | null {
+  const mediumText = medium.trim();
+  const highText = high.trim();
+  if (mediumText === "" || highText === "") return null;
+  const mediumValue = Number(mediumText);
+  const highValue = Number(highText);
+  if (!Number.isFinite(mediumValue) || !Number.isFinite(highValue)) return null;
+  return mediumValue >= highValue ? ORDER_MESSAGE : null;
+}
+
+/** Empty is allowed while a channel is off; an enabled channel needs a chat id. */
 export function chatIdError(value: string, required: boolean): string | null {
   const trimmed = value.trim();
   if (trimmed === "") {
-    return required ? "Enter a chat ID for the Telegram alert." : null;
+    return required ? "Enter a chat ID for this channel." : null;
   }
   if (trimmed.length > 64) return "Chat ID is too long.";
   return NUMERIC_CHAT_ID.test(trimmed) || USERNAME_CHAT_ID.test(trimmed) ? null : CHAT_ID_MESSAGE;
 }
 
-/** Empty keeps the stored token when one exists; otherwise an enabled alert needs one. */
+/** Empty keeps the stored token when one exists; an enabled channel needs one. */
 export function tokenError(value: string, required: boolean): string | null {
   const trimmed = value.trim();
   if (trimmed === "") {
-    return required ? "Enter a bot token for the Telegram alert." : null;
+    return required ? "Enter a bot token for this channel." : null;
   }
   if (trimmed.length > 512) return TOKEN_MESSAGE;
   return TOKEN_PATTERN.test(trimmed) ? null : TOKEN_MESSAGE;

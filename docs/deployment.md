@@ -208,27 +208,46 @@ existing database, retain its original credential encryption master key.
 
 ## Telegram alerts
 
-Optional high-leverage alerts are configured in the browser under
-`Risk > Config`. The bot must be a member of the target group with permission to
-send messages. The owner sets the high-leverage threshold, bot token, chat id,
-and `Telegram alerts` switch there; the stored token is write-only and is never
-returned. With the switch off, or with either the token or the chat id missing,
-delivery stays disabled without failing startup. The notifier reads the settings
-after every completed collection cycle, so changing them does not require a
-restart.
+Optional risk alerts are configured in the browser under
+`Risk > Config > Alert channels`. The bot must be a member of each target group
+with permission to send messages. Each alert level has its own channel: the
+warning channel receives `MEDIUM` accounts and the critical channel receives
+`HIGH` accounts; both may use the same bot token and chat id. Each channel has
+an enable switch, a chat id, and a write-only bot token that is never returned.
+A channel with its switch off or a missing token or chat id stays disabled
+without failing startup. The notifier reads the policy after every completed
+collection cycle, so changing it does not require a restart.
 
 The test and prod hosts normally reach `api.telegram.org` directly. If egress is
-restricted, configure
-[`telegram.proxy`](./development.md#telegram-high-leverage-alerts) independently
-of `collection.proxy`; the two policies do not share a route. Changing the proxy
-policy remains a TOML change and still requires a restart.
+restricted, configure [`telegram.proxy`](./development.md#telegram-risk-alerts)
+independently of `collection.proxy`; the two policies do not share a route.
+Changing the proxy policy remains a TOML change and still requires a restart.
 
-Delivery is best-effort: each completed collection cycle evaluates the condition
-again, and a failed send appears in `app.log` as `telegram risk alert failed`.
-The next cycle retries while the condition holds. There is no delivery history,
-outbox, or guaranteed message for a specific cycle.
+Delivery is best-effort: each completed collection cycle rates the point again
+and sends one or more messages per portfolio per alert level (a long account
+list is chunked), and a failed send appears in `app.log` as
+`telegram risk alert failed`. The next cycle retries while the level holds.
+There is no delivery history, outbox, or guaranteed message for a specific
+cycle.
 
-Before upgrading, delete `[telegram] chat_id` from `test.toml` and `prod.toml`,
-and stop setting `TG_RISK_TOKEN`. Unknown TOML fields fail startup, so the
-service will not start while the old field remains. Enter the bot token once in
-`Risk > Config` after the upgrade.
+Upgrading from the one-threshold system: the applied migration moves the stored
+threshold to the high leverage threshold, backfills the medium leverage
+threshold (2, or half a lower stored value; a stored 0.1 high threshold becomes
+0.11 with medium 0.1 so the pair stays valid), adds the maintenance margin ratio
+defaults (0.025 and 0.1), renames the old Telegram settings to the critical
+channel, and leaves the warning channel off and empty. Accounts at or above the
+backfilled medium threshold start showing `MEDIUM` in Overview immediately (2
+for the default policy, or half a lower stored value); the warning channel is
+off, so it sends nothing until the owner enables it. `HIGH` alerts continue to
+the old chat through the critical channel. The new MMR defaults (0.025 and 0.1)
+can also produce `HIGH` alerts to that already-enabled critical channel, so
+review the thresholds before upgrading. The old single bot token stays sealed in
+the critical channel. To deliver warning alerts with that same bot, open the
+warning channel and enter the token and chat ID again; the two channels store
+separate sealed tokens.
+
+If the environment still sets `TG_RISK_TOKEN` or the TOML still has
+`[telegram] chat_id`, remove them before this upgrade. Unknown TOML fields fail
+startup, so the service will not start while the old field remains. The
+canonical field mapping is in
+[configuration migration](./development.md#configuration-migration).

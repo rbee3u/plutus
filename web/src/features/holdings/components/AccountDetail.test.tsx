@@ -81,7 +81,8 @@ const account: AccountValuation = {
   completeness: "complete",
   marginRatio: "4.2",
   realLeverage: null,
-  highLeverage: false,
+  riskLevel: null,
+  riskFactors: [],
   omitted: [],
 };
 
@@ -94,7 +95,7 @@ const portfolioMargin: AccountValuation = {
   realLeverage: "1.2900001",
 };
 
-function markup(item: AccountValuation, historical = false, highlightLeverageRisk = false) {
+function markup(item: AccountValuation, historical = false) {
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
@@ -103,7 +104,6 @@ function markup(item: AccountValuation, historical = false, highlightLeverageRis
           account={item}
           cycleId="cycle"
           historical={historical}
-          highlightLeverageRisk={highlightLeverageRisk}
         />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -375,28 +375,43 @@ describe("Account real leverage", () => {
   });
 });
 
-describe("Account real leverage warning", () => {
-  it("reddens the chip only when requested and the server flags high leverage", () => {
-    const risky = { ...portfolioMargin, realLeverage: "3.24", highLeverage: true };
+describe("Account risk levels", () => {
+  it("colors the risk metrics and explains the level", () => {
+    const risky: AccountValuation = {
+      ...portfolioMargin,
+      realLeverage: "3.24",
+      maintenanceMarginRatio: "0.031",
+      riskLevel: "HIGH",
+      riskFactors: [
+        { metric: "REAL_LEVERAGE", value: "3.24", level: "HIGH", threshold: "3" },
+        {
+          metric: "MAINTENANCE_MARGIN_RATIO",
+          value: "0.031",
+          level: "MEDIUM",
+          threshold: "0.025",
+        },
+      ],
+    };
 
-    const highlighted = markup(risky, false, true);
-    expect(highlighted).toContain('data-leverage-risk="true"');
-    expect(highlighted).toContain("Real leverage");
-    expect(highlighted).toContain("3.24x");
-
-    const neutral = markup(risky);
-    expect(neutral).not.toContain('data-leverage-risk="true"');
-    expect(neutral).toContain("Real leverage");
-    expect(neutral).toContain("3.24x");
+    const html = markup(risky);
+    expect(html).toContain('data-risk-level="HIGH"');
+    expect(html).toContain('data-risk-level="MEDIUM"');
+    expect(html).toContain("High risk");
+    expect(html).toContain("Real leverage 3.24x at or above 3x");
+    expect(html).toContain("MMR 0.031 at or above 0.025 (MEDIUM)");
+    expect(html).toContain("Add margin or reduce position size.");
   });
 
-  it("keeps a server ratio at exactly 3x neutral", () => {
-    const html = markup(
-      { ...portfolioMargin, realLeverage: "3", highLeverage: false },
-      false,
-      true,
-    );
+  it("keeps a NORMAL account neutral", () => {
+    const html = markup({
+      ...portfolioMargin,
+      realLeverage: "3",
+      riskLevel: "NORMAL",
+      riskFactors: [],
+    });
     expect(html).toContain("Real leverage");
-    expect(html).not.toContain('data-leverage-risk="true"');
+    expect(html).not.toContain("data-risk-level=");
+    expect(html).not.toContain("High risk");
+    expect(html).not.toContain("Medium risk");
   });
 });

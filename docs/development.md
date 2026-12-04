@@ -81,11 +81,11 @@ merge with `config/local.env`. The MySQL DSN comes only from `PLUTUS_DSN` or
 `PLUTUS_DSN_FILE`, never TOML. The credential encryption master key stays in
 `PLUTUS_MASTER_KEY` or `PLUTUS_MASTER_KEY_FILE` and must not appear in TOML.
 Without a key, credential writes, validation, and enabling return 503. Seed
-commands require a master key. Owner risk settings — the high-leverage
-threshold, Telegram chat id, alert switch, and bot token — are stored in the
-database and edited in the browser under `Risk > Config`; they are not TOML or
-environment values. The bot token is sealed under this key, so without a key
-token writes are unavailable while the other settings still save.
+commands require a master key. Owner risk policy — the medium and high
+thresholds for both risk metrics and the two Telegram channels — are stored in
+the database and edited in the browser under `Risk > Config`; they are not TOML
+or environment values. Each bot token is sealed under this key, so without a key
+token writes are unavailable while the thresholds and chat ids still save.
 
 The environment examples contain deployment differences and explicit environment
 permissions, rather than every default. Keep their listener, port, cookie
@@ -205,28 +205,33 @@ for file selection and credential isolation.
 See the [runtime proxy delivery report](./platform/proxy-verification.md) for
 synthetic and agent verification coverage and remaining deployment gaps.
 
-### Telegram high-leverage alerts
+### Telegram risk alerts
 
-Configure the optional risk alert in the browser under `Risk > Config`, not in
-TOML or the env file. The bot must be a member of the group with permission to
-send messages. The owner sets the high-leverage threshold, chat id, bot token,
-and `Telegram alerts` switch there; the bot token is write-only and the stored
-value is never returned. With the switch off, or with either the token or the
-chat id missing, the feature stays disabled without failing startup.
+Configure the optional risk alerts in the browser under
+`Risk > Config > Alert channels`, not in TOML or the env file. The bot must be a
+member of each target group with permission to send messages. Each alert level
+has its own channel: the warning channel receives `MEDIUM` accounts and the
+critical channel receives `HIGH` accounts; both may use the same bot token and
+chat id. Each channel has an enable switch, a chat id, and a write-only bot
+token; a stored token is never returned. A channel with its switch off or a
+missing token or chat id stays disabled without failing startup.
+`Send test message` proves one channel before it is enabled, saves nothing, and
+works while the switch is off.
 
-After every completed collection cycle, the server evaluates the stored point
-and sends one message when any supported account's known real leverage is
-strictly above the configured threshold; a browser does not need to be open. The
-condition, including stale known values and the account-only scope, is defined
-in the [domain rules](./domain-rules.md#collection-and-account-reports). The
-alert repeats every cycle while the condition holds, and a failed send is logged
-and retried naturally by the next cycle. The notifier reads the stored settings
-after every completed cycle, so changes do not need a restart.
+After every completed collection cycle the server rates the stored point and
+sends one or more messages per portfolio per alert level that has accounts and
+an active channel (a long list is chunked); a browser does not need to be open.
+The levels, including stale known values, unrated accounts, and the immediate
+adjusted-equity rule, are defined in the
+[domain rules](./domain-rules.md#account-risk-levels). Alerts repeat every cycle
+while a level holds, and a failed send is logged and retried naturally by the
+next cycle. The notifier reads the stored policy after every completed cycle, so
+changes do not need a restart.
 
-The bot token is sealed with the master key, so saving it requires that key.
-Without the key, clear the token and save again to persist the other fields.
-Telegram uses its own explicit proxy policy so it never changes exchange
-routing:
+Each bot token is sealed with the master key, so entering or replacing one
+requires that key. Without the key, leave the token field untouched and save;
+the stored token is kept and the other fields still persist. Telegram uses its
+own explicit proxy policy so it never changes exchange routing:
 
 ```toml
 [telegram.proxy]
@@ -237,9 +242,9 @@ url = "http://127.0.0.1:7893"
 `telegram.proxy` follows the same validation as `collection.proxy`, including
 the no-credentials rule and the prohibition on reading proxy environment
 variables. Leave it `direct` when the host reaches `api.telegram.org` directly.
-In local development, the fake `leverage-warning` seed sends a real message when
-Telegram is configured; use a test group or turn the alerts switch off when that
-is not wanted.
+In local development, the fake `leverage-warning` seed rates as `HIGH`, so an
+active critical channel sends a real message when Telegram is configured; use a
+test group or turn both channels off when that is not wanted.
 
 ### Logging
 
@@ -281,10 +286,10 @@ TOML file. An omitted policy defaults to direct; an explicit `environment` mode
 fails rather than silently switching routes. Other secrets and stored data do
 not need migration.
 
-`TG_RISK_TOKEN` is retired; remove it from the env file and enter the token once
-in `Risk > Config`. The Telegram chat id is no longer TOML; remove
-`telegram.chat_id` and enter it in the browser. An unknown `telegram.chat_id`
-field fails startup.
+`TG_RISK_TOKEN` is retired; remove it from the env file and enter the token in
+`Risk > Config > Alert channels` (the old token belongs to the critical
+channel). The Telegram chat id is no longer TOML; remove `telegram.chat_id` and
+enter it in the browser. An unknown `telegram.chat_id` field fails startup.
 
 | Previous field                                        | Replacement                                                                             |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -300,7 +305,7 @@ field fails startup.
 | `jobs.lease_duration`                                 | Remove; the worker lease is 2 minutes and renews during long cycles                     |
 | `collection.default_interval`                         | Remove; new portfolios start at 30 minutes; edit each portfolio's interval in settings  |
 | `collection.stagger`                                  | Remove; collection cycles wait 3 seconds between identities                             |
-| `telegram.chat_id`                                    | Remove; enter the chat id in `Risk > Config`                                            |
+| `telegram.chat_id`                                    | Remove; enter the chat id in `Risk > Config > Alert channels`                           |
 
 Existing portfolio intervals and financial history are unaffected. Both CLI user
 creation and subsequent portfolio creation use the same 30-minute initial
