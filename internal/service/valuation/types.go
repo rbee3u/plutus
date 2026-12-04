@@ -130,9 +130,10 @@ type AccountValuation struct {
 	InitialMarginRatio     *string
 	MaintenanceMarginRatio *string
 	MarginRatio            *string
-	// RealLeverage is the unrounded absolute position notional divided by
-	// adjusted equity. It is filled for Overview and point-detail reads, and is
-	// nil when unknown or outside a supported scope.
+	// RealLeverage is the absolute position notional divided by adjusted equity,
+	// rendered at storage precision with truncation toward zero so the displayed
+	// value never rounds above the exact ratio. It is filled for Overview and
+	// point-detail reads, and is nil when unknown or outside a supported scope.
 	RealLeverage *string
 	// RiskLevel is the highest known metric level, or empty when the account
 	// could not be rated at this valuation point.

@@ -64,7 +64,7 @@ func TestExposureRowStatesAndReferenceValue(t *testing.T) {
 	if row.State != ExposureComplete || row.NetQuantity == nil || *row.NetQuantity != "0.4" {
 		t.Fatalf("complete row = %+v", row)
 	}
-	if row.AccountCount != 1 || row.UnknownAccountCount != 0 || row.Freshness != valuation.FreshnessFresh {
+	if row.PlatformCount != 1 || row.IdentityCount != 1 || row.AccountCount != 1 || row.UnknownAccountCount != 0 || row.Freshness != valuation.FreshnessFresh {
 		t.Fatalf("complete counts = %+v", row)
 	}
 	if row.PriceUSD == nil || *row.PriceUSD != "60000" || row.ValueUSD == nil || *row.ValueUSD != "24000" {
@@ -90,7 +90,7 @@ func TestExposureRowStatesAndReferenceValue(t *testing.T) {
 	if partial.State != ExposurePartial || partial.NetQuantity == nil || *partial.NetQuantity != "12000" {
 		t.Fatalf("partial row = %+v", partial)
 	}
-	if partial.UnknownAccountCount != 1 || len(partial.Issues) != 1 {
+	if partial.PlatformCount != 2 || partial.IdentityCount != 2 || partial.AccountCount != 2 || partial.UnknownAccountCount != 1 || len(partial.Issues) != 1 {
 		t.Fatalf("partial counts/issues = %+v", partial)
 	}
 	if partial.ValueUSD == nil || *partial.ValueUSD != "1705.2" {
@@ -108,7 +108,7 @@ func TestExposureRowStatesAndReferenceValue(t *testing.T) {
 			Detail: "position inputs unavailable",
 		}},
 	}}})
-	if onlyUnknown.State != ExposureUnknown || onlyUnknown.NetQuantity != nil || onlyUnknown.PriceUSD != nil || onlyUnknown.ValueUSD != nil {
+	if onlyUnknown.State != ExposureUnknown || onlyUnknown.NetQuantity != nil || onlyUnknown.PriceUSD != nil || onlyUnknown.ValueUSD != nil || onlyUnknown.PlatformCount != 1 || onlyUnknown.IdentityCount != 1 {
 		t.Fatalf("unknown row = %+v", onlyUnknown)
 	}
 
@@ -122,7 +122,7 @@ func TestExposureRowStatesAndReferenceValue(t *testing.T) {
 		priceSource: "spot",
 		priceWeight: decimal.Zero(),
 	}}})
-	if flat.State != ExposureComplete || flat.NetQuantity == nil || *flat.NetQuantity != "0" {
+	if flat.State != ExposureComplete || flat.NetQuantity == nil || *flat.NetQuantity != "0" || flat.PlatformCount != 1 || flat.IdentityCount != 1 {
 		t.Fatalf("flat row = %+v", flat)
 	}
 	if flat.ValueUSD == nil || *flat.ValueUSD != "0" {

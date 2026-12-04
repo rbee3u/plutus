@@ -19,6 +19,8 @@ func TestExposureJSONPreservesUnknownAndPartialValues(t *testing.T) {
 		PlatformSymbols:      []string{"LINK"},
 		State:                financial.ExposureUnknown,
 		Freshness:            valuation.FreshnessFresh,
+		PlatformCount:        1,
+		IdentityCount:        1,
 		AccountCount:         1,
 		UnknownAccountCount:  1,
 		Issues: []valuation.Issue{{
@@ -34,7 +36,7 @@ func TestExposureJSONPreservesUnknownAndPartialValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	encoded := string(data)
-	for _, field := range []string{`"netQuantity":null`, `"priceUsd":null`, `"valueUsd":null`, `"priceSource":null`, `"state":"unknown"`} {
+	for _, field := range []string{`"netQuantity":null`, `"priceUsd":null`, `"valueUsd":null`, `"priceSource":null`, `"state":"unknown"`, `"platformCount":1`, `"identityCount":1`} {
 		if !strings.Contains(encoded, field) {
 			t.Fatalf("missing %s in %s", field, encoded)
 		}

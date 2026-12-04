@@ -86,6 +86,8 @@ type ExposureRow struct {
 	PriceSourceSymbol    *string
 	PriceSourcePlatform  string
 	ValueUSD             *string
+	PlatformCount        int
+	IdentityCount        int
 	AccountCount         int
 	UnknownAccountCount  int
 	Freshness            string
@@ -613,12 +615,16 @@ func exposureRow(group *exposureGroup) ExposureRow {
 		AccountCount:         len(group.contributions),
 	}
 	symbols := map[string]bool{}
+	platforms := map[string]bool{}
+	identities := map[string]bool{}
 	known := decimal.Zero()
 	knownCount, unknownCount := 0, 0
 	for _, c := range group.contributions {
 		for symbol := range c.symbols {
 			symbols[symbol] = true
 		}
+		platforms[c.account.Platform] = true
+		identities[c.account.Platform+"\x00"+c.account.IdentityID.String()] = true
 		if c.account.Freshness == valuation.FreshnessStale {
 			row.Freshness = valuation.FreshnessStale
 		}
@@ -631,6 +637,8 @@ func exposureRow(group *exposureGroup) ExposureRow {
 		known = decimal.Add(known, c.quantity)
 	}
 	row.UnknownAccountCount = unknownCount
+	row.PlatformCount = len(platforms)
+	row.IdentityCount = len(identities)
 	switch {
 	case unknownCount == 0:
 		row.State = ExposureComplete

@@ -1,6 +1,7 @@
 package decimal
 
 import (
+	"math/big"
 	"strings"
 	"testing"
 )
@@ -53,6 +54,31 @@ func TestValidDecimalStorageBoundaries(t *testing.T) {
 				t.Fatalf("Valid(%q) = %v, want %v", tc.input, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestFormatTruncatedNeverRoundsAboveExact(t *testing.T) {
+	t.Parallel()
+	value := new(big.Rat).SetFrac(big.NewInt(2), big.NewInt(3))
+	truncated := FormatTruncated(value)
+	if truncated != "0."+strings.Repeat("6", 30) {
+		t.Fatalf("FormatTruncated(2/3) = %q", truncated)
+	}
+	if rounded := Format(value); rounded != "0."+strings.Repeat("6", 29)+"7" {
+		t.Fatalf("Format(2/3) = %q, want the rounded control", rounded)
+	}
+	parsed, ok := Parse(truncated)
+	if !ok || parsed.Cmp(value) > 0 {
+		t.Fatalf("truncated value %q is above exact %s", truncated, value.RatString())
+	}
+	if got := FormatTruncated(new(big.Rat).SetInt64(4)); got != "4" {
+		t.Fatalf("FormatTruncated(4) = %q", got)
+	}
+	if got := FormatTruncatedPtr(value); got == nil || *got != truncated {
+		t.Fatalf("FormatTruncatedPtr(2/3) = %v", got)
+	}
+	if FormatTruncated(nil) != "0" || FormatTruncatedPtr(nil) != nil {
+		t.Fatal("nil truncation did not preserve unknown as nil")
 	}
 }
 

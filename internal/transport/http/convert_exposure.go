@@ -79,6 +79,8 @@ func toAPIExposureRow(row *financial.ExposureRow) api.ExposureRow {
 		PriceSourceSymbol:    row.PriceSourceSymbol,
 		PriceSourcePlatform:  nonEmptyStringPtr(row.PriceSourcePlatform),
 		ValueUsd:             row.ValueUSD,
+		PlatformCount:        row.PlatformCount,
+		IdentityCount:        row.IdentityCount,
 		AccountCount:         row.AccountCount,
 		UnknownAccountCount:  row.UnknownAccountCount,
 		Freshness:            api.Freshness(row.Freshness),

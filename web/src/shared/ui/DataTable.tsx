@@ -37,10 +37,18 @@ export interface DataTableProps {
   /** Element id of the open detail row, for the toggle's `aria-controls`. */
   detailId?: string;
   renderDetail?: (row: DataRow) => ReactNode;
+  /**
+   * When set, fills the open row with multiple aligned `<tr>` elements instead
+   * of the full-width detail wrapper. The first returned row must use the
+   * provided id so the toggle's `aria-controls` still resolves.
+   */
+  renderDetailRows?: (row: DataRow, detailId?: string) => ReactNode;
   /** Makes the whole row a target for opening its detail, called with the row key; controls inside the row keep their own click. */
   onRowClick?: (key: string) => void;
   /** Defaults to 'auto'; 'fixed' requires content that fits its column widths. */
   tableLayout?: "fixed" | "auto";
+  /** Minimum content width; the wrapper scrolls instead of compressing columns. */
+  tableMinWidth?: string;
   /**
    * Marks the table busy and dims it while a page or refresh is in flight.
    * Rows keep their height, so the table and its footer hold their place.
@@ -72,8 +80,10 @@ export function DataTable({
   openKey,
   detailId,
   renderDetail,
+  renderDetailRows,
   onRowClick,
   tableLayout,
+  tableMinWidth,
   busy,
 }: DataTableProps) {
   function rowClick(key: string) {
@@ -93,7 +103,11 @@ export function DataTable({
 
   return (
     <div className={styles.tableWrap}>
-      <table className={isFixed ? styles.fixedTable : undefined} aria-busy={busy || undefined}>
+      <table
+        className={isFixed ? styles.fixedTable : undefined}
+        style={tableMinWidth ? { minWidth: tableMinWidth } : undefined}
+        aria-busy={busy || undefined}
+      >
         <caption className={styles.srOnly}>{caption}</caption>
         <colgroup>
           {columns.map((column) => (
@@ -137,7 +151,9 @@ export function DataTable({
                       </td>
                     ))}
                   </tr>
-                  {renderDetail && openKey === key ? (
+                  {openKey === key && renderDetailRows ? (
+                    renderDetailRows(row, detailId)
+                  ) : openKey === key && renderDetail ? (
                     <tr className={styles.detailRow} id={detailId}>
                       <td colSpan={columns.length}>
                         <div className={styles.detail}>{renderDetail(row)}</div>

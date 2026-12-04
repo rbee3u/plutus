@@ -49,6 +49,8 @@ const list: ExposureList = {
       priceSourceSymbol: "BTC",
       priceSourcePlatform: "binance",
       valueUsd: "34000",
+      platformCount: 2,
+      identityCount: 2,
       accountCount: 2,
       unknownAccountCount: 0,
       freshness: "fresh",
@@ -64,6 +66,8 @@ const list: ExposureList = {
       priceSourceSymbol: "DOGE",
       priceSourcePlatform: "binance",
       valueUsd: "1705.2",
+      platformCount: 2,
+      identityCount: 2,
       accountCount: 2,
       unknownAccountCount: 1,
       freshness: "fresh",
@@ -87,6 +91,8 @@ const list: ExposureList = {
       priceSourceSymbol: "ETH",
       priceSourcePlatform: "binance",
       valueUsd: "-3300",
+      platformCount: 1,
+      identityCount: 1,
       accountCount: 1,
       unknownAccountCount: 0,
       freshness: "fresh",
@@ -102,6 +108,8 @@ const list: ExposureList = {
       priceSourceSymbol: "AVAX",
       priceSourcePlatform: "binance",
       valueUsd: "0",
+      platformCount: 1,
+      identityCount: 1,
       accountCount: 1,
       unknownAccountCount: 0,
       freshness: "fresh",
@@ -117,6 +125,8 @@ const list: ExposureList = {
       priceSourceSymbol: "USDT",
       priceSourcePlatform: "binance",
       valueUsd: "1000",
+      platformCount: 1,
+      identityCount: 1,
       accountCount: 1,
       unknownAccountCount: 0,
       freshness: "stale",
@@ -132,6 +142,8 @@ const list: ExposureList = {
       priceSourceSymbol: null,
       priceSourcePlatform: null,
       valueUsd: null,
+      platformCount: 1,
+      identityCount: 1,
       accountCount: 1,
       unknownAccountCount: 1,
       freshness: "fresh",
@@ -246,6 +258,14 @@ async function fixture(page: Page) {
                 accounts: [],
                 connection: { status: "enabled" },
               },
+              {
+                id: "00000000-0000-7000-8000-000000000004",
+                platform: "bybit",
+                displayName: "main",
+                status: "enabled",
+                accounts: [],
+                connection: { status: "enabled" },
+              },
             ],
           },
         });
@@ -261,11 +281,14 @@ async function fixture(page: Page) {
   );
 }
 
-test("Exposure discloses states, reference values, and account contributions", async ({ page }) => {
+test("Exposure shares one filterable header between summary and contribution rows", async ({
+  page,
+}) => {
   await fixture(page);
   await page.goto(`/p/${portfolioId}/risk/exposure`);
-
+  await page.setViewportSize({ width: 1280, height: 960 });
   await expect(page.getByRole("heading", { name: "Risk", exact: true })).toBeVisible();
+
   const riskTabs = page.getByRole("navigation", { name: "Risk views" });
   await expect(riskTabs.getByRole("link")).toHaveText(["Exposure", "Config"]);
   await expect(riskTabs.getByRole("link", { name: "Exposure", exact: true })).toHaveAttribute(
@@ -282,21 +305,18 @@ test("Exposure discloses states, reference values, and account contributions", a
   await expect(page.getByText("$1,000", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("$39,005.2", { exact: true })).toBeVisible();
   await expect(page.getByText("$40,005.2", { exact: true })).toBeVisible();
-  const valueNote = page.getByRole("button", { name: /Gross USD value details/ });
-  await expect(valueNote).toBeVisible();
-  await expect(valueNote).toContainText("Gross USD value is partial");
-  await expect(valueNote).toContainText("1 asset without a USD value (LINK)");
   await expect(page.getByText("1 partial", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("1 unknown", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Incomplete", { exact: true })).toBeVisible();
   await expect(page.getByText("Stale", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("columnheader")).toHaveText([
-    "",
     "Asset",
+    "Platform",
+    "Identity",
+    "Account",
     "Net exposure",
     "Price (USD)",
     "Value (USD)",
-    "Accounts",
     "Issues",
   ]);
   await expect(page.getByRole("row")).toHaveCount(7);
@@ -307,14 +327,68 @@ test("Exposure discloses states, reference values, and account contributions", a
   await expect(page.getByText("Known totals may omit their holdings.")).toBeVisible();
   await expect(page.getByText("1 excluded asset omitted")).toBeVisible();
 
-  await page.getByRole("row").filter({ hasText: "BTC" }).click();
-  await expect(page.getByText("Contributions", { exact: true })).toBeVisible();
-  await expect(page.getByText("Binance", { exact: true })).toBeVisible();
-  await expect(page.getByText("Bybit", { exact: true })).toBeVisible();
-  await expect(page.getByText("Contract only", { exact: true })).toBeVisible();
-  await expect(page.getByText("0.3", { exact: true })).toBeVisible();
-  await expect(page.getByText("0.2", { exact: true })).toBeVisible();
-  await expect(page.getByText("0.5", { exact: true }).last()).toBeVisible();
+  await page.getByRole("button", { name: "Expand BTC contributions" }).click();
+  await expect(page.getByRole("row")).toHaveCount(9);
+  const rightEdges = await page.evaluate(() => {
+    const textRight = (element: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return Math.round(range.getBoundingClientRect().right * 10) / 10;
+    };
+    const headerIconRight = (column: number) => {
+      const svgs = document.querySelectorAll(`thead th:nth-child(${column}) button svg`);
+      const icon = svgs[svgs.length - 1];
+      return icon ? Math.round(icon.getBoundingClientRect().right * 10) / 10 : 0;
+    };
+    const rows = [...document.querySelectorAll<HTMLTableRowElement>("tbody tr")];
+    const btc = rows.find((row) => row.cells[0]?.textContent?.includes("BTC"));
+    const binance = rows.find((row) => row.cells[1]?.textContent === "Binance");
+    if (!btc || !binance) throw new Error("exposure rows missing");
+    return {
+      platform: {
+        header: headerIconRight(2),
+        count: textRight(btc.cells[1]),
+        detail: textRight(binance.cells[1]),
+      },
+      account: {
+        header: textRight(document.querySelector("thead th:nth-child(4)")!),
+        count: textRight(btc.cells[3]),
+        detail: textRight(binance.cells[3]),
+      },
+    };
+  });
+  for (const column of [rightEdges.platform, rightEdges.account]) {
+    expect(Math.abs(column.header - column.count)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(column.detail - column.count)).toBeLessThanOrEqual(1.5);
+  }
+  const bybit = page.locator("tbody tr").filter({ hasText: "Bybit" });
+  await expect(bybit).toContainText("main");
+  await expect(bybit).toContainText("Unified");
+  await expect(bybit).toContainText("0.2");
+  await expect(bybit).toContainText("$13,600");
+  await expect(bybit).toContainText("Contract only");
+  const binance = page.locator("tbody tr").filter({ hasText: "Binance" });
+  await expect(binance).toContainText("Spot");
+  await expect(binance).toContainText("0.3");
+  await expect(binance).toContainText("$20,400");
+  await expect(page.getByText("$34,000", { exact: true })).toBeVisible();
+
+  // Asset, Platform, and Identity are the only filterable headers. Account and
+  // Issues are display columns; Identity stays plain until Platform is chosen.
+  await expect(page.getByRole("button", { name: /Filter identity/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Filter account/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Filter issues/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Search asset/ })).toBeVisible();
+  await page.getByRole("button", { name: /Filter platform/ }).click();
+  await page.getByRole("option", { name: "Bybit" }).click();
+  await expect(page).toHaveURL(/platform=bybit/);
+  await expect(page.getByText("FILTERED GROSS EXPOSURE", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Filter platform: Bybit/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Filter identity/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Filter identity/ })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 
   await page.getByRole("button", { name: "How it works" }).click();
   await expect(page.getByRole("dialog")).toContainText(
@@ -328,20 +402,39 @@ test("Exposure discloses states, reference values, and account contributions", a
   await page.keyboard.press("Escape");
 });
 
-test("Exposure uses cards and keeps contributions on mobile", async ({ page }) => {
+test("Exposure keeps the shared header on mobile and scrolls the table, not the page", async ({
+  page,
+}) => {
   await fixture(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/p/${portfolioId}/risk/exposure`);
-  await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(page.getByRole("table")).toHaveCount(1);
   await expect(page.getByText("PORTFOLIO GROSS EXPOSURE", { exact: true })).toBeVisible();
   await expect(page.getByText("Stablecoins", { exact: true })).toBeVisible();
   await expect(page.getByText("Non-stablecoins", { exact: true })).toBeVisible();
   await expect(page.getByText("Total", { exact: true })).toBeVisible();
+  const tableOverflows = await page.locator("table").evaluate((table) => {
+    const wrap = table.parentElement;
+    return wrap ? table.getBoundingClientRect().width > wrap.clientWidth : false;
+  });
+  expect(tableOverflows).toBe(true);
   await page.getByRole("button", { name: "Expand BTC contributions" }).click();
-  await expect(page.getByText("Contributions", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("Binance · main · Spot")).toBeVisible();
-  await expect(page.getByText("Bybit · main · Unified")).toBeVisible();
-  await expect(page.getByText("Contract only", { exact: true })).toBeVisible();
+  const assetLine = await page.evaluate(() => {
+    const button = document.querySelector(
+      'button[aria-label="Collapse BTC contributions"], button[aria-label="Expand BTC contributions"]',
+    );
+    const symbol = button?.nextElementSibling;
+    if (!button || !symbol) return false;
+    const buttonBox = button.getBoundingClientRect();
+    const symbolBox = symbol.getBoundingClientRect();
+    return (
+      Math.abs(buttonBox.top + buttonBox.height / 2 - (symbolBox.top + symbolBox.height / 2)) < 2
+    );
+  });
+  expect(assetLine).toBe(true);
+  const bybit = page.locator("tbody tr").filter({ hasText: "Bybit" });
+  await expect(bybit).toContainText("Unified");
+  await expect(bybit).toContainText("Contract only");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);

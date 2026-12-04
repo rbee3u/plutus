@@ -3243,7 +3243,11 @@ components:
           description: Platform-reported, unscaled account margin ratio. Its label and denominator depend on the immutable platform and account scope.
         realLeverage:
           $ref: "#/components/schemas/NullableDecimal"
-          description: Unrounded absolute open-position notional divided by adjusted equity; null when unknown or outside a supported scope.
+          description: >-
+            Absolute open-position notional divided by adjusted equity, rendered
+            at storage precision with truncation toward zero so the displayed
+            value never rounds above the exact ratio; null when unknown or
+            outside a supported scope.
         riskLevel:
           oneOf:
             - $ref: "#/components/schemas/RiskLevel"
@@ -4082,7 +4086,7 @@ components:
       type: object
       additionalProperties: false
       required:
-        [canonicalAssetSymbol, platformSymbols, netQuantity, state, priceUsd, priceSource, priceSourceSymbol, priceSourcePlatform, valueUsd, accountCount, unknownAccountCount, freshness, issues]
+        [canonicalAssetSymbol, platformSymbols, netQuantity, state, priceUsd, priceSource, priceSourceSymbol, priceSourcePlatform, valueUsd, platformCount, identityCount, accountCount, unknownAccountCount, freshness, issues]
       properties:
         canonicalAssetSymbol:
           type: string
@@ -4124,6 +4128,14 @@ components:
             netQuantity times the reference price. A known zero is "0" even
             without a price; a nonzero quantity without a price is null. This
             is a display reference, not a valuation or liquidation value.
+        platformCount:
+          type: integer
+          minimum: 0
+          description: Distinct platforms contributing to this asset after filters.
+        identityCount:
+          type: integer
+          minimum: 0
+          description: Distinct platform identities contributing to this asset after filters.
         accountCount:
           type: integer
           minimum: 0

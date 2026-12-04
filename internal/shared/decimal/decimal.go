@@ -44,6 +44,19 @@ func Format(value *big.Rat) string {
 	return Compact(value.FloatString(scale))
 }
 
+// FormatTruncated renders an exact rational truncated toward zero at the
+// storage scale. Use it for display values that a reader may compare against a
+// threshold: the rendered value never rounds above the exact value.
+func FormatTruncated(value *big.Rat) string {
+	if value == nil {
+		return "0"
+	}
+	denominator := new(big.Int).Exp(big.NewInt(10), big.NewInt(scale), nil)
+	scaled := new(big.Int).Mul(value.Num(), denominator)
+	scaled.Quo(scaled, value.Denom())
+	return Compact(new(big.Rat).SetFrac(scaled, denominator).FloatString(scale))
+}
+
 // Compact removes trailing fraction zeros and a dangling decimal point.
 func Compact(value string) string {
 	if value == "" || !strings.Contains(value, ".") {
@@ -109,4 +122,12 @@ func FormatPtr(value *big.Rat) *string {
 		return nil
 	}
 	return new(Format(value))
+}
+
+// FormatTruncatedPtr is FormatPtr with FormatTruncated.
+func FormatTruncatedPtr(value *big.Rat) *string {
+	if value == nil {
+		return nil
+	}
+	return new(FormatTruncated(value))
 }

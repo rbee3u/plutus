@@ -132,8 +132,10 @@ Supported account details append `Real leverage` after the platform's margin
 metric: Binance portfolio margin, Binance classic USDⓈ-M futures, OKX unified
 trading, Kraken unified main or separate Multi-M, and Bybit unified. The value
 is absolute position notional divided by adjusted equity from the same displayed
-account report. The measure appears only when every position notional and a
-positive adjusted equity are known; otherwise it is omitted. A loaded empty
+account report. It is truncated at storage precision, never rounded above the
+exact ratio, so a threshold entered from the displayed value still rates. The
+measure appears only when every position notional and a positive adjusted equity
+are known; otherwise it is omitted. A loaded empty
 position set shows `0x`.
 
 Overview rates those scopes by real leverage and MMR; the level, factor, and
@@ -348,49 +350,58 @@ amounts are complete. `How it works` names the stablecoins present in the view
 and explains the gross composition, the parity rule, the signed table values,
 and the unknown/zero behavior.
 
-Filters stand outside the table so the mobile card view can reuse them:
-`Platform`, `Identity`, and `Asset` search. `Platform` and `Identity` narrow
-account contributions; the asset search narrows rows by canonical or native
-symbol without dropping a matching row's other contributions. Rows are sorted by
-absolute reference value descending, with assets without a value last and
-canonical symbol breaking ties; this release has no sort control.
+Filters sit in the table header, so the summary and its account details share
+one header and no separate filter bar or detail header. `Asset` uses a search
+control; `Platform` and `Identity` use selects. `Identity` is plain until a
+platform is selected. `Account` and `Issues` are display columns with no filter
+control. All header labels keep the same color and type; the search or chevron
+icon alone marks a filterable column. An active filter shows its condition in
+the header accent. `Platform` and `Identity` narrow account contributions; the
+asset search narrows rows by canonical or native symbol without dropping a
+matching row's other contributions. Rows are sorted by absolute reference value
+descending, with assets without a value last and canonical symbol breaking ties;
+this release has no sort control. The summary follows the same filters and
+changes `PORTFOLIO GROSS EXPOSURE` to `FILTERED GROSS EXPOSURE` while any filter
+applies.
 
-Columns are `Asset`, `Net exposure`, `Price (USD)`, `Value (USD)`, `Accounts`,
-and `Issues`, preceded by a disclosure control. `Net exposure` is the signed
-quantity, right aligned, with quantity precision and no leading `+`; a known
-zero is `0` and a fully unknown total is `—`. `Asset` carries the state badges:
-`Partial` when known accounts are summed with unknown ones, `Unknown` when no
-contribution is known, `Flat` for a complete zero, and `Stale` when a
-contributing report is carried forward. `Price (USD)` is the reference price; a
-dotted disclosure names the contributing platform, native symbol, and whether it
-is a spot or contract mark price. `Value (USD)` is the net quantity times that
-reference price and keeps its sign without profit colors; a known zero is `$0`
-and an unavailable value is `—`. `Accounts` shows the contributing account count
-with a secondary unknown count or stale hint. `Issues` stays `—` when healthy
-and otherwise discloses stale or unknown-input badges.
+Columns are `Asset`, `Platform`, `Identity`, `Account`, `Net exposure`,
+`Price (USD)`, `Value (USD)`, and `Issues`. A summary row's `Asset` cell carries
+the disclosure chevron and the state badges: `Partial` when known accounts are
+summed with unknown ones, `Unknown` when no contribution is known, `Flat` for a
+complete zero, and `Stale` when a contributing report is carried forward. Its
+`Platform`, `Identity`, and `Account` cells show the distinct contributing
+counts, not names. Those three headers and their summary counts share the
+column's right edge, and the counts use tabular figures; the account count's
+disclosure names any unknown contribution. Its `Net exposure`
+is the signed quantity, right aligned, with quantity precision and no leading
+`+`; a known zero is `0` and a fully unknown total is `—`. `Price (USD)` is the
+reference price; a dotted disclosure names the contributing platform, native
+symbol, and whether it is a spot or contract mark price. `Value (USD)` is the net
+quantity times that reference price and keeps its sign without profit colors; a
+known zero is `$0` and an unavailable value is `—`. `Issues` stays `—` when
+healthy and otherwise discloses stale or unknown-input badges.
 
-A row expands in place to `Contributions`: `Platform`, `Identity`, `Account`,
-`Contribution`, and `State`, followed by a total. Contributions are shown at
-account granularity, including zero-flat accounts and contract-only accounts;
-unknown accounts keep `—` and a disclosure naming the unavailable input. The
-total repeats the row's net quantity. The detail uses the same point and account
-filters as the row.
+A summary row expands in place into account contribution rows. They use the
+same eight columns and header: `Asset` and `Price (USD)` are blank, while
+`Platform`, `Identity`, and `Account` show the contribution's actual names,
+right aligned under the same three headers.
+`Net exposure` is that account's signed quantity, and `Value (USD)` is its
+quantity times the summary row's reference price. `Issues` names an unknown
+input, a stale carried-forward report, another contribution issue, or a
+contract-only account. The rows do not repeat the asset or price, add a detail
+header, or repeat a total; the summary row is the total. The detail uses the same
+point and account filters as the row.
 
-A coverage notice above the table names missing accounts, stale accounts,
-excluded assets, and unattributed positions. Missing accounts and unattributed
-positions make the list incomplete and mean known totals may omit holdings;
-excluded assets are omitted deliberately and are disclosed without making the
-list incomplete. `How it works` opens a short disclosure of the formula, the
-gross USD composition and stablecoin classification, the value omission and
-unknown rules, the dual investment and pending manual rules, the cross-platform
-caveat, the row-level netting caveat, and the option blind spot. Page Issues
-names every omission.
-
-At widths up to 900px the table becomes a card list. Each card shows the asset
-and state, net quantity, value, accounts, and reference price; its header is a
-button that expands the same contribution list. Filter controls stack and stay
-outside the cards. The summary amounts stack as label/value rows, and the
-evaluated point and `How it works` follow them.
+The table uses the same 13px body and 12px header type as Holdings and Balances.
+Summary and detail rows share the same vertical padding and row height, so an
+expanded asset does not change the table's rhythm. The eight columns stay in one
+table at every viewport. The table keeps a 980px minimum content width at
+narrow viewports, and the asset disclosure and symbol remain one non-wrapping
+line, as in the Overview tree. A narrow screen scrolls the table wrapper
+horizontally rather than replacing it with cards or letting the page overflow.
+The summary
+amounts stack as label/value rows on narrow screens, and the evaluated point and
+`How it works` follow them.
 
 Empty states distinguish no valuation point, an incomplete account set, no
 filter match, and a complete absence of exposure. A partial or unknown row is

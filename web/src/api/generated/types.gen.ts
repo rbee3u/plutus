@@ -360,7 +360,7 @@ export type AccountValuation = {
      */
     marginRatio: NullableDecimal;
     /**
-     * Unrounded absolute open-position notional divided by adjusted equity; null when unknown or outside a supported scope.
+     * Absolute open-position notional divided by adjusted equity, rendered at storage precision with truncation toward zero so the displayed value never rounds above the exact ratio; null when unknown or outside a supported scope.
      */
     realLeverage: NullableDecimal;
     /**
@@ -775,6 +775,14 @@ export type ExposureRow = {
      * netQuantity times the reference price. A known zero is "0" even without a price; a nonzero quantity without a price is null. This is a display reference, not a valuation or liquidation value.
      */
     valueUsd: NullableDecimal;
+    /**
+     * Distinct platforms contributing to this asset after filters.
+     */
+    platformCount: number;
+    /**
+     * Distinct platform identities contributing to this asset after filters.
+     */
+    identityCount: number;
     accountCount: number;
     unknownAccountCount: number;
     freshness: Freshness;

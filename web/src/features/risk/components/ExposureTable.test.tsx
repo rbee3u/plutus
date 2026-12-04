@@ -15,6 +15,8 @@ function row(
     priceSourceSymbol: null,
     priceSourcePlatform: null,
     valueUsd: null,
+    platformCount: 0,
+    identityCount: 0,
     accountCount: 0,
     unknownAccountCount: 0,
     freshness: "fresh",
@@ -32,6 +34,8 @@ const rows: ExposureRow[] = [
     priceSourceSymbol: "BTC",
     priceSourcePlatform: "binance",
     valueUsd: "32987.3346",
+    platformCount: 2,
+    identityCount: 2,
     accountCount: 3,
   }),
   row({
@@ -42,6 +46,8 @@ const rows: ExposureRow[] = [
     priceSourceSymbol: "DOGE",
     priceSourcePlatform: "okx",
     valueUsd: "1705.2",
+    platformCount: 2,
+    identityCount: 2,
     accountCount: 2,
     unknownAccountCount: 1,
     state: "partial",
@@ -61,15 +67,26 @@ const rows: ExposureRow[] = [
     priceUsd: "34.2",
     priceSource: "spot",
     valueUsd: "0",
+    platformCount: 1,
+    identityCount: 1,
     accountCount: 2,
   }),
-  row({ canonicalAssetSymbol: "LINK", accountCount: 1, unknownAccountCount: 1, state: "unknown" }),
+  row({
+    canonicalAssetSymbol: "LINK",
+    platformCount: 1,
+    identityCount: 1,
+    accountCount: 1,
+    unknownAccountCount: 1,
+    state: "unknown",
+  }),
   row({
     canonicalAssetSymbol: "USDT",
     netQuantity: "1000",
     priceUsd: "1",
     priceSource: "spot",
     valueUsd: "1000",
+    platformCount: 1,
+    identityCount: 1,
     accountCount: 2,
     freshness: "stale",
   }),
@@ -79,30 +96,46 @@ function render() {
   return renderToStaticMarkup(
     <ExposureTable
       rows={rows}
+      cycleId=""
       openKey={null}
       detailId="detail"
       onToggle={() => {}}
-      renderDetail={() => null}
       empty="No exposure"
     />,
   );
 }
 
 describe("portfolio exposure table", () => {
-  it("renders columns and state badges in the approved order", () => {
+  it("renders columns in the shared-header order", () => {
     const html = render();
-    const headers = ["Asset", "Net exposure", "Price (USD)", "Value (USD)", "Accounts", "Issues"];
+    const headers = [
+      "Asset",
+      "Platform",
+      "Identity",
+      "Account",
+      "Net exposure",
+      "Price (USD)",
+      "Value (USD)",
+      "Issues",
+    ];
     const positions = headers.map((header) => html.indexOf(`>${header}<`));
     expect(positions.every((position) => position >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     expect(html).toContain("Portfolio exposure by canonical asset");
   });
 
+  it("renders distinct platform, identity, and account counts", () => {
+    const html = render();
+    expect(html).toContain('aria-label="2 platforms"');
+    expect(html).toContain('aria-label="2 identities"');
+    expect(html).toContain('aria-label="3 accounts"');
+    expect(html).toContain('aria-label="2 accounts, 1 unknown"');
+  });
+
   it("distinguishes partial, flat, and unknown rows", () => {
     const html = render();
     expect(html).toContain("DOGE");
     expect(html).toContain("Partial");
-    expect(html).toContain("1 unknown");
     expect(html).toContain("Flat");
     expect(html).toContain("Unknown");
     expect(html).toContain("0.48213");

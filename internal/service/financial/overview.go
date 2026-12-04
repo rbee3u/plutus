@@ -164,7 +164,7 @@ func (s *Service) applyRisk(ctx context.Context, p PortfolioContext, point *valu
 	for accountID, a := range supported {
 		if positionsKnown {
 			if measure, ok := risk.MeasureOf(a.AdjustedEquity, notionals[accountID]); ok {
-				a.RealLeverage = decimal.FormatPtr(measure.Leverage)
+				a.RealLeverage = decimal.FormatTruncatedPtr(measure.Leverage)
 			}
 		}
 		if policy == nil {

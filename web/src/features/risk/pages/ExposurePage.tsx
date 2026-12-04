@@ -3,15 +3,10 @@ import { Link, useParams } from "react-router";
 import { AlertTriangle } from "lucide-react";
 import { keys, listExposure } from "@/api";
 import type { ExposureCoverage, ExposureList } from "@/api";
-import { MOBILE_LAYOUT_QUERY } from "@/shared/lib/useMobileScrollLock";
-import { useMediaQuery } from "@/shared/lib/useMediaQuery";
 import { usePortfolioQuery } from "@/shared/lib/usePortfolioQuery";
 import { TableEmptyState } from "@/shared/ui/TableEmptyState";
 import { IssuesPanel } from "@/shared/ui/IssueList";
 import { iconSize } from "@/shared/icons/iconSizes";
-import { ExposureCards } from "../components/ExposureCards";
-import { ExposureContributions } from "../components/ExposureContributions";
-import { ExposureFilters } from "../components/ExposureFilters";
 import { ExposureSummaryBar } from "../components/ExposureSummaryBar";
 import { ExposureTable } from "../components/ExposureTable";
 import {
@@ -87,7 +82,6 @@ export function ExposurePage() {
   });
   const data = query.data;
   const detailId = useId();
-  const mobile = useMediaQuery(MOBILE_LAYOUT_QUERY);
   const scope = [platform, identityId, symbol, offset, data?.context.cycleId ?? ""].join("\u0000");
   const [openState, setOpenState] = useState<{ scope: string; key: string | null }>({
     scope: "",
@@ -141,44 +135,21 @@ export function ExposurePage() {
           filtered={filters.hasFilters}
         />
       ) : null}
-      <ExposureFilters filters={filters} />
       {data ? <CoverageNotice coverage={data.coverage} /> : null}
-      {mobile ? (
-        rows.length > 0 ? (
-          <ExposureCards
-            rows={rows}
-            openKey={open}
-            detailId={detailId}
-            onToggle={toggle}
-            cycleId={data?.context.cycleId ?? ""}
-            platform={platform || undefined}
-            identityId={identityId || undefined}
-            timezone={data?.context.timezone}
-          />
-        ) : (
-          <div className={styles.exposureMobileEmpty}>{empty}</div>
-        )
-      ) : (
-        <ExposureTable
-          rows={rows}
-          platforms={filters.platforms.data?.items}
-          timezone={data?.context.timezone}
-          openKey={open}
-          detailId={detailId}
-          onToggle={toggle}
-          busy={query.isFetching}
-          empty={empty}
-          renderDetail={(row) => (
-            <ExposureContributions
-              symbol={row.canonicalAssetSymbol}
-              cycleId={data?.context.cycleId ?? ""}
-              platform={platform || undefined}
-              identityId={identityId || undefined}
-              timezone={data?.context.timezone}
-            />
-          )}
-        />
-      )}
+      <ExposureTable
+        rows={rows}
+        platforms={filters.platforms.data?.items}
+        filters={filters}
+        timezone={data?.context.timezone}
+        cycleId={data?.context.cycleId ?? ""}
+        platform={platform || undefined}
+        identityId={identityId || undefined}
+        openKey={open}
+        detailId={detailId}
+        onToggle={toggle}
+        busy={query.isFetching}
+        empty={empty}
+      />
       <TableFilterFooter
         page={data?.page}
         onPageChange={filters.page}

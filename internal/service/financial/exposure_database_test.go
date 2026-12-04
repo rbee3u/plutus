@@ -106,14 +106,14 @@ func TestExposureDatabaseAggregatesAcrossAccountsAndKeepsDualPrincipal(t *testin
 		rows[row.CanonicalAssetSymbol] = row
 	}
 	btc := rows["BTC"]
-	if btc.NetQuantity == nil || *btc.NetQuantity != "1.3" || btc.AccountCount != 3 {
+	if btc.NetQuantity == nil || *btc.NetQuantity != "1.3" || btc.PlatformCount != 1 || btc.IdentityCount != 1 || btc.AccountCount != 3 {
 		t.Fatalf("BTC row = %+v", btc)
 	}
 	if btc.PriceUSD == nil || *btc.PriceUSD != "60000" || btc.ValueUSD == nil || *btc.ValueUSD != "78000" {
 		t.Fatalf("BTC value = %+v", btc)
 	}
 	usdt := rows["USDT"]
-	if usdt.NetQuantity == nil || *usdt.NetQuantity != "1060" || usdt.AccountCount != 2 {
+	if usdt.NetQuantity == nil || *usdt.NetQuantity != "1060" || usdt.PlatformCount != 1 || usdt.IdentityCount != 1 || usdt.AccountCount != 2 {
 		t.Fatalf("USDT row = %+v", usdt)
 	}
 	if usdt.ValueUSD == nil || *usdt.ValueUSD != "1060" {

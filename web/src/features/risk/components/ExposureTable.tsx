@@ -15,6 +15,8 @@ import { DataTable, type DataColumn, type DataRow } from "@/shared/ui/DataTable"
 import { HoverDetails } from "@/shared/ui/HoverDetails";
 import { NumericText } from "@/shared/ui/NumericText";
 import { ObservedCell } from "@/shared/ui/ObservedCell";
+import { HoldingsFilterHeader, type HoldingsFilters } from "@/features/holdings/filters";
+import { ExposureDetailRows } from "./ExposureDetailRows";
 import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 
@@ -60,13 +62,13 @@ function priceCell(row: ExposureRow, platforms?: Platform[]) {
   );
 }
 
-function accountsCell(row: ExposureRow) {
+function countCell(value: number, singular: string, plural: string, meta?: string) {
+  const label = `${formatCount(value)} ${value === 1 ? singular : plural}${
+    meta ? `, ${meta}` : ""
+  }`;
   return (
-    <span className={styles.exposureAccounts}>
-      <NumericText>{formatCount(row.accountCount)}</NumericText>
-      {row.unknownAccountCount > 0 ? (
-        <span className={shared.cellMeta}>{row.unknownAccountCount} unknown</span>
-      ) : null}
+    <span className={styles.exposureCount} title={label} aria-label={label}>
+      {formatCount(value)}
     </span>
   );
 }
@@ -109,55 +111,106 @@ function toggleButton(
   );
 }
 
-const EXPOSURE_COLUMNS: DataColumn[] = [
-  { key: "expand", header: "", width: "34px" },
-  { key: "asset", header: "Asset", width: "190px" },
-  { key: "net", header: "Net exposure", numeric: true, width: "170px" },
-  { key: "price", header: "Price (USD)", numeric: true, width: "140px" },
-  { key: "value", header: "Value (USD)", numeric: true, width: "150px" },
-  { key: "accounts", header: "Accounts", numeric: true, width: "120px" },
-  { key: "issues", header: "Issues", nowrap: true, width: "110px" },
-];
+function endHeader(content: ReactNode) {
+  return <div className={styles.exposureHeaderEnd}>{content}</div>;
+}
+
+function exposureColumns(filters?: HoldingsFilters): DataColumn[] {
+  return [
+    {
+      key: "asset",
+      header: "Asset",
+      width: "150px",
+      headerContent: filters ? (
+        <HoldingsFilterHeader label="Asset" filterKey="symbol" filters={filters} />
+      ) : undefined,
+    },
+    {
+      key: "platformCount",
+      header: "Platform",
+      width: "95px",
+      headerContent: filters
+        ? endHeader(
+            <HoldingsFilterHeader label="Platform" filterKey="platform" filters={filters} />,
+          )
+        : undefined,
+    },
+    {
+      key: "identityCount",
+      header: "Identity",
+      width: "115px",
+      headerContent: filters
+        ? endHeader(
+            <HoldingsFilterHeader label="Identity" filterKey="identityId" filters={filters} />,
+          )
+        : undefined,
+    },
+    {
+      key: "accountCount",
+      header: "Account",
+      width: "130px",
+      headerContent: endHeader("Account"),
+    },
+    { key: "net", header: "Net exposure", numeric: true, width: "120px" },
+    { key: "price", header: "Price (USD)", numeric: true, width: "130px" },
+    { key: "value", header: "Value (USD)", numeric: true, width: "130px" },
+    { key: "issues", header: "Issues", nowrap: true, width: "110px" },
+  ];
+}
 
 export function ExposureTable({
   rows,
   platforms,
+  filters,
   timezone,
+  cycleId,
+  platform,
+  identityId,
   openKey,
   detailId,
   onToggle,
-  renderDetail,
   empty,
   busy,
 }: {
   rows: ExposureRow[];
   platforms?: Platform[];
+  filters?: HoldingsFilters;
   timezone?: string;
+  cycleId: string;
+  platform?: string;
+  identityId?: string;
   openKey: string | null;
   detailId: string;
   onToggle: (key: string) => void;
-  renderDetail: (row: ExposureRow) => ReactNode;
   empty: ReactNode;
   busy?: boolean;
 }) {
   return (
     <DataTable
       caption="Portfolio exposure by canonical asset"
-      columns={EXPOSURE_COLUMNS}
+      columns={exposureColumns(filters)}
       tableLayout="auto"
+      tableMinWidth="980px"
       busy={busy}
       rows={rows.map((row): DataRow => {
         const open = openKey === row.canonicalAssetSymbol;
         const rowDetailId = `${detailId}-${row.canonicalAssetSymbol}`;
+        const unknown =
+          row.unknownAccountCount > 0
+            ? `${formatCount(row.unknownAccountCount)} unknown`
+            : undefined;
         return {
           id: row.canonicalAssetSymbol,
-          expand: toggleButton(row, open, rowDetailId, onToggle),
           asset: (
             <span className={styles.exposureAsset}>
+              {toggleButton(row, open, rowDetailId, onToggle)}
               <span>{row.canonicalAssetSymbol}</span>
               <ExposureBadges row={row} />
             </span>
           ),
+          platformCount: countCell(row.platformCount, "platform", "platforms"),
+          identityCount: countCell(row.identityCount, "identity", "identities"),
+          accountCount: countCell(row.accountCount, "account", "accounts", unknown),
           net: netCell(row),
           price: priceCell(row, platforms),
           value:
@@ -166,18 +219,29 @@ export function ExposureTable({
             ) : (
               formatUsd(row.valueUsd)
             ),
-          accounts: accountsCell(row),
           issues: contributionIssues(row, timezone),
         };
       })}
       openKey={openKey ?? undefined}
       detailId={openKey ? `${detailId}-${openKey}` : undefined}
-      renderDetail={(dataRow) => {
+      renderDetailRows={(dataRow, rowDetailId) => {
         const row = rows.find((item) => item.canonicalAssetSymbol === dataRow.id);
-        return row ? renderDetail(row) : null;
+        return row ? (
+          <ExposureDetailRows
+            symbol={row.canonicalAssetSymbol}
+            cycleId={cycleId}
+            priceUsd={row.priceUsd}
+            platform={platform}
+            identityId={identityId}
+            timezone={timezone}
+            detailId={rowDetailId}
+          />
+        ) : null;
       }}
       onRowClick={onToggle}
-      rowClassName={(row) => (row.id === openKey ? shared.openRow : undefined)}
+      rowClassName={(row) =>
+        `${styles.exposureSummaryRow}${row.id === openKey ? ` ${shared.openRow}` : ""}`
+      }
       empty={empty}
     />
   );
