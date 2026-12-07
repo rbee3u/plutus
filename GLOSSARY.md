@@ -107,6 +107,11 @@ an inverse contract. _Avoid_: contract count, mark-derived settlement amount.
 position, or allocated funds excluding unrealized PnL for an isolated position.
 _Avoid_: shared collateral allocation, account margin requirement.
 
+**liquidation price**: A mark price reported by a platform at which a position
+or account may be liquidated. It may be an account- or risk-unit-level estimate
+under cross or portfolio margin and is never calculated by Plutus. _Avoid_:
+liquidation level, margin call price.
+
 **real leverage**: An account-level display ratio for supported accounts: the
 absolute USD notional of every open position divided by adjusted equity from the
 same account report. Supported scopes are Binance portfolio margin, Binance

@@ -70,10 +70,17 @@ func TestNewAdapterFixturesStoreAndValue(t *testing.T) {
 						return
 					}
 					_ = conn.Write(ctx, websocket.MessageText, []byte(`{"event":"challenge","message":"test"}`))
-					if _, _, err := conn.Read(ctx); err != nil {
+					_, body, err := conn.Read(ctx)
+					if err != nil {
 						return
 					}
-					_ = conn.Write(ctx, websocket.MessageText, answers[(fixture.Request{Service: "futures-ws", Method: "WS", Path: "/ws/v1/balances_snapshot"}).Key()].Body)
+					var subscription map[string]string
+					_ = json.Unmarshal(body, &subscription)
+					path := "/ws/v1/balances_snapshot"
+					if subscription["feed"] == "open_positions" {
+						path = "/ws/v1/open_positions"
+					}
+					_ = conn.Write(ctx, websocket.MessageText, answers[(fixture.Request{Service: "futures-ws", Method: "WS", Path: path}).Key()].Body)
 					return
 				}
 

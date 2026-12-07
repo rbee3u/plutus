@@ -1,0 +1,45 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official open_positions WebSocket feed contract for offline tests; values and combinations are illustrative. See the Platform sample inventory.",
+  "request": {
+    "service": "futures-ws",
+    "method": "WS",
+    "path": "/ws/v1/open_positions"
+  },
+  "body": {
+    "feed": "open_positions",
+    "account": "REDACTED_ACCOUNT_1",
+    "seq": 1,
+    "timestamp": 1700000000000,
+    "positions": [
+      {
+        "instrument": "PI_XBTUSD",
+        "balance": -10000,
+        "entry_price": 9392.749993345933,
+        "mark_price": 12000,
+        "liquidation_threshold": 12000
+      },
+      {
+        "instrument": "FI_XBTUSD_220930",
+        "balance": 20000,
+        "entry_price": 9399.749966754434,
+        "mark_price": 5000,
+        "liquidation_threshold": 5000
+      },
+      {
+        "instrument": "PF_XBTUSD",
+        "balance": 1,
+        "entry_price": 570,
+        "mark_price": 580,
+        "liquidation_threshold": 0
+      },
+      {
+        "instrument": "PF_ETHUSD",
+        "balance": 2,
+        "entry_price": 1600,
+        "mark_price": 1500,
+        "liquidation_threshold": 1000
+      }
+    ]
+  }
+}

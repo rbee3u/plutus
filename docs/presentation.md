@@ -535,12 +535,27 @@ not used for valuation.
 ### Futures
 
 Columns are `Platform`, `Identity`, `Account`, `Symbol`, `Side`, `Size`,
-`Entry price`, `Mark price`, `Unrealized PnL`, `Margin`, and `Issues`.
+`Entry price`, `Mark price`, `Liq. price`, `Unrealized PnL`, `Margin`, and
+`Issues`.
 
 Entry price and mark price disclose their corresponding USD notional in a
 `Notional: $...` popover on hover, focus, or click when their price is
 available. Missing prices display a static `—` without popovers; unavailable
 notionals display `Notional: —`.
+
+Liquidation price is the platform-reported mark price at which a position or
+account may be liquidated. It is displayed only when positive; zero, negative,
+and absent values display `—` with a hover, focus, or click explanation. Plutus
+never calculates this price. Cross margin values are estimates that move with
+shared collateral; portfolio margin values are risk-unit or account-level
+estimates, except an actual isolated position. The explanation states that
+limitation. The same disclosure reports `Liquidation price is 12.4% above Mark.`
+or `below Mark.`, using the displayed Mark price; at equality it reads `at
+Mark.` The percentage is a display derivation, not a risk score, and is omitted
+when either price is missing or nonpositive. The visible header is `Liq.
+price`; its accessible name is `Liquidation price`. Missing values do not enter
+Issues and do not make the notional totals incomplete. The compact account
+table uses the same column and disclosure.
 
 Symbol disclosures reuse the Catalog futures values in column order: base,
 quote, settle, delivery expiry as a portfolio-local time without a timezone

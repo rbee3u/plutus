@@ -99,6 +99,15 @@ without a core-data alarm. Portfolio margin does not itself make an individual
 initial requirement unavailable, and shared collateral or risk-unit requirements
 are never allocated across positions.
 
+Liquidation price is an optional platform-reported measure; it is never
+calculated. A positive reported value is displayed; zero, negative, and absent
+values are unknown. Cross and portfolio margin may report an account- or
+risk-unit-level estimate, except an actual isolated position. Missing values do
+not make position notional, margin, or totals incomplete and never become zero.
+Kraken reports it from its open-positions feed; a failed position feed follows
+the failed position read and compatible stale rules. Source mapping and
+deprecation status belong to the platform mapping.
+
 A verified platform-specific calculation may supply a missing requirement; there
 is no universal notional/leverage formula. Source interpretation and supported
 calculations belong in the provenance mappings:

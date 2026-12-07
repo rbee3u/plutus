@@ -9,17 +9,21 @@ balance result.
 
 ## Current evidence
 
-**11 reviewed responses**, recorded and owner-reviewed on 2026-10-01. The owner
-declares unified wallet; WS independently confirms `unified_balances=true`.
-Cross and isolated wallet settings are not identity margin modes. Spot
-`query-funds` and futures `READ_ONLY` / `NO_ACCESS` permissions are directly
-observed; separately masked references do not prove shared credential ownership.
+**12 reviewed responses**: 11 recorded and owner-reviewed on 2026-10-01, and one
+`ws_v1_open_positions` snapshot recorded on 2026-12-08. The owner declares
+unified wallet; WS independently confirms `unified_balances=true`. Cross and
+isolated wallet settings are not identity margin modes. Spot `query-funds` and
+futures `READ_ONLY` / `NO_ACCESS` permissions are directly observed; separately
+masked references do not prove shared credential ownership.
 
 Samples cover nonzero unified main, Coin-M, and Holding wallets; linear
 perpetual/delivery and inverse perpetual positions; and instant, bonded, and
-timed USDT earn. They are interface evidence, not a complete account report or
-an atomic asset-total proof. Plutus does not collect Kraken dual investment; the
-public API contract gap is described below.
+timed USDT earn. The 2026-12-08 open-positions snapshot adds a nonzero flexible
+short with a reported `liquidation_threshold`; a REST read eight minutes later
+matched its instrument, side, size, and entry price. They are interface
+evidence, not a complete account report or an atomic asset-total proof. Plutus
+does not collect Kraken dual investment; the public API contract gap is
+described below.
 
 ## Dual investment contract review
 
@@ -183,6 +187,27 @@ settings do not limit an interface's applicability.
   [unified](../../../internal/platform/kraken/evidence/ws_v1_balances_snapshot.unified.json);
   unified_balances=true; nonzero main/Coin-M/Holding; cross and isolated fields
   coexist; additional isolated_list array
+
+### [`futures-ws: WS /ws/v1/open_positions`](https://docs.kraken.com/exchange/api-reference/futures-websocket/open_position)
+
+- Synthetic:
+  [sample](../../../internal/platform/kraken/testdata/ws_v1_open_positions.json).
+  The synthetic tests cover `PI_`/`FI_`/`PF_` positions, a zero threshold, an
+  unmatched feed row, a failed feed read, and a malformed threshold.
+- Recorded:
+  [sample](../../../internal/platform/kraken/evidence/ws_v1_open_positions.json);
+  one nonzero flexible short (`PF_HYPEUSD`, balance -148.1) with
+  `liquidation_threshold` 810.3802414127373; the REST read eight minutes later
+  matched instrument, side, size, and entry price; account redacted. The owner
+  confirmed the threshold is expected. `liquidation_threshold` is documented as
+  the mark price at which the position will be liquidated.
+- Coverage gap: live Coin-M and vanilla positions remain unobserved; this sample
+  covers one flexible linear contract only.
+- Deprecation: the Derivatives WebSocket closes on 2027-03-01. Migration to the
+  Unified WebSocket (`positions` with `with_margin: true`, requiring a Kraken
+  Spot key/token) is tracked as a separate remaining gap; target completion
+  2027-01-31.
+- Delivery: [liquidation price delivery](../liquidation-price-delivery.md).
 
 ### [`spot: GET /0/public/AssetPairs`](https://docs.kraken.com/api-reference/market-data/get-tradable-asset-pairs)
 

@@ -37,12 +37,13 @@ const separateScenario = string(adapter.StructureKrakenSeparate)
 var allEndpoints = []endpoint{
 	epAssets, epAssetPairs, epSpotTicker, epAPIKeyInfo, epBalanceEx, epTradeBalance, epEarnStrategies,
 	epEarnAllocations, epFuturesKey, epOpenPositions, epInstruments, epFuturesTickers, epBalancesSnapshot,
+	epOpenPositionsSnapshot,
 }
 
 // accountEndpoints are the private endpoints that read an account's holdings.
 var accountEndpoints = []string{
 	epBalanceEx.String(), epTradeBalance.String(), epEarnStrategies.String(),
-	epEarnAllocations.String(), epOpenPositions.String(),
+	epEarnAllocations.String(), epOpenPositions.String(), epOpenPositionsSnapshot.String(),
 }
 
 // errorClasses is the class of each error answer, by the scenario its file name ends with: the
@@ -116,6 +117,7 @@ type replay struct {
 	files     fixtures
 	overrides map[string]string
 	snapshot  []byte
+	positions []byte
 
 	mu        sync.Mutex
 	seen      []string
@@ -127,6 +129,10 @@ func newReplay(t *testing.T, scenario string, overrides map[string]string) *repl
 	t.Helper()
 	r := &replay{t: t, files: loadFixtures(t, scenario), overrides: overrides}
 	r.snapshot, _, _ = r.answer(epBalancesSnapshot.String())
+	r.positions, _, _ = r.answer(epOpenPositionsSnapshot.String())
+	if len(r.positions) == 0 {
+		r.positions = []byte(`{"feed":"open_positions","positions":[]}`)
+	}
 	var snap struct {
 		Timestamp int64 `json:"timestamp"`
 	}
@@ -176,7 +182,6 @@ func (r *replay) answer(endpoint string) ([]byte, int, bool) {
 
 func (r *replay) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	if req.URL.Path == "/ws/v1" {
-		r.note(epBalancesSnapshot.String())
 		r.serveSnapshot(w, req)
 		return
 	}
@@ -273,9 +278,20 @@ func (r *replay) serveSnapshot(w http.ResponseWriter, req *http.Request) {
 	}
 	var subscription map[string]string
 	if json.Unmarshal(body, &subscription) != nil || subscription["signed_challenge"] != digest("test-challenge") {
-		r.t.Error("incorrect balances subscription signature")
+		r.t.Error("incorrect subscription signature")
+		return
 	}
-	_ = conn.Write(ctx, websocket.MessageText, r.snapshot)
+	_ = conn.Write(ctx, websocket.MessageText, []byte(`{"event":"subscribed","feed":"`+subscription["feed"]+`"}`))
+	switch subscription["feed"] {
+	case "balances":
+		r.note(epBalancesSnapshot.String())
+		_ = conn.Write(ctx, websocket.MessageText, r.snapshot)
+	case "open_positions":
+		r.note(epOpenPositionsSnapshot.String())
+		_ = conn.Write(ctx, websocket.MessageText, r.positions)
+	default:
+		r.t.Errorf("unexpected WebSocket feed %q", subscription["feed"])
+	}
 }
 
 // spotDigest is the Spot signature with the test secret.
@@ -738,6 +754,127 @@ func TestOptionPositionFailsTheMultiCollateralWallet(t *testing.T) {
 	}
 	if batch.Reports[0].Status != adapter.StatusFailed || batch.Reports[0].ErrorClass != adapter.ClassNormalization || batch.Reports[1].Status != adapter.StatusSucceeded {
 		t.Fatalf("an option must fail main and leave Coin-M: %+v", batch.Reports)
+	}
+}
+
+func positionAt(t *testing.T, report *adapter.AccountReport, symbol string) adapter.Position {
+	t.Helper()
+	for i := range report.Positions {
+		if report.Positions[i].FuturesContract.Symbol == symbol {
+			return report.Positions[i]
+		}
+	}
+	t.Fatalf("%s position is missing", symbol)
+	return adapter.Position{}
+}
+
+func wsReads(seen []string) int {
+	count := 0
+	for _, endpoint := range seen {
+		if endpoint == epOpenPositionsSnapshot.String() {
+			count++
+		}
+	}
+	return count
+}
+
+func TestCollectMapsLiquidationThresholds(t *testing.T) {
+	cases := []struct {
+		name      string
+		scenario  string
+		structure adapter.AccountStructure
+		accounts  []adapter.AccountType
+		multi     adapter.AccountType
+		coin      adapter.AccountType
+	}{
+		{"unified", "", adapter.StructureKrakenUnified, []adapter.AccountType{TypeMain, TypeCoinM}, TypeMain, TypeCoinM},
+		{"separate", separateScenario, adapter.StructureKrakenSeparate, []adapter.AccountType{TypeMultiM, TypeCoinM}, TypeMultiM, TypeCoinM},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newReplay(t, tc.scenario, nil)
+			batch, err := r.adapter.Collect(context.Background(), testCreds, tc.structure, tc.accounts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			reports := reportsByType(t, &batch)
+			multi, coin := reports[tc.multi], reports[tc.coin]
+			if got := value(positionAt(t, &multi, "PF_XBTUSD").LiquidationPrice); got != "<nil>" {
+				t.Fatalf("a zero threshold must stay unknown: %s", got)
+			}
+			if got := value(positionAt(t, &coin, "PI_XBTUSD").LiquidationPrice); got != "12000" {
+				t.Fatalf("inverse liquidation: %s", got)
+			}
+			if got := value(positionAt(t, &coin, "FI_XBTUSD_220930").LiquidationPrice); got != "5000" {
+				t.Fatalf("delivery liquidation: %s", got)
+			}
+			if reads := wsReads(r.seen); reads != 1 {
+				t.Fatalf("open_positions reads = %d, want 1: %v", reads, r.seen)
+			}
+		})
+	}
+}
+
+func TestOpenPositionsFeedUnmatchedRowsKeepLiquidationUnknown(t *testing.T) {
+	r := newReplay(t, "", map[string]string{
+		epOpenPositionsSnapshot.String(): `{"feed":"open_positions","positions":[{"instrument":"PF_XBTUSD","balance":1,"liquidation_threshold":400}]}`,
+	})
+	batch, err := r.adapter.Collect(context.Background(), testCreds, adapter.StructureKrakenUnified, []adapter.AccountType{TypeMain, TypeCoinM})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reports := reportsByType(t, &batch)
+	mainReport, coinReport := reports[TypeMain], reports[TypeCoinM]
+	if got := value(positionAt(t, &mainReport, "PF_XBTUSD").LiquidationPrice); got != "400" {
+		t.Fatalf("matched liquidation: %s", got)
+	}
+	for _, symbol := range []string{"PI_XBTUSD", "FI_XBTUSD_220930"} {
+		if got := value(positionAt(t, &coinReport, symbol).LiquidationPrice); got != "<nil>" {
+			t.Fatalf("%s unmatched row liquidation: %s", symbol, got)
+		}
+	}
+}
+
+func TestOpenPositionsFeedFailureFailsBothWalletFamiliesOnce(t *testing.T) {
+	r := newReplay(t, "", map[string]string{
+		epOpenPositionsSnapshot.String(): `{"feed":"open_positions","positions":null}`,
+	})
+	batch, err := r.adapter.Collect(context.Background(), testCreds, adapter.StructureKrakenUnified, []adapter.AccountType{TypeMain, TypeCoinM})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batch.Reports) != 2 {
+		t.Fatalf("reports = %d", len(batch.Reports))
+	}
+	for i := range batch.Reports {
+		report := &batch.Reports[i]
+		if report.Status != adapter.StatusFailed || report.ErrorClass != adapter.ClassNormalization || !strings.Contains(report.ErrorDetail, "positions") {
+			t.Fatalf("failed feed report %+v", report)
+		}
+	}
+	if reads := wsReads(r.seen); reads != 1 {
+		t.Fatalf("open_positions reads = %d, want 1: %v", reads, r.seen)
+	}
+}
+
+func TestOpenPositionsFeedMalformedThresholdFailsNormalization(t *testing.T) {
+	r := newReplay(t, "", map[string]string{
+		epOpenPositionsSnapshot.String(): `{"feed":"open_positions","positions":[
+			{"instrument":"PF_XBTUSD","balance":1,"liquidation_threshold":"oops"},
+			{"instrument":"PI_XBTUSD","balance":-10000,"liquidation_threshold":12000},
+			{"instrument":"FI_XBTUSD_220930","balance":20000,"liquidation_threshold":5000}
+		]}`,
+	})
+	batch, err := r.adapter.Collect(context.Background(), testCreds, adapter.StructureKrakenUnified, []adapter.AccountType{TypeMain, TypeCoinM})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batch.Reports) != 2 || batch.Reports[0].Status != adapter.StatusFailed || batch.Reports[0].ErrorClass != adapter.ClassNormalization ||
+		!strings.Contains(batch.Reports[0].ErrorDetail, "liquidation_threshold") {
+		t.Fatalf("malformed threshold report %+v", batch.Reports)
+	}
+	if batch.Reports[1].Status != adapter.StatusSucceeded {
+		t.Fatalf("Coin-M should not inherit the malformed flexible threshold: %+v", batch.Reports[1])
 	}
 }
 

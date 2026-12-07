@@ -5,7 +5,7 @@ import type { PositionList, PositionRow } from "../src/api/generated/types.gen";
 
 const portfolioId = "00000000-0000-7000-8000-000000000001";
 const position: PositionRow = {
-  liquidationPrice: null,
+  liquidationPrice: "48000",
   unrealizedPnl: null,
   accountId: "00000000-0000-7000-8000-000000000003",
   accountName: "Trading",
@@ -62,6 +62,7 @@ const delivery: PositionRow = {
 const calculated: PositionRow = {
   ...position,
   displayLeverage: null,
+  liquidationPrice: null,
   futuresSymbol: "ZECUSDT",
   kind: "linear_perpetual",
   platform: "binance",
@@ -113,6 +114,7 @@ const isolated: PositionRow = {
 const unavailable: PositionRow = {
   ...position,
   displayLeverage: null,
+  liquidationPrice: null,
   marginUnavailableCode: "shared_portfolio_margin",
   futuresSymbol: "BTCUSDT",
   positionKey: "BTCUSDT:0",
@@ -187,6 +189,7 @@ test("Position details work with hover, keyboard, click, scroll, and narrow tabl
     "Size",
     "Entry price",
     "Mark price",
+    "Liq. price",
     "Unrealized PnL",
     "Margin",
     "Issues",
@@ -208,6 +211,7 @@ test("Position details work with hover, keyboard, click, scroll, and narrow tabl
   await page.keyboard.press("Escape");
   const row = page.getByRole("row").filter({ has: symbol });
   await expect(row.getByRole("cell").nth(6)).toHaveText("50,000.12");
+  await expect(row.getByRole("cell").nth(8)).toHaveText("48,000");
   await page
     .getByRole("button", { name: "Entry price details for BTC-USD-SWAP: 50,000.12" })
     .click();
@@ -215,6 +219,19 @@ test("Position details work with hover, keyboard, click, scroll, and narrow tabl
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Mark price details for BTC-USD-SWAP: 50,000" }).click();
   await expect(details).toHaveText("Notional: $200");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Liquidation price for BTC-USD-SWAP: 48,000/ }).click();
+  await expect(details).toContainText("Platform-reported liquidation price.");
+  await expect(details).toContainText("Liquidation price is 4% below Mark.");
+  await expect(details).toContainText(
+    "Cross margin uses shared collateral; this estimate can move with other positions.",
+  );
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Liquidation price unavailable for BTCUSDT:/ }).click();
+  await expect(details).toContainText("Liquidation price unavailable.");
+  await expect(details).toContainText(
+    "OKX portfolio margin does not provide a position liquidation price.",
+  );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Full amount" })).toHaveCount(0);
   await page.getByRole("button", { name: "Contract details for BTCUSD_261225" }).click();
@@ -286,7 +303,7 @@ test("Position details work with hover, keyboard, click, scroll, and narrow tabl
   await expect(details).toContainText("Temporary collection failure");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("columnheader")).toHaveCount(11);
+  await expect(page.getByRole("columnheader")).toHaveCount(12);
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);

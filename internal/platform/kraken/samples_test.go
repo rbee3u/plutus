@@ -11,7 +11,7 @@ import (
 )
 
 func commonSamples() []string {
-	return []string{"0_public_Assets", "0_public_AssetPairs", "0_public_Ticker", "0_private_GetApiKeyInfo", "0_private_Earn_Strategies", "0_private_Earn_Allocations", "api_auth_v1_api_keys_v3_check", "derivatives_api_v3_openpositions", "derivatives_api_v3_instruments", "derivatives_api_v3_tickers"}
+	return []string{"0_public_Assets", "0_public_AssetPairs", "0_public_Ticker", "0_private_GetApiKeyInfo", "0_private_Earn_Strategies", "0_private_Earn_Allocations", "api_auth_v1_api_keys_v3_check", "derivatives_api_v3_openpositions", "derivatives_api_v3_instruments", "derivatives_api_v3_tickers", "ws_v1_open_positions"}
 }
 
 func sampleNames(selection string) []string {

@@ -5,6 +5,7 @@ import {
   formatAmount,
   formatDecimal,
   formatLeverage,
+  formatPercent,
   parseDecimal,
   plainNumberText,
   type NumberKind,
@@ -24,6 +25,14 @@ export const POSITION_COLUMNS = [
   { key: "size", header: "Size", numeric: true, nowrap: true, width: "110px" },
   { key: "entryPrice", header: "Entry price", numeric: true, nowrap: true, width: "120px" },
   { key: "markPrice", header: "Mark price", numeric: true, nowrap: true, width: "120px" },
+  {
+    key: "liquidationPrice",
+    header: "Liquidation price",
+    headerContent: <span aria-hidden="true">Liq. price</span>,
+    numeric: true,
+    nowrap: true,
+    width: "120px",
+  },
   { key: "unrealizedPnl", header: "Unrealized PnL", numeric: true, nowrap: true, width: "130px" },
   { key: "margin", header: "Margin", numeric: true, nowrap: true, width: "118px" },
   { key: "issues", header: "Issues", nowrap: true, width: "100px" },
@@ -131,6 +140,119 @@ function priceCell(
   );
 }
 
+/** A positive platform-reported liquidation price; zero and negative values are unavailable. */
+export function liquidationPriceValue(item: PositionRow): ReturnType<typeof parseDecimal> {
+  const value = parseDecimal(item.liquidationPrice);
+  return value && value.gt(0) ? value : null;
+}
+
+/**
+ * The displayed Mark-based distance to the liquidation price. It is a display
+ * derivation from two reported prices, not a risk score or a prediction.
+ */
+export function liquidationDistance(item: PositionRow): {
+  percent: string;
+  direction: "above" | "below" | "at";
+} | null {
+  const price = liquidationPriceValue(item);
+  const mark = parseDecimal(item.markPrice);
+  if (!price || !mark || !mark.gt(0)) return null;
+  const direction = price.gt(mark) ? "above" : price.lt(mark) ? "below" : "at";
+  if (direction === "at") return { percent: "0.00%", direction };
+  return {
+    percent: formatPercent(price.minus(mark).abs().div(mark).toString()),
+    direction,
+  };
+}
+
+export function liquidationPriceDescription(item: PositionRow): string | null {
+  const distance = liquidationDistance(item);
+  if (!distance) return null;
+  if (distance.direction === "at") return "Liquidation price is at Mark.";
+  return `Liquidation price is ${distance.percent} ${distance.direction} Mark.`;
+}
+
+/** Cross and portfolio margin can liquidate shared collateral, not one position alone. */
+export function liquidationPriceCaveat(item: PositionRow): string | null {
+  if (item.portfolioMargin && item.marginSetting !== "isolated") {
+    return "Portfolio margin liquidates at the risk-unit or account level; this value is the platform's estimate.";
+  }
+  if (item.marginSetting === "cross") {
+    return "Cross margin uses shared collateral; this estimate can move with other positions.";
+  }
+  return null;
+}
+
+/** Why a successful report has no positive liquidation price. */
+export function liquidationPriceUnavailableReason(item: PositionRow): string {
+  if (item.platform === "kraken") {
+    return "Kraken reported no liquidation threshold for this position. A zero threshold is unavailable.";
+  }
+  if (item.portfolioMargin && item.marginSetting !== "isolated") {
+    switch (item.platform) {
+      case "binance":
+        return "Binance portfolio margin reported no position liquidation price for this risk unit.";
+      case "okx":
+        return "OKX portfolio margin does not provide a position liquidation price.";
+      case "bybit":
+        return "Bybit portfolio margin does not provide a position liquidation price.";
+      default:
+        return "Portfolio margin did not report a position liquidation price.";
+    }
+  }
+  if (item.platform === "bybit") {
+    return "Bybit reported no liquidation price; it omits the estimate when it falls outside the contract price limits.";
+  }
+  if (item.marginSetting === "cross") {
+    return "Cross margin uses shared collateral; the platform reported no position liquidation price.";
+  }
+  return "The platform reported no liquidation price for this position.";
+}
+
+function liquidationPriceSource(item: PositionRow): string {
+  return item.platform === "kraken"
+    ? "Reported by Kraken's open-positions feed."
+    : "Platform-reported liquidation price.";
+}
+
+function liquidationPriceCell(item: PositionRow) {
+  const price = liquidationPriceValue(item);
+  if (!price) {
+    const reason = liquidationPriceUnavailableReason(item);
+    return (
+      <HoverDetails
+        label={<span className={shared.muted}>—</span>}
+        name={`Liquidation price unavailable for ${item.futuresSymbol}: ${reason}`}
+      >
+        <p>Liquidation price unavailable.</p>
+        <p className={shared.cellMeta}>{reason}</p>
+      </HoverDetails>
+    );
+  }
+  const priceText = presentNumber(item.liquidationPrice, "price").text;
+  const distance = liquidationPriceDescription(item);
+  const caveat = liquidationPriceCaveat(item);
+  return (
+    <HoverDetails
+      label={<NumericText>{priceText}</NumericText>}
+      name={`Liquidation price for ${item.futuresSymbol}: ${plainNumberText(priceText)}${
+        distance ? `. ${distance}` : ""
+      }`}
+    >
+      <p>
+        {liquidationPriceSource(item)}
+        {distance ? (
+          <>
+            <br />
+            {distance}
+          </>
+        ) : null}
+      </p>
+      {caveat ? <p className={shared.cellMeta}>{caveat}</p> : null}
+    </HoverDetails>
+  );
+}
+
 export function positionRow(item: PositionRow, timezone?: string): DataRow {
   const delivery = item.kind.endsWith("_delivery");
   const marginLabel =
@@ -183,6 +305,7 @@ export function positionRow(item: PositionRow, timezone?: string): DataRow {
       "Mark price details",
       item.futuresSymbol,
     ),
+    liquidationPrice: liquidationPriceCell(item),
     margin: (
       <HoverDetails
         className={shared.positionMarginTrigger}

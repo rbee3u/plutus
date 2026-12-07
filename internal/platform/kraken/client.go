@@ -52,8 +52,8 @@ type endpoint struct {
 func (e endpoint) String() string { return e.method + " " + e.path }
 
 // Every endpoint the adapter and the recorder call. All are read-only: the Spot private calls are
-// POST only because Kraken signs a form body, and the WebSocket entry is the one balances_snapshot
-// message of the futures balances feed, read and closed at once.
+// POST only because Kraken signs a form body, and each WebSocket entry is one snapshot of a futures
+// private feed, read and closed at once.
 var (
 	epAssets           = endpoint{familySpot, http.MethodGet, "/0/public/Assets", false}
 	epAssetPairs       = endpoint{familySpot, http.MethodGet, "/0/public/AssetPairs", false}
@@ -68,6 +68,9 @@ var (
 	epInstruments      = endpoint{familyFutures, http.MethodGet, "/derivatives/api/v3/instruments", false}
 	epFuturesTickers   = endpoint{familyFutures, http.MethodGet, "/derivatives/api/v3/tickers", false}
 	epBalancesSnapshot = endpoint{familyWebSocket, "WS", "/ws/v1/balances_snapshot", true}
+	// epOpenPositionsSnapshot is the futures open-positions feed. Its liquidation_threshold is the
+	// only position-level liquidation price Kraken reports; the REST openpositions response has none.
+	epOpenPositionsSnapshot = endpoint{familyWebSocket, "WS", "/ws/v1/open_positions", true}
 )
 
 const (
@@ -348,8 +351,24 @@ func classify(ep endpoint, status int, name string) error {
 }
 
 // balancesSnapshot subscribes to the futures balances feed, reads the first balances_snapshot,
-// and closes the connection. The subscription is authenticated by signing Kraken's challenge.
+// and closes the connection.
 func (c *client) balancesSnapshot(ctx context.Context) (snapshot, error) {
+	body, err := c.privateSnapshot(ctx, epBalancesSnapshot, "balances", "balances_snapshot")
+	if err != nil {
+		return snapshot{}, err
+	}
+	var out snapshot
+	if json.Unmarshal(body, &out) != nil {
+		return snapshot{}, adapter.Malformed("Kraken "+epBalancesSnapshot.String(), "the balances snapshot")
+	}
+	return out, nil
+}
+
+// privateSnapshot subscribes to one authenticated futures feed, reads its first snapshot, and
+// closes the connection. The challenge/signature flow is shared by the balances and open-positions
+// feeds. Control messages carry an event, and the subscription acknowledgement repeats the feed
+// name, so only a message without an event is the snapshot. The caller decodes the returned body.
+func (c *client) privateSnapshot(ctx context.Context, ep endpoint, subscribeFeed, snapshotFeed string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, snapshotTimeout)
 	defer cancel()
 	conn, res, err := websocket.Dial(ctx, c.a.wsURL, &websocket.DialOptions{HTTPClient: c.a.http})
@@ -357,18 +376,18 @@ func (c *client) balancesSnapshot(ctx context.Context) (snapshot, error) {
 		if res != nil && res.Body != nil {
 			_ = res.Body.Close()
 		}
-		return snapshot{}, adapter.NewError(adapter.ClassTemporary, "Kraken "+epBalancesSnapshot.String()+": the balances feed could not be reached.")
+		return nil, adapter.NewError(adapter.ClassTemporary, "Kraken "+ep.String()+": the "+subscribeFeed+" feed could not be reached.")
 	}
 	defer func() { _ = conn.CloseNow() }()
 	conn.SetReadLimit(maxResponseBytes)
-	if err := writeMessage(ctx, conn, map[string]string{"event": "challenge", "api_key": c.creds.FuturesKey()}); err != nil {
-		return snapshot{}, err
+	if err := writeMessage(ctx, conn, map[string]string{"event": "challenge", "api_key": c.creds.FuturesKey()}, ep); err != nil {
+		return nil, err
 	}
 	subscribed := false
 	for range snapshotMessages {
 		_, body, err := conn.Read(ctx)
 		if err != nil {
-			return snapshot{}, adapter.NewError(adapter.ClassTemporary, "Kraken "+epBalancesSnapshot.String()+": the balances feed ended before its snapshot.")
+			return nil, adapter.NewError(adapter.ClassTemporary, "Kraken "+ep.String()+": the "+subscribeFeed+" feed ended before its snapshot.")
 		}
 		var env struct {
 			Event   string `json:"event"`
@@ -376,50 +395,46 @@ func (c *client) balancesSnapshot(ctx context.Context) (snapshot, error) {
 			Feed    string `json:"feed"`
 		}
 		if json.Unmarshal(body, &env) != nil {
-			return snapshot{}, adapter.Malformed("Kraken "+epBalancesSnapshot.String(), "the feed message")
+			return nil, adapter.Malformed("Kraken "+ep.String(), "the feed message")
 		}
 		switch {
 		case env.Event == "error" || env.Event == "subscribed_failed":
-			return snapshot{}, adapter.NewError(adapter.ClassAuthorization, "Kraken "+epBalancesSnapshot.String()+": Kraken refused the read-only balances subscription.")
+			return nil, adapter.NewError(adapter.ClassAuthorization, "Kraken "+ep.String()+": Kraken refused the read-only "+subscribeFeed+" subscription.")
 		case env.Event == "challenge" && !subscribed:
 			signature, err := challengeSignature(env.Message, c.creds.FuturesSecret())
 			if err != nil {
-				return snapshot{}, err
+				return nil, err
 			}
 			subscription := map[string]string{
-				"event": "subscribe", "feed": "balances", "api_key": c.creds.FuturesKey(),
+				"event": "subscribe", "feed": subscribeFeed, "api_key": c.creds.FuturesKey(),
 				"original_challenge": env.Message, "signed_challenge": signature,
 			}
-			if err := writeMessage(ctx, conn, subscription); err != nil {
-				return snapshot{}, err
+			if err := writeMessage(ctx, conn, subscription, ep); err != nil {
+				return nil, err
 			}
 			subscribed = true
-		case env.Feed == "balances_snapshot":
+		case env.Event == "" && env.Feed == snapshotFeed:
 			if c.a.captureSnapshot != nil {
 				c.a.captureSnapshot(body)
 			}
 			if c.record != nil {
-				if err := c.record(epBalancesSnapshot, response{status: http.StatusOK, body: body}); err != nil {
-					return snapshot{}, err
+				if err := c.record(ep, response{status: http.StatusOK, body: body}); err != nil {
+					return nil, err
 				}
 			}
-			var out snapshot
-			if json.Unmarshal(body, &out) != nil {
-				return snapshot{}, adapter.Malformed("Kraken "+epBalancesSnapshot.String(), "the balances snapshot")
-			}
-			return out, nil
+			return body, nil
 		}
 	}
-	return snapshot{}, adapter.Malformed("Kraken "+epBalancesSnapshot.String(), "a balances snapshot within the first messages")
+	return nil, adapter.Malformed("Kraken "+ep.String(), "a "+snapshotFeed+" snapshot within the first messages")
 }
 
-func writeMessage(ctx context.Context, conn *websocket.Conn, value map[string]string) error {
+func writeMessage(ctx context.Context, conn *websocket.Conn, value map[string]string, ep endpoint) error {
 	body, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
 	if conn.Write(ctx, websocket.MessageText, body) != nil {
-		return adapter.NewError(adapter.ClassTemporary, "Kraken "+epBalancesSnapshot.String()+": the balances feed request failed.")
+		return adapter.NewError(adapter.ClassTemporary, "Kraken "+ep.String()+": the feed request failed.")
 	}
 	return nil
 }

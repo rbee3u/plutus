@@ -180,7 +180,8 @@ type run struct {
 	// Earn-only runs do not need a wallet snapshot.
 	snapshot *snapshot
 	// open caches the open positions and their contracts, shared by main or Multi-M and Coin-M.
-	open *openBook
+	open    *openBook
+	openErr error
 }
 
 // Collect checks structure through the futures snapshot when wallet accounts

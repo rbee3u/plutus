@@ -15,8 +15,11 @@ func sensitive(key string) bool {
 }
 
 func sensitiveResponse(path, key string) bool {
-	if path == "/ws/v1/balances_snapshot" && key == "account" {
-		return true
+	switch path {
+	case "/ws/v1/balances_snapshot", "/ws/v1/open_positions":
+		if key == "account" {
+			return true
+		}
 	}
 	if path == "/v5/user/query-api" {
 		switch strings.ToLower(key) {

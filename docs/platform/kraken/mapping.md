@@ -47,6 +47,7 @@ inspected; use only read-only keys as required by the
 | Account structure check; main in unified wallet, Multi-M, Coin-M, Derivatives holding    | Futures WebSocket `wss://futures.kraken.com/ws/v1`, feed `balances`, its first `balances_snapshot`                                                              | Yes (signed challenge) |
 | Main in separate wallets                                                                 | Spot `POST /0/private/BalanceEx`, `POST /0/private/TradeBalance` with `asset=ZUSD`                                                                              | Yes                    |
 | Positions, read once per run                                                             | Futures `GET /derivatives/api/v3/openpositions`                                                                                                                 | Yes                    |
+| Liquidation prices, read once per run and only when a position is open                   | Futures WebSocket `wss://futures.kraken.com/ws/v1`, feed `open_positions`, its first snapshot                                                                   | Yes (signed challenge) |
 | Futures contracts and mark prices, fetched once per run and only when a position is open | Futures `GET /derivatives/api/v3/instruments?contractType=all`, `GET /derivatives/api/v3/tickers`                                                               | No                     |
 | `earn`                                                                                   | Spot `POST /0/private/Earn/Strategies`, following `next_cursor`; `POST /0/private/Earn/Allocations` with `converted_asset=USD` and `hide_zero_allocations=true` | Yes                    |
 | Asset names                                                                              | Spot `GET /0/public/Assets`                                                                                                                                     | No                     |
@@ -59,14 +60,16 @@ inspected; use only read-only keys as required by the
 - Futures private requests carry `APIKey` and `Authent`: the Base64 HMAC-SHA512
   of SHA-256(query + path without `/derivatives`), keyed with the decoded
   futures secret.
-- The balances feed opens with a `challenge` request; the `subscribe` message
-  carries the challenge signed like `Authent`. The adapter reads the first
-  `balances_snapshot`, within 30 messages and 20 seconds, and closes the
-  connection.
+- Each private WebSocket feed opens with a `challenge` request; the `subscribe`
+  message carries the challenge signed like `Authent`. The adapter reads the
+  first `balances_snapshot` or `open_positions` snapshot, within 30 messages and
+  20 seconds, and closes the connection. The open-positions feed is read only
+  when the REST positions list is nonempty.
 - With every account selected, a unified wallet run reads one balances snapshot
-  and makes three signed REST calls (earn strategies, one more per additional
-  page; earn allocations; open positions) and three to five public ones.
-  Separate wallets add BalanceEx and TradeBalance.
+  and, when a position is open, one open-positions snapshot; it makes three
+  signed REST calls (earn strategies, one more per additional page; earn
+  allocations; open positions) and three to five public ones. Separate wallets
+  add BalanceEx and TradeBalance.
 
 ## Account structure check
 
@@ -208,17 +211,34 @@ contracts, belong to the multi-collateral wallet: `main` in unified wallet,
 `multi_m` in separate wallets. Inverse and vanilla futures belong to `coin_m`;
 routing uses the futures contract type, not its symbol prefix or expiry.
 
-| Plutus column                             | Source                                                                                                                                                                           |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `position_key`                            | `<symbol>:<side>`, such as `PF_DOGEUSD:long`                                                                                                                                     |
-| `side`                                    | `side`, `long` or `short`                                                                                                                                                        |
-| `source_quantity`, `source_quantity_unit` | `abs(size)` in contracts                                                                                                                                                         |
-| `entry_price`                             | `price`                                                                                                                                                                          |
-| `mark_price`                              | `markPrice` from futures tickers                                                                                                                                                 |
-| `unrealized_pnl`                          | `unrealizedPnl` when `pnlCurrency` is the settlement coin, or a USD equivalent for a USD-settled contract; a flexible position without `pnlCurrency` reports USD. Null otherwise |
-| `liquidation_price`, `leverage`           | Not mapped                                                                                                                                                                       |
+| Plutus column                             | Source                                                                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `position_key`                            | `<symbol>:<side>`, such as `PF_DOGEUSD:long`                                                                                                                                         |
+| `side`                                    | `side`, `long` or `short`                                                                                                                                                            |
+| `source_quantity`, `source_quantity_unit` | `abs(size)` in contracts                                                                                                                                                             |
+| `entry_price`                             | `price`                                                                                                                                                                              |
+| `mark_price`                              | `markPrice` from futures tickers                                                                                                                                                     |
+| `unrealized_pnl`                          | `unrealizedPnl` when `pnlCurrency` is the settlement coin, or a USD equivalent for a USD-settled contract; a flexible position without `pnlCurrency` reports USD. Null otherwise     |
+| `liquidation_price`                       | `liquidation_threshold` from the `open_positions` feed, matched by `instrument` and the sign of `balance`; `0`, empty, and absent are null; cross values are account-level estimates |
+| `leverage`                                | Not mapped                                                                                                                                                                           |
 
 - Rows with `size = 0` are dropped.
+- The REST `openpositions` response has no liquidation field. The
+  [`open_positions` feed](https://docs.kraken.com/exchange/api-reference/futures-websocket/open_position)
+  defines `liquidation_threshold` as the mark price of the contract at which the
+  position will be liquidated. A position without a matching feed row keeps a
+  null liquidation price: the REST positions and the feed are separate,
+  non-atomic reads. A malformed threshold fails the position's report with
+  `normalization`; a failed feed read fails the futures account's position read
+  and follows the compatible stale rules.
+- The Derivatives WebSocket is deprecated and closes on 2027-03-01. The adapter
+  uses it for both the `balances` and `open_positions` feeds. The migration to
+  the
+  [Unified WebSocket](https://docs.kraken.com/exchange/api-reference/unified-websocket)
+  (`positions` with `with_margin: true`) is a separate task and requires a
+  Kraken Spot API key and token; futures-only identities would need a Spot key.
+  Target migration completion is 2027-01-31, verification 2027-02-15, before the
+  feed closes.
 - An open option position fails the multi-collateral report with
   `normalization`: Plutus has no futures contract kind for options.
 - A position whose contract is missing from the futures contract list, or has an

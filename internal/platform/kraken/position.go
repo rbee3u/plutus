@@ -2,6 +2,7 @@ package kraken
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -30,6 +31,21 @@ type openPosition struct {
 	Price         number `json:"price"`
 	UnrealizedPnl number `json:"unrealizedPnl"`
 	PnlCurrency   string `json:"pnlCurrency"`
+	// LiquidationThreshold is filled from the open_positions feed, which REST does not report.
+	LiquidationThreshold number `json:"-"`
+}
+
+// wsOpenPositions is the open_positions feed snapshot. balance is signed: positive is long,
+// negative is short. liquidation_threshold is the mark price at which Kraken will liquidate the
+// position; zero or absent means no position-level threshold was reported.
+type wsOpenPositions struct {
+	Positions []wsOpenPosition `json:"positions"`
+}
+
+type wsOpenPosition struct {
+	Instrument           string `json:"instrument"`
+	Balance              number `json:"balance"`
+	LiquidationThreshold number `json:"liquidation_threshold"`
 }
 
 // nativeInstrument is the contract metadata futures instruments reports.
@@ -57,12 +73,26 @@ type openBook struct {
 	tickers           map[string]futuresTicker
 }
 
-// book reads the open positions once per run; the contract lists are fetched only when a position
-// is open.
+// book reads the open positions once per run; the contract lists and the liquidation feed are read
+// only when a position is open. A failed read is cached so a second wallet family does not repeat
+// the same failing request.
 func (r *run) book(ctx context.Context) (*openBook, error) {
 	if r.open != nil {
 		return r.open, nil
 	}
+	if r.openErr != nil {
+		return nil, r.openErr
+	}
+	book, err := r.readBook(ctx)
+	if err != nil {
+		r.openErr = err
+		return nil, err
+	}
+	r.open = book
+	return book, nil
+}
+
+func (r *run) readBook(ctx context.Context) (*openBook, error) {
 	var open struct {
 		Positions []openPosition `json:"openPositions"`
 	}
@@ -73,33 +103,95 @@ func (r *run) book(ctx context.Context) (*openBook, error) {
 		return nil, adapter.Malformed("Kraken "+epOpenPositions.String(), "openPositions")
 	}
 	book := &openBook{positions: open.Positions}
-	if len(open.Positions) > 0 {
-		var listed struct {
-			Instruments []nativeInstrument `json:"instruments"`
-		}
-		if err := r.c.call(ctx, epInstruments, url.Values{"contractType": {"all"}}, &listed); err != nil {
-			return nil, err
-		}
-		if listed.Instruments == nil {
-			return nil, adapter.Malformed("Kraken "+epInstruments.String(), "instruments")
-		}
-		var market struct {
-			Tickers []futuresTicker `json:"tickers"`
-		}
-		if err := r.c.call(ctx, epFuturesTickers, nil, &market); err != nil {
-			return nil, err
-		}
-		book.nativeInstruments = make(map[string]nativeInstrument, len(listed.Instruments))
-		for _, row := range listed.Instruments {
-			book.nativeInstruments[row.Symbol] = row
-		}
-		book.tickers = make(map[string]futuresTicker, len(market.Tickers))
-		for _, row := range market.Tickers {
-			book.tickers[row.Symbol] = row
+	if len(open.Positions) == 0 {
+		return book, nil
+	}
+	liquidation, err := r.liquidationThresholds(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range open.Positions {
+		row := &open.Positions[i]
+		if threshold, ok := liquidation[row.Symbol+":"+row.Side]; ok {
+			row.LiquidationThreshold = threshold
 		}
 	}
-	r.open = book
+	var listed struct {
+		Instruments []nativeInstrument `json:"instruments"`
+	}
+	if err := r.c.call(ctx, epInstruments, url.Values{"contractType": {"all"}}, &listed); err != nil {
+		return nil, err
+	}
+	if listed.Instruments == nil {
+		return nil, adapter.Malformed("Kraken "+epInstruments.String(), "instruments")
+	}
+	var market struct {
+		Tickers []futuresTicker `json:"tickers"`
+	}
+	if err := r.c.call(ctx, epFuturesTickers, nil, &market); err != nil {
+		return nil, err
+	}
+	book.nativeInstruments = make(map[string]nativeInstrument, len(listed.Instruments))
+	for _, row := range listed.Instruments {
+		book.nativeInstruments[row.Symbol] = row
+	}
+	book.tickers = make(map[string]futuresTicker, len(market.Tickers))
+	for _, row := range market.Tickers {
+		book.tickers[row.Symbol] = row
+	}
 	return book, nil
+}
+
+// liquidationThresholds maps REST positions to the open_positions feed by instrument and side.
+// The feed and the REST positions are separate reads, so an unmatched row keeps an unknown price
+// rather than failing the report.
+func (r *run) liquidationThresholds(ctx context.Context) (map[string]number, error) {
+	snapshot, err := r.c.openPositionsSnapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	where := "Kraken " + epOpenPositionsSnapshot.String()
+	out := make(map[string]number, len(snapshot.Positions))
+	for i := range snapshot.Positions {
+		row := &snapshot.Positions[i]
+		instrument := strings.TrimSpace(row.Instrument)
+		if instrument == "" {
+			return nil, adapter.Malformed(where, "instrument of an open position")
+		}
+		balance, err := adapter.Decimal(where, "balance of "+instrument, string(row.Balance))
+		if err != nil {
+			return nil, err
+		}
+		if balance.Sign() == 0 {
+			continue
+		}
+		side := "long"
+		if balance.Sign() < 0 {
+			side = "short"
+		}
+		key := instrument + ":" + side
+		if _, exists := out[key]; exists {
+			return nil, adapter.NewError(adapter.ClassNormalization, fmt.Sprintf("%s: position %s appears twice.", where, key))
+		}
+		out[key] = row.LiquidationThreshold
+	}
+	return out, nil
+}
+
+// openPositionsSnapshot subscribes to the futures open-positions feed and reads one snapshot.
+func (c *client) openPositionsSnapshot(ctx context.Context) (wsOpenPositions, error) {
+	body, err := c.privateSnapshot(ctx, epOpenPositionsSnapshot, "open_positions", "open_positions")
+	if err != nil {
+		return wsOpenPositions{}, err
+	}
+	var out wsOpenPositions
+	if json.Unmarshal(body, &out) != nil {
+		return wsOpenPositions{}, adapter.Malformed("Kraken "+epOpenPositionsSnapshot.String(), "the open positions snapshot")
+	}
+	if out.Positions == nil {
+		return wsOpenPositions{}, adapter.Malformed("Kraken "+epOpenPositionsSnapshot.String(), "positions")
+	}
+	return out, nil
 }
 
 // positions maps the open futures positions of one wallet family: flexible futures belong to the
@@ -225,6 +317,9 @@ func mapPosition(row *openPosition, contract *nativeInstrument, ticker *futuresT
 	if err != nil {
 		return adapter.Position{}, err
 	}
+	if _, err := adapter.OptionalDecimal("Kraken "+epOpenPositionsSnapshot.String(), "liquidation_threshold of "+row.Symbol, string(row.LiquidationThreshold)); err != nil {
+		return adapter.Position{}, err
+	}
 	out := adapter.Position{
 		PositionKey: row.Symbol + ":" + row.Side,
 		FuturesContract: adapter.FuturesContract{
@@ -242,6 +337,7 @@ func mapPosition(row *openPosition, contract *nativeInstrument, ticker *futuresT
 		SourceQuantityUnit: adapter.UnitContracts,
 		EntryPrice:         adapter.Plain(string(row.Price)),
 		MarkPrice:          adapter.Plain(string(ticker.MarkPrice)),
+		LiquidationPrice:   adapter.NonZero(string(row.LiquidationThreshold)),
 	}
 	pnlCurrency := row.PnlCurrency
 	if pnlCurrency == "" && contract.Type == typeFlexible {

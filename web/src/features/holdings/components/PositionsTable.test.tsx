@@ -6,6 +6,11 @@ import {
   POSITION_COLUMNS,
   contractDetailRows,
   entryNotionalUsd,
+  liquidationDistance,
+  liquidationPriceCaveat,
+  liquidationPriceDescription,
+  liquidationPriceUnavailableReason,
+  liquidationPriceValue,
   positionMarginDescription,
   positionRow,
 } from "./PositionsTable";
@@ -122,6 +127,7 @@ describe("shared position cells", () => {
       ["size", "Size"],
       ["entryPrice", "Entry price"],
       ["markPrice", "Mark price"],
+      ["liquidationPrice", "Liquidation price"],
       ["unrealizedPnl", "Unrealized PnL"],
       ["margin", "Margin"],
       ["issues", "Issues"],
@@ -132,6 +138,7 @@ describe("shared position cells", () => {
       size: "-200 USD",
       entryPrice: "—",
       markPrice: "50,000",
+      liquidationPrice: "—",
       unrealizedPnl: "+0.000123457 BTC",
       margin: "0.002 BTC",
       issues: "—",
@@ -194,6 +201,138 @@ describe("shared position cells", () => {
     const cell = positionRow(item, "Asia/Shanghai").margin;
     const html = renderToStaticMarkup(<>{cell}</>);
     expect(html.replace(/<[^>]*>/g, "")).toBe(expected);
+  });
+});
+
+describe("Liquidation price", () => {
+  it("formats a reported price and derives the distance from the displayed Mark", () => {
+    const item: PositionRow = {
+      ...position,
+      liquidationPrice: "48910",
+      markPrice: "61280",
+    };
+    const html = renderToStaticMarkup(<>{positionRow(item).liquidationPrice}</>);
+    expect(html.replace(/<[^>]*>/g, "")).toBe("48,910");
+    expect(liquidationPriceValue(item)?.toString()).toBe("48910");
+    expect(liquidationDistance(item)).toEqual({ percent: "20.19%", direction: "below" });
+    expect(liquidationPriceDescription(item)).toBe("Liquidation price is 20.19% below Mark.");
+  });
+  it("reports above, at Mark, and no distance when Mark is unavailable", () => {
+    const above: PositionRow = {
+      ...position,
+      liquidationPrice: "3215.6",
+      markPrice: "2944.25",
+    };
+    expect(liquidationPriceDescription(above)).toBe("Liquidation price is 9.22% above Mark.");
+    const at: PositionRow = { ...position, liquidationPrice: "2944.25", markPrice: "2944.25" };
+    expect(liquidationDistance(at)).toEqual({ percent: "0.00%", direction: "at" });
+    expect(liquidationPriceDescription(at)).toBe("Liquidation price is at Mark.");
+    expect(liquidationPriceDescription({ ...at, markPrice: null })).toBeNull();
+    expect(liquidationPriceDescription({ ...at, markPrice: "0" })).toBeNull();
+  });
+  it("treats zero, negative, and malformed prices as unavailable", () => {
+    for (const value of ["0", "-1", "not-a-number", null]) {
+      const item: PositionRow = { ...position, liquidationPrice: value };
+      expect(liquidationPriceValue(item)).toBeNull();
+      const html = renderToStaticMarkup(<>{positionRow(item).liquidationPrice}</>);
+      expect(html.replace(/<[^>]*>/g, "")).toBe("—");
+    }
+  });
+  it.each([
+    [
+      "Kraken",
+      { ...position, platform: "kraken" as const },
+      "Kraken reported no liquidation threshold for this position. A zero threshold is unavailable.",
+    ],
+    [
+      "Binance PM",
+      { ...position, platform: "binance" as const, portfolioMargin: true },
+      "Binance portfolio margin reported no position liquidation price for this risk unit.",
+    ],
+    [
+      "OKX PM",
+      { ...position, platform: "okx" as const, portfolioMargin: true },
+      "OKX portfolio margin does not provide a position liquidation price.",
+    ],
+    [
+      "Bybit PM",
+      { ...position, platform: "bybit" as const, portfolioMargin: true },
+      "Bybit portfolio margin does not provide a position liquidation price.",
+    ],
+    [
+      "Bybit cross",
+      {
+        ...position,
+        platform: "bybit" as const,
+        marginSetting: "cross" as const,
+        portfolioMargin: false,
+      },
+      "Bybit reported no liquidation price; it omits the estimate when it falls outside the contract price limits.",
+    ],
+    [
+      "cross",
+      {
+        ...position,
+        platform: "okx" as const,
+        marginSetting: "cross" as const,
+        portfolioMargin: false,
+      },
+      "Cross margin uses shared collateral; the platform reported no position liquidation price.",
+    ],
+    [
+      "isolated",
+      {
+        ...position,
+        platform: "okx" as const,
+        marginSetting: "isolated" as const,
+        portfolioMargin: false,
+      },
+      "The platform reported no liquidation price for this position.",
+    ],
+  ])("explains the missing %s value", (_, item, expected) => {
+    expect(liquidationPriceUnavailableReason(item)).toBe(expected);
+    const html = renderToStaticMarkup(<>{positionRow(item).liquidationPrice}</>);
+    expect(html.replace(/<[^>]*>/g, "")).toBe("—");
+    expect(html).toContain(
+      `aria-label="Liquidation price unavailable for BTC-USD-SWAP: ${expected}"`,
+    );
+  });
+  it("qualifies cross and portfolio margin estimates", () => {
+    expect(
+      liquidationPriceCaveat({
+        ...position,
+        marginSetting: "cross",
+        portfolioMargin: false,
+      }),
+    ).toBe("Cross margin uses shared collateral; this estimate can move with other positions.");
+    expect(
+      liquidationPriceCaveat({
+        ...position,
+        marginSetting: "cross",
+        portfolioMargin: true,
+      }),
+    ).toBe(
+      "Portfolio margin liquidates at the risk-unit or account level; this value is the platform's estimate.",
+    );
+    expect(
+      liquidationPriceCaveat({
+        ...position,
+        marginSetting: "isolated",
+        portfolioMargin: false,
+      }),
+    ).toBeNull();
+    expect(
+      liquidationPriceCaveat({
+        ...position,
+        marginSetting: "isolated",
+        portfolioMargin: true,
+      }),
+    ).toBeNull();
+  });
+  it("names the compact visible header while exposing the full accessible column name", () => {
+    const html = render(position);
+    expect(html).toContain(">Liq. price</span></th>");
+    expect(html).toContain('aria-label="Liquidation price"');
   });
 });
 

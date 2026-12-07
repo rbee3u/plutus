@@ -583,8 +583,8 @@ test("Stale futures and dual investment remain visible and a failed initial bala
       contractSize: null,
       settlementMargin: null,
       entryPrice: null,
-      markPrice: null,
-      liquidationPrice: null,
+      markPrice: "60000",
+      liquidationPrice: "48000",
       unrealizedPnl: null,
       displayLeverage: null,
       marginUnavailableCode: null,
@@ -637,8 +637,11 @@ test("Stale futures and dual investment remain visible and a failed initial bala
   await page.goto(`/p/${portfolioId}/overview`);
   await openSpot(page);
   await expect(page.getByRole("heading", { name: "Futures", exact: true })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Positions of Spot" })).toContainText("BTCUSDT");
-  await expect(page.getByRole("table", { name: "Positions of Spot" })).toContainText(/stale/i);
+  const positions = page.getByRole("table", { name: "Positions of Spot" });
+  await expect(positions).toContainText("BTCUSDT");
+  await expect(positions).toContainText(/stale/i);
+  await expect(positions.getByRole("columnheader", { name: "Liquidation price" })).toBeVisible();
+  await expect(positions).toContainText("48,000");
   await page
     .getByRole("button", { name: "Expand balances and positions for Dual account" })
     .click();

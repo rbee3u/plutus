@@ -62,7 +62,7 @@ const position: PositionRow = {
   marginUnavailableCode: null,
   contractSize: null,
   entryPrice: null,
-  liquidationPrice: null,
+  liquidationPrice: "51200",
   accountId: "00000000-0000-7000-8000-000000000101",
   accountName: "Portfolio margin",
   accountType: "portfolio_margin",
@@ -364,6 +364,9 @@ test("portfolio margin detail shows real leverage after UniMMR", async ({ page }
   await expect(tree.getByText("Real leverage", { exact: true })).toBeVisible();
   await expect(tree.getByText("1.29x", { exact: true })).toBeVisible();
   await expect(tree.getByText("UniMMR", { exact: true })).toBeVisible();
+  const positions = tree.getByRole("table", { name: "Positions of Portfolio margin" });
+  await expect(positions.getByRole("columnheader", { name: "Liquidation price" })).toBeVisible();
+  await expect(positions).toContainText("51,200");
 });
 
 test("561 raw points are paged independently of the curve and closes", async ({ page }) => {

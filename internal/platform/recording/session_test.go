@@ -202,3 +202,27 @@ func TestLogicalSnapshotAndEmptyStates(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenPositionsSnapshotRedactsAccount(t *testing.T) {
+	request := fixture.Request{Service: "futures-ws", Method: "WS", Path: "/ws/v1/open_positions"}
+	s := New(adapter.PlatformKraken, request)
+	body := `{"feed":"open_positions","account":"customer-123456789","positions":[{"instrument":"PF_XBTUSD","balance":1,"liquidation_threshold":400}]}`
+	f, err := s.Run(context.Background(), adapter.Credentials{}, func(context.Context) error {
+		s.Add(request, 0, []byte(body))
+		return nil
+	})
+	if err != nil || f == nil {
+		t.Fatalf("snapshot %+v %v", f, err)
+	}
+	if strings.Contains(string(f.Body), "customer-") || !strings.Contains(f.Notes, "account") {
+		t.Fatalf("account survived redaction: %s", f.Body)
+	}
+	var parsed struct {
+		Positions []struct {
+			LiquidationThreshold json.Number `json:"liquidation_threshold"`
+		} `json:"positions"`
+	}
+	if json.Unmarshal(f.Body, &parsed) != nil || len(parsed.Positions) != 1 || parsed.Positions[0].LiquidationThreshold != "400" {
+		t.Fatalf("business positions changed: %s", f.Body)
+	}
+}

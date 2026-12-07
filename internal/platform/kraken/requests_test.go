@@ -68,14 +68,24 @@ func TestSingleRecordingHasNoPreflightRetryOrPagination(t *testing.T) {
 }
 
 func TestSingleWebSocketRecordingNeedsNoRESTOrSpotKey(t *testing.T) {
-	r := newReplay(t, "", nil)
-	request := RecordingRequests()["ws_v1_balances_snapshot"].Request
-	f, err := r.adapter.RecordRequest(context.Background(), adapter.Credentials{Futures: testCreds.Futures}, request)
-	if err != nil || f == nil || f.Status != 0 {
-		t.Fatalf("snapshot: %v %v", f, err)
-	}
-	if len(r.seen) != 1 || r.seen[0] != epBalancesSnapshot.String() {
-		t.Fatalf("unexpected REST reads: %v", r.seen)
+	for _, tc := range []struct {
+		name     string
+		endpoint endpoint
+	}{
+		{"ws_v1_balances_snapshot", epBalancesSnapshot},
+		{"ws_v1_open_positions", epOpenPositionsSnapshot},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newReplay(t, "", nil)
+			request := RecordingRequests()[tc.name].Request
+			f, err := r.adapter.RecordRequest(context.Background(), adapter.Credentials{Futures: testCreds.Futures}, request)
+			if err != nil || f == nil || f.Status != 0 {
+				t.Fatalf("snapshot: %v %v", f, err)
+			}
+			if len(r.seen) != 1 || r.seen[0] != tc.endpoint.String() {
+				t.Fatalf("unexpected reads: %v", r.seen)
+			}
+		})
 	}
 }
 

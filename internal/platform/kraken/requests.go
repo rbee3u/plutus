@@ -12,7 +12,7 @@ import (
 )
 
 func recordingEndpoints() []endpoint {
-	return []endpoint{epAssets, epAssetPairs, epSpotTicker, epAPIKeyInfo, epBalanceEx, epTradeBalance, epEarnStrategies, epEarnAllocations, epFuturesKey, epOpenPositions, epInstruments, epFuturesTickers, epBalancesSnapshot}
+	return []endpoint{epAssets, epAssetPairs, epSpotTicker, epAPIKeyInfo, epBalanceEx, epTradeBalance, epEarnStrategies, epEarnAllocations, epFuturesKey, epOpenPositions, epInstruments, epFuturesTickers, epBalancesSnapshot, epOpenPositionsSnapshot}
 }
 
 func RecordingRequests() recording.Catalogue {
@@ -51,7 +51,11 @@ func (a *Adapter) captureRequest(ctx context.Context, creds adapter.Credentials,
 		}
 		c := a.client(creds)
 		if ep.family == familyWebSocket {
-			_, err := c.balancesSnapshot(ctx)
+			if ep == epBalancesSnapshot {
+				_, err := c.balancesSnapshot(ctx)
+				return err
+			}
+			_, err := c.openPositionsSnapshot(ctx)
 			return err
 		}
 		params := request.Query

@@ -1,0 +1,35 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-08T03:17:06.72657Z",
+  "notes": "Redacted: account.",
+  "request": {
+    "service": "futures-ws",
+    "method": "WS",
+    "path": "/ws/v1/open_positions"
+  },
+  "body": {
+    "account": "REDACTED_ACCOUNT_1",
+    "feed": "open_positions",
+    "positions": [
+      {
+        "balance": -148.1,
+        "effective_leverage": 0.0,
+        "entry_price": 76.52399448191294,
+        "fill_time": 1792571098770,
+        "index_price": 57.9288,
+        "initial_margin": 226.66407165542614,
+        "initial_margin_with_orders": 226.66407165542614,
+        "instrument": "PF_HYPEUSD",
+        "liquidation_threshold": 810.3802414127373,
+        "maintenance_margin": 113.33203582771307,
+        "mark_price": 57.93288851134,
+        "pnl": 2753.342794241851,
+        "pnl_currency": "USD",
+        "return_on_equity": 12.147239631464277,
+        "unrealized_funding": -0.015957395648407632
+      }
+    ],
+    "seq": 0,
+    "timestamp": 1796699826665
+  }
+}
