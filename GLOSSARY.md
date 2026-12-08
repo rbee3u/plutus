@@ -144,6 +144,17 @@ signed values. It is a display composition, not a valuation, net worth, hedge,
 or liquidation measure. _Avoid_: net exposure value, portfolio value, net worth,
 USD exposure, liquidation value.
 
+**average cost**: One owner-entered USD price per portfolio canonical asset,
+saved under Risk > Exposure and used only to estimate holding PnL. Empty and
+zero mean no cost. _Avoid_: entry price, cost basis, break-even price.
+
+**holding PnL**: The signed estimate
+`(exposure reference price - average cost) x net quantity` for one canonical
+asset, and the signed total of those estimates. A short position gains when the
+price falls; fees, funding, and realized profit are excluded, so it is not
+realized PnL, tax basis, or a valuation. _Avoid_: unrealized PnL, net PnL,
+profit and loss total.
+
 **stablecoin**: A canonical asset in the maintained USD-pegged set, counted
 separately in exposure value. Classification is by canonical symbol; USD, USDT,
 and USDC use 1 USD parity, while other stablecoins use their reference price.

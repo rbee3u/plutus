@@ -1,12 +1,14 @@
-import type { ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, Info } from "lucide-react";
 import type { ExposureRow, Platform } from "@/api";
 import {
   formatCount,
   formatDecimal,
   formatPrice,
+  formatSignedUsd,
   formatUsd,
   isZeroDecimal,
+  parseDecimal,
 } from "@/shared/lib/amount";
 import { platformLabel } from "@/shared/lib/usePlatforms";
 import { iconSize } from "@/shared/icons/iconSizes";
@@ -16,6 +18,7 @@ import { HoverDetails } from "@/shared/ui/HoverDetails";
 import { NumericText } from "@/shared/ui/NumericText";
 import { ObservedCell } from "@/shared/ui/ObservedCell";
 import { HoldingsFilterHeader, type HoldingsFilters } from "@/features/holdings/filters";
+import { AverageCostCell } from "./AverageCostCell";
 import { ExposureDetailRows } from "./ExposureDetailRows";
 import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
@@ -59,6 +62,22 @@ function priceCell(row: ExposureRow, platforms?: Platform[]) {
       </p>
       <p className={shared.muted}>Display-only; it is not a valuation or liquidation value.</p>
     </HoverDetails>
+  );
+}
+
+function holdingPnlCell(row: ExposureRow) {
+  if (row.holdingPnlUsd == null) return <span className={shared.muted}>—</span>;
+  const parsed = parseDecimal(row.holdingPnlUsd);
+  if (!parsed) return <span className={shared.muted}>—</span>;
+  const className = parsed.gt(0)
+    ? shared.pnlPositive
+    : parsed.lt(0)
+      ? shared.pnlNegative
+      : shared.pnlNeutral;
+  return (
+    <span className={className}>
+      <NumericText>{formatSignedUsd(row.holdingPnlUsd)}</NumericText>
+    </span>
   );
 }
 
@@ -115,12 +134,29 @@ function endHeader(content: ReactNode) {
   return <div className={styles.exposureHeaderEnd}>{content}</div>;
 }
 
+function definitionHeader(label: string, name: string, content: ReactNode) {
+  return (
+    <HoverDetails
+      name={name}
+      label={
+        <span className={styles.exposureHeaderLabel}>
+          {label}
+          <Info size={iconSize.xs} aria-hidden="true" />
+        </span>
+      }
+      preferredPlacement="below"
+    >
+      {content}
+    </HoverDetails>
+  );
+}
+
 function exposureColumns(filters?: HoldingsFilters): DataColumn[] {
   return [
     {
       key: "asset",
       header: "Asset",
-      width: "150px",
+      width: "146px",
       headerContent: filters ? (
         <HoldingsFilterHeader label="Asset" filterKey="symbol" filters={filters} />
       ) : undefined,
@@ -128,7 +164,7 @@ function exposureColumns(filters?: HoldingsFilters): DataColumn[] {
     {
       key: "platformCount",
       header: "Platform",
-      width: "95px",
+      width: "84px",
       headerContent: filters
         ? endHeader(
             <HoldingsFilterHeader label="Platform" filterKey="platform" filters={filters} />,
@@ -138,7 +174,7 @@ function exposureColumns(filters?: HoldingsFilters): DataColumn[] {
     {
       key: "identityCount",
       header: "Identity",
-      width: "115px",
+      width: "104px",
       headerContent: filters
         ? endHeader(
             <HoldingsFilterHeader label="Identity" filterKey="identityId" filters={filters} />,
@@ -148,13 +184,48 @@ function exposureColumns(filters?: HoldingsFilters): DataColumn[] {
     {
       key: "accountCount",
       header: "Account",
-      width: "130px",
+      width: "116px",
       headerContent: endHeader("Account"),
     },
-    { key: "net", header: "Net exposure", numeric: true, width: "120px" },
-    { key: "price", header: "Price (USD)", numeric: true, width: "130px" },
-    { key: "value", header: "Value (USD)", numeric: true, width: "130px" },
-    { key: "issues", header: "Issues", nowrap: true, width: "110px" },
+    { key: "net", header: "Net exposure", numeric: true, width: "112px" },
+    { key: "price", header: "Price (USD)", numeric: true, width: "106px" },
+    { key: "value", header: "Value (USD)", numeric: true, width: "116px" },
+    {
+      key: "averageCost",
+      header: "Average cost (USD)",
+      numeric: true,
+      width: "132px",
+      headerContent: endHeader(
+        definitionHeader(
+          "Average cost (USD)",
+          "Average cost definition",
+          <>
+            <p>Average purchase price per unit, entered by hand and saved for this portfolio.</p>
+            <p>It only estimates Holding PnL. Empty shows — and leaves the asset out.</p>
+          </>,
+        ),
+      ),
+    },
+    {
+      key: "holdingPnl",
+      header: "Holding PnL (USD)",
+      numeric: true,
+      width: "120px",
+      headerContent: endHeader(
+        definitionHeader(
+          "Holding PnL (USD)",
+          "Holding PnL definition",
+          <>
+            <p>
+              (Current price − Average cost) × Net exposure. A short position gains when the price
+              falls.
+            </p>
+            <p>An estimate: fees, funding, and realized profit are not included.</p>
+          </>,
+        ),
+      ),
+    },
+    { key: "issues", header: "Issues", nowrap: true, width: "92px" },
   ];
 }
 
@@ -169,6 +240,7 @@ export function ExposureTable({
   openKey,
   detailId,
   onToggle,
+  onSaveAverageCost,
   empty,
   busy,
 }: {
@@ -182,15 +254,21 @@ export function ExposureTable({
   openKey: string | null;
   detailId: string;
   onToggle: (key: string) => void;
+  onSaveAverageCost: (symbol: string, value: string | null) => Promise<void>;
   empty: ReactNode;
   busy?: boolean;
 }) {
+  const [editingSymbol, setEditingSymbol] = useState<string | null>(null);
+  const closeEditing = (symbol: string) =>
+    setEditingSymbol((current) => (current === symbol ? null : current));
+
   return (
     <DataTable
       caption="Portfolio exposure by canonical asset"
       columns={exposureColumns(filters)}
       tableLayout="auto"
-      tableMinWidth="980px"
+      tableMinWidth="1128px"
+      stickyFirstColumn
       busy={busy}
       rows={rows.map((row): DataRow => {
         const open = openKey === row.canonicalAssetSymbol;
@@ -219,6 +297,17 @@ export function ExposureTable({
             ) : (
               formatUsd(row.valueUsd)
             ),
+          averageCost: (
+            <AverageCostCell
+              symbol={row.canonicalAssetSymbol}
+              value={row.averageCostUsd}
+              editing={editingSymbol === row.canonicalAssetSymbol}
+              onEdit={() => setEditingSymbol(row.canonicalAssetSymbol)}
+              onCloseEdit={() => closeEditing(row.canonicalAssetSymbol)}
+              onSave={onSaveAverageCost}
+            />
+          ),
+          holdingPnl: holdingPnlCell(row),
           issues: contributionIssues(row, timezone),
         };
       })}

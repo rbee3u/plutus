@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Info } from "lucide-react";
 import type { ExposureCoverage, ExposureSummary, ReadContext } from "@/api";
-import { formatCount, formatUsd } from "@/shared/lib/amount";
+import { formatCount, formatSignedUsd, formatUsd, parseDecimal } from "@/shared/lib/amount";
 import { formatInstant } from "@/shared/lib/datetime";
 import { iconSize } from "@/shared/icons/iconSizes";
 import { Badge, CompletenessBadge, FreshnessBadge } from "@/shared/ui/Badge";
@@ -58,6 +58,29 @@ function ExposureValue({ value }: { value: string | null }) {
   return <NumericText>{formatUsd(value)}</NumericText>;
 }
 
+/** Holding PnL keeps its sign and uses the app's profit and loss colors. */
+function HoldingPnlValue({ value }: { value: string | null }) {
+  if (value == null) {
+    return (
+      <span className={shared.muted}>
+        <span aria-hidden="true">—</span>
+        <span className={shared.srOnly}>Unknown</span>
+      </span>
+    );
+  }
+  const parsed = parseDecimal(value);
+  const className = parsed?.gt(0)
+    ? shared.pnlPositive
+    : parsed?.lt(0)
+      ? shared.pnlNegative
+      : shared.pnlNeutral;
+  return (
+    <span className={className}>
+      <NumericText>{formatSignedUsd(value)}</NumericText>
+    </span>
+  );
+}
+
 function ValueNote({
   summary,
   coverage,
@@ -98,7 +121,7 @@ function ValueNote({
   );
 }
 
-/** Portfolio-level counts and the gross USD composition instead of a headline numeral. */
+/** Portfolio-level counts, the gross USD composition, and the holding PnL estimate. */
 export function ExposureSummaryBar({
   context,
   summary,
@@ -152,6 +175,32 @@ export function ExposureSummaryBar({
               <dt>Total</dt>
               <dd className={styles.exposureValueTotal}>
                 <ExposureValue value={summary.totalValueUsd} />
+              </dd>
+            </div>
+            <div className={styles.exposureValuePnl}>
+              <dt>
+                <HoverDetails
+                  name="Holding PnL definition"
+                  preferredPlacement="below"
+                  label={
+                    <span className={styles.exposureValueLabel}>
+                      Holding PnL
+                      <Info size={iconSize.xs} aria-hidden="true" />
+                    </span>
+                  }
+                >
+                  <p>
+                    Estimated from the Average cost you enter: (current price − average cost) × net
+                    exposure. A short position gains when the price falls.
+                  </p>
+                  <p>
+                    Only assets with an average cost and a known quantity and price count, so the
+                    total can be partial. Fees, funding, and realized profit are not included.
+                  </p>
+                </HoverDetails>
+              </dt>
+              <dd>
+                <HoldingPnlValue value={summary.totalHoldingPnlUsd} />
               </dd>
             </div>
           </dl>

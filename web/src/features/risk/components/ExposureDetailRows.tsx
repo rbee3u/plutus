@@ -11,7 +11,7 @@ import { QueryRecovery } from "@/shared/ui/QueryRecovery";
 import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 
-const COLUMN_COUNT = 8;
+const COLUMN_COUNT = 10;
 
 function contributionState(c: ExposureContribution, timezone?: string) {
   if (c.state === "unknown") {
@@ -182,6 +182,8 @@ export function ExposureDetailRows({
             <td className={styles.exposureDetailNum}>
               {value == null ? <span className={shared.muted}>—</span> : formatUsd(value)}
             </td>
+            <td className={styles.exposureDetailBlank} />
+            <td className={styles.exposureDetailBlank} />
             <td>{contributionIssues(c, timezone)}</td>
           </tr>
         );

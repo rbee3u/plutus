@@ -328,6 +328,31 @@
   white-space: nowrap;
 }
 
+/* Wide tables keep the row identity visible while the wrapper scrolls. The
+   opaque fill hides the cells passing underneath; the shadow replaces the
+   border-collapse edge. */
+.tableWrap table.stickyFirstColumn thead th:first-child,
+.tableWrap table.stickyFirstColumn tbody td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--sticky-cell-background, var(--surface));
+  box-shadow: 1px 0 0 var(--line);
+}
+
+.tableWrap table.stickyFirstColumn thead th:first-child {
+  z-index: 2;
+  background: var(--surface-inset);
+}
+
+.tableWrap table.stickyFirstColumn tbody tr:hover > td:first-child {
+  background: color-mix(in srgb, var(--ink) 5%, var(--sticky-cell-background, var(--surface)));
+}
+
+.tableWrap table.stickyFirstColumn tbody tr.openRow > td:first-child {
+  background: var(--accent-soft);
+}
+
 .cellStack {
   display: grid;
   gap: var(--space-2xs);

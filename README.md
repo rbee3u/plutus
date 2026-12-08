@@ -40,8 +40,10 @@ Implemented capabilities:
   classic margin and futures, Kraken wallets, and manual; partial, unknown,
   stale, missing, and excluded coverage is disclosed. Values are reference coin
   quantities, and a gross USD composition reports stablecoin, non-stablecoin,
-  and total exposure value. Neither is a valuation, net-worth total, or
-  liquidation measure.
+  and total exposure value. A hand-entered average cost per canonical asset
+  yields a signed holding PnL estimate beside the gross values; assets without a
+  cost are left out and the estimate can be partial. None of it is a valuation,
+  net-worth total, or liquidation measure.
 - Optional Telegram risk alerts deliver each level to its own channel after each
   completed collection cycle.
 - Historical points, calendar comparisons, manual capital flows, asset mapping,

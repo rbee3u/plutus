@@ -1,9 +1,12 @@
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { Link, useParams } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
-import { keys, listExposure } from "@/api";
+import { keys, listExposure, problemError, putExposureAverageCost } from "@/api";
 import type { ExposureCoverage, ExposureList } from "@/api";
 import { usePortfolioQuery } from "@/shared/lib/usePortfolioQuery";
+import { useSessionScope } from "@/shared/lib/session";
+import { useAuthenticatedWrite } from "@/shared/lib/useAuthenticatedWrite";
 import { TableEmptyState } from "@/shared/ui/TableEmptyState";
 import { IssuesPanel } from "@/shared/ui/IssueList";
 import { iconSize } from "@/shared/icons/iconSizes";
@@ -58,6 +61,9 @@ function CoverageNotice({ coverage }: { coverage: ExposureCoverage }) {
 
 export function ExposurePage() {
   const { portfolioId = "" } = useParams();
+  const { userId } = useSessionScope();
+  const queryClient = useQueryClient();
+  const write = useAuthenticatedWrite();
   const filters = useHoldingsFilters(portfolioId);
   const { platform, identityId, symbol } = filters.values;
   const offset = filters.offset;
@@ -82,6 +88,21 @@ export function ExposurePage() {
   });
   const data = query.data;
   const detailId = useId();
+  const saveAverageCost = useCallback(
+    async (symbol: string, value: string | null) => {
+      const result = await write(() =>
+        putExposureAverageCost({
+          path: { portfolioId, canonicalAssetSymbol: symbol },
+          body: { averageCostUsd: value },
+        }),
+      );
+      if (result.error) {
+        throw problemError(result.error, "Average cost could not be saved.");
+      }
+      await queryClient.invalidateQueries({ queryKey: keys.exposure(userId, portfolioId) });
+    },
+    [portfolioId, queryClient, userId, write],
+  );
   const scope = [platform, identityId, symbol, offset, data?.context.cycleId ?? ""].join("\u0000");
   const [openState, setOpenState] = useState<{ scope: string; key: string | null }>({
     scope: "",
@@ -147,6 +168,7 @@ export function ExposurePage() {
         openKey={open}
         detailId={detailId}
         onToggle={toggle}
+        onSaveAverageCost={saveAverageCost}
         busy={query.isFetching}
         empty={empty}
       />

@@ -15,6 +15,8 @@ function row(
     priceSourceSymbol: null,
     priceSourcePlatform: null,
     valueUsd: null,
+    averageCostUsd: null,
+    holdingPnlUsd: null,
     platformCount: 0,
     identityCount: 0,
     accountCount: 0,
@@ -34,6 +36,8 @@ const rows: ExposureRow[] = [
     priceSourceSymbol: "BTC",
     priceSourcePlatform: "binance",
     valueUsd: "32987.3346",
+    averageCostUsd: "61250.5",
+    holdingPnlUsd: "345.75",
     platformCount: 2,
     identityCount: 2,
     accountCount: 3,
@@ -46,6 +50,8 @@ const rows: ExposureRow[] = [
     priceSourceSymbol: "DOGE",
     priceSourcePlatform: "okx",
     valueUsd: "1705.2",
+    averageCostUsd: "0.2",
+    holdingPnlUsd: "-694.8",
     platformCount: 2,
     identityCount: 2,
     accountCount: 2,
@@ -100,6 +106,7 @@ function render() {
       openKey={null}
       detailId="detail"
       onToggle={() => {}}
+      onSaveAverageCost={async () => {}}
       empty="No exposure"
     />,
   );
@@ -116,6 +123,8 @@ describe("portfolio exposure table", () => {
       "Net exposure",
       "Price (USD)",
       "Value (USD)",
+      "Average cost (USD)",
+      "Holding PnL (USD)",
       "Issues",
     ];
     const positions = headers.map((header) => html.indexOf(`>${header}<`));
@@ -144,12 +153,28 @@ describe("portfolio exposure table", () => {
     expect(html).toContain("$0");
   });
 
-  it("keeps a stale row visible in Issues and does not use profit colors", () => {
+  it("keeps a stale row visible in Issues", () => {
     const html = render();
     expect(html).toContain("Stale");
     expect(html).toContain("1,000");
-    expect(html).not.toContain("pnlNegative");
     expect(html).not.toContain("danger");
+  });
+
+  it("signs and colors Holding PnL while the gross values stay plain", () => {
+    const html = render();
+    expect(html).toContain("+$345.75");
+    expect(html).toContain("-$694.8");
+    expect(html).toContain("pnlPositive");
+    expect(html).toContain("pnlNegative");
+    expect(html).toContain("$32,987.33");
+  });
+
+  it("opens the average cost cell from a labeled trigger", () => {
+    const html = render();
+    expect(html).toContain('aria-label="Average cost for BTC, 61,250.5 USD. Edit."');
+    expect(html).toContain("61,250.5");
+    expect(html).toContain('aria-label="Set average cost for AVAX."');
+    expect(html).toContain('aria-label="Set average cost for LINK."');
   });
 
   it("renders only state badges in the compact asset cell", () => {

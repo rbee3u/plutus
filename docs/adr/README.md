@@ -31,6 +31,7 @@ own setup, validation, and deployment procedures.
 | [0018](./0018-portfolio-risk-exposure.md)          | Portfolio risk exposure                                 |
 | [0019](./0019-owner-risk-configuration.md)         | Owner risk configuration (superseded by 0020)           |
 | [0020](./0020-three-risk-levels.md)                | Three risk levels and two alert channels                |
+| [0021](./0021-exposure-average-cost.md)            | Exposure average cost and holding PnL                   |
 
 ## Maintenance
 

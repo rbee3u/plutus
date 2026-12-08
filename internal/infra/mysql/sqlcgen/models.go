@@ -202,6 +202,14 @@ type EarnPosition struct {
 	DetailsJson  sqljson.Column
 }
 
+type ExposureAverageCost struct {
+	PortfolioID          []byte
+	CanonicalAssetSymbol string
+	AverageCostUsd       string
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
 type FuturesContract struct {
 	PortfolioID           []byte
 	ID                    []byte

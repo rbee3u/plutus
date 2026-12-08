@@ -292,6 +292,37 @@ balance totals, capital flows, or the balance table's account-level risk
 exposure. It is not a liquidation, margin, or hedge measure; cross-platform
 netting can offset positions that cannot collateralize one another.
 
+### Exposure average cost and holding PnL
+
+The portfolio exposure view also carries one owner-entered average cost per
+canonical asset and derives a holding PnL from it. Average cost is USD per unit,
+saved for one portfolio, and applies to every platform and account holding that
+canonical asset. It is owner input, not an exchange fact: it never changes
+exposure quantities, valuation, account values, capital flows, or totals. Two
+portfolios keep independent costs for the same canonical asset.
+
+Holding PnL is `(row reference price - average cost) x net quantity`. The signed
+net quantity makes a short position gain when the price falls. A known zero net
+quantity is zero even when no price is known. The result is a signed display
+estimate, not a realized result: fees, funding, transfers, and realized profit
+are not included, and it is not a valuation, tax basis, margin, or liquidation
+measure.
+
+An asset shows an average cost and PnL only when the owner entered a positive
+value. Empty and zero both mean no cost and are shown as `—`; a row with a cost
+but an unknown net quantity or reference price keeps its cost and shows `—` for
+PnL. A partial row derives PnL from the known net quantity and stays partial.
+Assets without a cost are left out of the total; the omission never marks the
+exposure read incomplete, because an unfilled estimate is not missing market
+data.
+
+The summary reports a signed holding PnL total, so long and short results
+offset. It is a different measure from the gross stablecoin, non-stablecoin, and
+total values, which sum absolute row values and never offset. A missing account
+report or an unattributed position leaves the total partial.
+Filters apply to the total. The read is point-scoped, so a historical read uses
+that point's prices and quantities with the current average cost.
+
 ## Account risk levels
 
 A supported account at a valuation point is rated `NORMAL`, `MEDIUM`, or `HIGH`

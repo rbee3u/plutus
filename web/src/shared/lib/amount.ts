@@ -104,6 +104,14 @@ export function formatCount(value: NumberInput): string {
   return presentNumber(value, "count").text;
 }
 
+/** A USD amount that names its direction; zero stays unsigned. */
+export function formatSignedUsd(value: NumberInput): string {
+  const amount = formatUsd(value);
+  const parsed = parseDecimal(value);
+  if (amount === UNKNOWN || !parsed || parsed.lte(0)) return amount;
+  return `+${amount}`;
+}
+
 /** A USD amount with its unit, for prose and summaries. */
 export function formatUsd(value: NumberInput): string {
   const amount = formatAmount(value);

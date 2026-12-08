@@ -378,3 +378,141 @@ func TestExposurePlatformSymbolsAreSorted(t *testing.T) {
 		t.Fatalf("state = %q", row.State)
 	}
 }
+
+func costRat(value string) *big.Rat {
+	rat, ok := decimal.Parse(value)
+	if !ok {
+		panic(value)
+	}
+	return rat
+}
+
+func exposureCostRow(symbol, net, value string) ExposureRow {
+	row := ExposureRow{CanonicalAssetSymbol: symbol}
+	if net != "" {
+		row.netRat = costRat(net)
+		row.NetQuantity = decimal.FormatPtr(row.netRat)
+	}
+	if value != "" {
+		row.valueRat = costRat(value)
+		row.ValueUSD = decimal.FormatPtr(row.valueRat)
+	}
+	return row
+}
+
+func TestApplyAverageCostsKeepsHoldingPnlSigned(t *testing.T) {
+	rows := []ExposureRow{
+		exposureCostRow("LONG", "0.12", "8094"),
+		exposureCostRow("SHORT", "-1", "-90"),
+		exposureCostRow("FLAT", "0", "0"),
+		exposureCostRow("NOCOST", "1", "10"),
+	}
+	applyAverageCosts(rows, map[string]*big.Rat{
+		"LONG":  costRat("61200"),
+		"SHORT": costRat("100"),
+		"FLAT":  costRat("12.5"),
+	})
+
+	cases := []struct {
+		row   int
+		cost  string
+		value string
+	}{
+		{0, "61200", "750"},
+		{1, "100", "10"},
+		{2, "12.5", "0"},
+		{3, "", ""},
+	}
+	for _, c := range cases {
+		row := rows[c.row]
+		if c.cost == "" {
+			if row.AverageCostUSD != nil || row.HoldingPnlUSD != nil {
+				t.Fatalf("%s without cost = %+v", row.CanonicalAssetSymbol, row)
+			}
+			continue
+		}
+		if row.AverageCostUSD == nil || *row.AverageCostUSD != c.cost {
+			t.Fatalf("%s cost = %+v, want %s", row.CanonicalAssetSymbol, row.AverageCostUSD, c.cost)
+		}
+		if row.HoldingPnlUSD == nil || *row.HoldingPnlUSD != c.value {
+			t.Fatalf("%s pnl = %+v, want %s", row.CanonicalAssetSymbol, row.HoldingPnlUSD, c.value)
+		}
+	}
+}
+
+func TestApplyAverageCostsLeavesUncomputableRowsUnknown(t *testing.T) {
+	rows := []ExposureRow{
+		exposureCostRow("PRICELESS", "5", ""),
+		exposureCostRow("QUANTITYLESS", "", ""),
+	}
+	applyAverageCosts(rows, map[string]*big.Rat{
+		"PRICELESS":    costRat("2"),
+		"QUANTITYLESS": costRat("2"),
+	})
+	for _, row := range rows {
+		if row.AverageCostUSD == nil {
+			t.Fatalf("%s cost must still be shown", row.CanonicalAssetSymbol)
+		}
+		if row.HoldingPnlUSD != nil {
+			t.Fatalf("%s pnl = %+v, want unknown", row.CanonicalAssetSymbol, row.HoldingPnlUSD)
+		}
+	}
+}
+
+func TestSummarizeExposurePartitionsHoldingPnl(t *testing.T) {
+	rows := []ExposureRow{
+		exposureCostRow("BTC", "0.12", "8094"),
+		exposureCostRow("SOL", "-1", "-90"),
+		exposureCostRow("APT", "0", "0"),
+		exposureCostRow("LINK", "2", "40"),
+	}
+	before := summarizeExposure(rows, true, 0, true)
+	if before.Completeness != valuation.CompletenessComplete {
+		t.Fatalf("completeness before costs = %s", before.Completeness)
+	}
+	applyAverageCosts(rows, map[string]*big.Rat{
+		"BTC": costRat("61200"),
+		"SOL": costRat("100"),
+		"APT": costRat("12.5"),
+	})
+	summary := summarizeExposure(rows, true, 0, true)
+	if summary.TotalHoldingPnlUSD == nil || *summary.TotalHoldingPnlUSD != "760" {
+		t.Fatalf("total pnl = %+v, want 760", summary.TotalHoldingPnlUSD)
+	}
+	// A missing or present average cost never changes the host completeness rule.
+	if summary.Completeness != before.Completeness {
+		t.Fatalf("completeness %s -> %s", before.Completeness, summary.Completeness)
+	}
+}
+
+func TestSummarizeExposureUnknownPnlStaysUnknown(t *testing.T) {
+	rows := []ExposureRow{
+		exposureCostRow("AVAX", "5", ""),
+		exposureCostRow("HYPE", "", ""),
+		exposureCostRow("LINK", "2", "40"),
+	}
+	applyAverageCosts(rows, map[string]*big.Rat{
+		"AVAX": costRat("2"),
+		"HYPE": costRat("3"),
+	})
+	summary := summarizeExposure(rows, true, 0, true)
+	if summary.TotalHoldingPnlUSD != nil {
+		t.Fatalf("pnl total = %+v, want unknown", summary.TotalHoldingPnlUSD)
+	}
+}
+
+func TestSummarizeExposureHoldingPnlUnknownVersusZero(t *testing.T) {
+	empty := summarizeExposure(nil, true, 0, true)
+	if empty.TotalHoldingPnlUSD == nil || *empty.TotalHoldingPnlUSD != "0" {
+		t.Fatalf("empty total = %+v, want 0", empty.TotalHoldingPnlUSD)
+	}
+	// Without a point or with missing accounts, zero rows prove nothing.
+	incomplete := summarizeExposure(nil, false, 0, false)
+	if incomplete.TotalHoldingPnlUSD != nil {
+		t.Fatalf("incomplete empty total = %+v, want unknown", incomplete.TotalHoldingPnlUSD)
+	}
+	unset := summarizeExposure([]ExposureRow{exposureCostRow("BTC", "1", "10")}, true, 0, true)
+	if unset.TotalHoldingPnlUSD != nil {
+		t.Fatalf("unset total = %+v, want unknown", unset.TotalHoldingPnlUSD)
+	}
+}

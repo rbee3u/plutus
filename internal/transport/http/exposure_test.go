@@ -36,7 +36,7 @@ func TestExposureJSONPreservesUnknownAndPartialValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	encoded := string(data)
-	for _, field := range []string{`"netQuantity":null`, `"priceUsd":null`, `"valueUsd":null`, `"priceSource":null`, `"state":"unknown"`, `"platformCount":1`, `"identityCount":1`} {
+	for _, field := range []string{`"netQuantity":null`, `"priceUsd":null`, `"valueUsd":null`, `"averageCostUsd":null`, `"holdingPnlUsd":null`, `"priceSource":null`, `"state":"unknown"`, `"platformCount":1`, `"identityCount":1`} {
 		if !strings.Contains(encoded, field) {
 			t.Fatalf("missing %s in %s", field, encoded)
 		}
@@ -67,6 +67,7 @@ func TestExposureJSONPreservesUnknownAndPartialValues(t *testing.T) {
 		`"stablecoinValueUsd":null`,
 		`"nonStablecoinValueUsd":null`,
 		`"totalValueUsd":null`,
+		`"totalHoldingPnlUsd":null`,
 		`"unpricedAssetCount":0`,
 		`"unpricedAssetSymbols":[]`,
 		`"stablecoinSymbols":[]`,
@@ -87,6 +88,7 @@ func TestExposureSummaryJSONPreservesValueComposition(t *testing.T) {
 			StablecoinValueUSD:    new("1000"),
 			NonStablecoinValueUSD: new("200.5"),
 			TotalValueUSD:         new("1200.5"),
+			TotalHoldingPnlUSD:    new("-42.25"),
 			UnpricedAssetCount:    1,
 			UnpricedAssetSymbols:  []string{"LINK"},
 			StablecoinSymbols:     []string{"USDT"},
@@ -106,6 +108,7 @@ func TestExposureSummaryJSONPreservesValueComposition(t *testing.T) {
 		`"stablecoinValueUsd":"1000"`,
 		`"nonStablecoinValueUsd":"200.5"`,
 		`"totalValueUsd":"1200.5"`,
+		`"totalHoldingPnlUsd":"-42.25"`,
 		`"unpricedAssetCount":1`,
 		`"unpricedAssetSymbols":["LINK"]`,
 		`"stablecoinSymbols":["USDT"]`,

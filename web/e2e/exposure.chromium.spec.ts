@@ -1,6 +1,6 @@
 import { mockApi } from "./support/api";
 import { sessionFixture } from "./support/session";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import type { ExposureDetail, ExposureList } from "../src/api/generated/types.gen";
 
 const portfolioId = "00000000-0000-7000-8000-000000000001";
@@ -24,6 +24,7 @@ const list: ExposureList = {
     stablecoinValueUsd: "1000",
     nonStablecoinValueUsd: "39005.2",
     totalValueUsd: "40005.2",
+    totalHoldingPnlUsd: "3305",
     unpricedAssetCount: 1,
     unpricedAssetSymbols: ["LINK"],
     stablecoinSymbols: ["USDT"],
@@ -49,6 +50,8 @@ const list: ExposureList = {
       priceSourceSymbol: "BTC",
       priceSourcePlatform: "binance",
       valueUsd: "34000",
+      averageCostUsd: "60000",
+      holdingPnlUsd: "4000",
       platformCount: 2,
       identityCount: 2,
       accountCount: 2,
@@ -66,6 +69,8 @@ const list: ExposureList = {
       priceSourceSymbol: "DOGE",
       priceSourcePlatform: "binance",
       valueUsd: "1705.2",
+      averageCostUsd: "0.2",
+      holdingPnlUsd: "-694.8",
       platformCount: 2,
       identityCount: 2,
       accountCount: 2,
@@ -91,6 +96,8 @@ const list: ExposureList = {
       priceSourceSymbol: "ETH",
       priceSourcePlatform: "binance",
       valueUsd: "-3300",
+      averageCostUsd: null,
+      holdingPnlUsd: null,
       platformCount: 1,
       identityCount: 1,
       accountCount: 1,
@@ -108,6 +115,8 @@ const list: ExposureList = {
       priceSourceSymbol: "AVAX",
       priceSourcePlatform: "binance",
       valueUsd: "0",
+      averageCostUsd: "34.2",
+      holdingPnlUsd: "0",
       platformCount: 1,
       identityCount: 1,
       accountCount: 1,
@@ -125,6 +134,8 @@ const list: ExposureList = {
       priceSourceSymbol: "USDT",
       priceSourcePlatform: "binance",
       valueUsd: "1000",
+      averageCostUsd: "1.0002",
+      holdingPnlUsd: "-0.2",
       platformCount: 1,
       identityCount: 1,
       accountCount: 1,
@@ -142,6 +153,8 @@ const list: ExposureList = {
       priceSourceSymbol: null,
       priceSourcePlatform: null,
       valueUsd: null,
+      averageCostUsd: "1.1",
+      holdingPnlUsd: null,
       platformCount: 1,
       identityCount: 1,
       accountCount: 1,
@@ -226,7 +239,9 @@ const detail: ExposureDetail = {
   issues: [],
 };
 
-async function fixture(page: Page) {
+type ExtraRoute = (route: Route, path: string) => Promise<boolean>;
+
+async function fixture(page: Page, extra?: ExtraRoute) {
   await mockApi(
     page,
     sessionFixture({
@@ -236,6 +251,7 @@ async function fixture(page: Page) {
     async (route) => {
       const url = new URL(route.request().url());
       const path = url.pathname;
+      if (extra && (await extra(route, path))) return;
       if (path === "/api/v1/platforms") {
         return route.fulfill({
           json: {
@@ -317,6 +333,8 @@ test("Exposure shares one filterable header between summary and contribution row
     "Net exposure",
     "Price (USD)",
     "Value (USD)",
+    "Average cost (USD)",
+    "Holding PnL (USD)",
     "Issues",
   ]);
   await expect(page.getByRole("row")).toHaveCount(7);
@@ -326,6 +344,15 @@ test("Exposure shares one filterable header between summary and contribution row
   await expect(page.getByText("Flat", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Known totals may omit their holdings.")).toBeVisible();
   await expect(page.getByText("1 excluded asset omitted")).toBeVisible();
+  await expect(page.getByText("+$3,305", { exact: true })).toBeVisible();
+  await expect(page.getByText("Holding PnL", { exact: true }).first()).toBeVisible();
+  const ethRow = page.getByRole("row").filter({ hasText: "ETH" });
+  await expect(ethRow.getByRole("button", { name: "Set average cost for ETH." })).toBeVisible();
+  const btcRow = page.getByRole("row").filter({ hasText: "BTC" });
+  await expect(
+    btcRow.getByRole("button", { name: "Average cost for BTC, 60,000 USD. Edit." }),
+  ).toBeVisible();
+  await expect(btcRow).toContainText("+$4,000");
 
   await page.getByRole("button", { name: "Expand BTC contributions" }).click();
   await expect(page.getByRole("row")).toHaveCount(9);
@@ -432,10 +459,93 @@ test("Exposure keeps the shared header on mobile and scrolls the table, not the 
     );
   });
   expect(assetLine).toBe(true);
+  await page.locator("table").evaluate((table) => {
+    const wrap = table.parentElement;
+    if (wrap) wrap.scrollLeft = 520;
+  });
+  const pinnedAsset = await page.evaluate(() => {
+    const wrap = document.querySelector("table")?.parentElement;
+    const cell = document.querySelector("tbody tr td");
+    if (!wrap || !cell) return 999;
+    return Math.round(cell.getBoundingClientRect().left - wrap.getBoundingClientRect().left);
+  });
+  expect(pinnedAsset).toBeLessThanOrEqual(1);
   const bybit = page.locator("tbody tr").filter({ hasText: "Bybit" });
   await expect(bybit).toContainText("Unified");
   await expect(bybit).toContainText("Contract only");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
+});
+
+test("Average cost saves in place and refreshes holding PnL", async ({ page }) => {
+  let cost: string | null = null;
+  const writes: { method: string; body: unknown; csrf: string | undefined }[] = [];
+  await fixture(page, async (route, path) => {
+    if (path === `/api/v1/portfolios/${portfolioId}/exposure/ETH/average-cost`) {
+      const body = route.request().postDataJSON() as { averageCostUsd: string | null };
+      writes.push({
+        method: route.request().method(),
+        body,
+        csrf: route.request().headers()["x-csrf-token"],
+      });
+      cost = body.averageCostUsd;
+      await route.fulfill({ json: { canonicalAssetSymbol: "ETH", averageCostUsd: cost } });
+      return true;
+    }
+    if (path === `/api/v1/portfolios/${portfolioId}/exposure`) {
+      await route.fulfill({
+        json: {
+          ...list,
+          items: list.items.map((item) =>
+            item.canonicalAssetSymbol === "ETH"
+              ? { ...item, averageCostUsd: cost, holdingPnlUsd: cost ? "-200" : null }
+              : item,
+          ),
+        },
+      });
+      return true;
+    }
+    return false;
+  });
+
+  await page.goto(`/p/${portfolioId}/risk/exposure`);
+  const ethRow = page.getByRole("row").filter({ hasText: "ETH" });
+  await ethRow.getByRole("button", { name: "Set average cost for ETH." }).click();
+  const input = page.getByRole("textbox", { name: "Average cost for ETH in USD" });
+
+  // A rejected value keeps the editor open, names the problem, and writes nothing.
+  await input.fill("1,000");
+  await input.press("Enter");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(ethRow.getByRole("alert")).toHaveText("Enter a positive number.");
+  expect(writes).toHaveLength(0);
+
+  // Escape abandons the draft without a request.
+  await input.press("Escape");
+  await expect(page.getByRole("textbox", { name: "Average cost for ETH in USD" })).toHaveCount(0);
+  expect(writes).toHaveLength(0);
+
+  await ethRow.getByRole("button", { name: "Set average cost for ETH." }).click();
+  const reopened = page.getByRole("textbox", { name: "Average cost for ETH in USD" });
+  await reopened.fill("3500");
+  await reopened.press("Enter");
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toMatchObject({
+    method: "PUT",
+    body: { averageCostUsd: "3500" },
+    csrf: "offline-check",
+  });
+  await expect(
+    ethRow.getByRole("button", { name: "Average cost for ETH, 3,500 USD. Edit." }),
+  ).toBeVisible();
+  await expect(ethRow).toContainText("-$200");
+
+  // Zero clears the stored cost and the cell returns to its unset state.
+  await ethRow.getByRole("button", { name: /Average cost for ETH/ }).click();
+  await page.getByRole("textbox", { name: "Average cost for ETH in USD" }).fill("0");
+  await page.getByRole("textbox", { name: "Average cost for ETH in USD" }).press("Enter");
+  await expect.poll(() => writes.length).toBe(2);
+  expect(writes[1].body).toEqual({ averageCostUsd: null });
+  await expect(ethRow.getByRole("button", { name: "Set average cost for ETH." })).toBeVisible();
 });

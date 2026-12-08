@@ -722,6 +722,10 @@ export type ExposureSummary = {
      */
     totalValueUsd: NullableDecimal;
     /**
+     * Signed sum of known row holding PnL, so long and short results offset. Unlike the gross values above it is not an absolute sum. Null when no filtered row has a known PnL; a complete scope with no rows is zero.
+     */
+    totalHoldingPnlUsd: NullableDecimal;
+    /**
      * Filtered rows without a USD value; these rows are omitted from the value amounts.
      */
     unpricedAssetCount: number;
@@ -776,6 +780,14 @@ export type ExposureRow = {
      */
     valueUsd: NullableDecimal;
     /**
+     * Hand-entered average cost per unit in USD, saved per portfolio. Null when the asset has no average cost. It is user input and is used only for holdingPnlUsd.
+     */
+    averageCostUsd: NullableDecimal;
+    /**
+     * (priceUsd minus averageCostUsd) times netQuantity, so a short position gains when the price falls. Null when the asset has no average cost or when the net quantity or reference price is unknown; a zero net quantity with an average cost is "0".
+     */
+    holdingPnlUsd: NullableDecimal;
+    /**
      * Distinct platforms contributing to this asset after filters.
      */
     platformCount: number;
@@ -787,6 +799,18 @@ export type ExposureRow = {
     unknownAccountCount: number;
     freshness: Freshness;
     issues: Array<Issue>;
+};
+
+export type PutExposureAverageCostRequest = {
+    /**
+     * Positive USD price per unit. Null or zero clears the stored value.
+     */
+    averageCostUsd: NullablePositiveInputDecimal;
+};
+
+export type ExposureAverageCost = {
+    canonicalAssetSymbol: string;
+    averageCostUsd: NullableDecimal;
 };
 
 export type ExposureList = {
@@ -1163,6 +1187,8 @@ export type ManualLedgerVersion = {
 export type InputDecimal = string;
 
 export type NullableInputDecimal = string | null;
+
+export type NullablePositiveInputDecimal = string | null;
 
 export type Decimal = string;
 
@@ -3135,6 +3161,59 @@ export type GetExposureDetailResponses = {
 };
 
 export type GetExposureDetailResponse = GetExposureDetailResponses[keyof GetExposureDetailResponses];
+
+export type PutExposureAverageCostData = {
+    body: PutExposureAverageCostRequest;
+    headers?: {
+        /**
+         * Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
+         */
+        'X-CSRF-Token'?: string;
+    };
+    path: {
+        portfolioId: Uuid;
+        /**
+         * Canonical asset symbol; normalized to uppercase.
+         */
+        canonicalAssetSymbol: string;
+    };
+    query?: never;
+    url: '/api/v1/portfolios/{portfolioId}/exposure/{canonicalAssetSymbol}/average-cost';
+};
+
+export type PutExposureAverageCostErrors = {
+    /**
+     * Problem details.
+     */
+    400: Problem;
+    /**
+     * Problem details.
+     */
+    401: Problem;
+    /**
+     * Problem details.
+     */
+    403: Problem;
+    /**
+     * Problem details.
+     */
+    404: Problem;
+    /**
+     * Problem details.
+     */
+    500: Problem;
+};
+
+export type PutExposureAverageCostError = PutExposureAverageCostErrors[keyof PutExposureAverageCostErrors];
+
+export type PutExposureAverageCostResponses = {
+    /**
+     * The stored value; null means the asset has no average cost.
+     */
+    200: ExposureAverageCost;
+};
+
+export type PutExposureAverageCostResponse = PutExposureAverageCostResponses[keyof PutExposureAverageCostResponses];
 
 export type ListPositionsData = {
     body?: never;

@@ -21,7 +21,7 @@ import (
 // Keep this inventory independent of the implementation. A new scoped table
 // needs an explicit lifecycle decision and a populated deletion scenario.
 var portfolioTables = []string{
-	"account_reports", "account_valuations", "accounts", "asset_exclusion_versions", "assets", "audit_events", "balance_valuations", "balances", "boundary_events", "calculated_asset_changes", "capital_flows", "collection_cycles", "dual_positions", "earn_positions", "futures_contracts", "futures_positions", "identities", "manual_balance_changes", "manual_revision_balances", "manual_revisions", "price_observations", "valuation_points",
+	"account_reports", "account_valuations", "accounts", "asset_exclusion_versions", "assets", "audit_events", "balance_valuations", "balances", "boundary_events", "calculated_asset_changes", "capital_flows", "collection_cycles", "dual_positions", "earn_positions", "exposure_average_costs", "futures_contracts", "futures_positions", "identities", "manual_balance_changes", "manual_revision_balances", "manual_revisions", "price_observations", "valuation_points",
 }
 
 // Exercise the complete owned graph in a dedicated temporary database.
@@ -63,6 +63,10 @@ func populatedPortfolio(t *testing.T, base *harness, name string) (*harness, por
 	}
 	_, err = h.catalog.PutExclusion(h.ctx, assets.Items[0].ID, &catalog.ExclusionInput{PortfolioID: p.ID, ActorUserID: h.userID, Excluded: true, Reason: "Lifecycle fixture"})
 	if err != nil {
+		t.Fatal(err)
+	}
+	averageCost := "52000"
+	if _, _, err := h.services.AverageCost.Put(h.ctx, p.ID, "BTC", &averageCost); err != nil {
 		t.Fatal(err)
 	}
 	direction, symbol, quantity := capital.DirectionContribution, "USD", "10"

@@ -1084,6 +1084,56 @@ paths:
       description:
         The contribution list uses the same point and account filters as the
         list row; unknown contributions remain named and are never zero.
+  /api/v1/portfolios/{portfolioId}/exposure/{canonicalAssetSymbol}/average-cost:
+    put:
+      operationId: putExposureAverageCost
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      tags:
+        - holdings
+      summary: Set or clear one portfolio asset's hand-entered average cost
+      parameters:
+        - $ref: "#/components/parameters/PortfolioID"
+        - name: canonicalAssetSymbol
+          in: path
+          required: true
+          description: Canonical asset symbol; normalized to uppercase.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutExposureAverageCostRequest"
+      responses:
+        "200":
+          description: The stored value; null means the asset has no average cost.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExposureAverageCost"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
+      description:
+        Average cost is user input, not an exchange fact. It is saved for the
+        portfolio and used only to derive holding PnL; it never changes
+        valuation, exposure quantities, or totals. Null or zero clears the
+        stored value. It applies to every valuation point, including historical
+        reads, because the estimate is current configuration rather than a
+        point fact.
   /api/v1/portfolios/{portfolioId}/positions:
     get:
       operationId: listPositions
@@ -4001,7 +4051,12 @@ components:
       type: object
       additionalProperties: false
       required:
-        [assetCount, longCount, shortCount, flatCount, partialCount, unknownCount, stablecoinValueUsd, nonStablecoinValueUsd, totalValueUsd, unpricedAssetCount, unpricedAssetSymbols, stablecoinSymbols, completeness, freshness]
+        [
+          assetCount, longCount, shortCount, flatCount, partialCount, unknownCount,
+          stablecoinValueUsd, nonStablecoinValueUsd, totalValueUsd,
+          totalHoldingPnlUsd, unpricedAssetCount, unpricedAssetSymbols,
+          stablecoinSymbols, completeness, freshness,
+        ]
       properties:
         assetCount:
           type: integer
@@ -4036,6 +4091,13 @@ components:
             Sum of absolute known row values. May be a known partial sum while
             one class is unknown; null when no value is known and zero is not
             proven.
+          $ref: "#/components/schemas/NullableDecimal"
+        totalHoldingPnlUsd:
+          description:
+            Signed sum of known row holding PnL, so long and short results
+            offset. Unlike the gross values above it is not an absolute sum.
+            Null when no filtered row has a known PnL; a complete scope with
+            no rows is zero.
           $ref: "#/components/schemas/NullableDecimal"
         unpricedAssetCount:
           description: Filtered rows without a USD value; these rows are omitted from the value amounts.
@@ -4086,7 +4148,12 @@ components:
       type: object
       additionalProperties: false
       required:
-        [canonicalAssetSymbol, platformSymbols, netQuantity, state, priceUsd, priceSource, priceSourceSymbol, priceSourcePlatform, valueUsd, platformCount, identityCount, accountCount, unknownAccountCount, freshness, issues]
+        [
+          canonicalAssetSymbol, platformSymbols, netQuantity, state, priceUsd,
+          priceSource, priceSourceSymbol, priceSourcePlatform, valueUsd,
+          averageCostUsd, holdingPnlUsd, platformCount, identityCount,
+          accountCount, unknownAccountCount, freshness, issues,
+        ]
       properties:
         canonicalAssetSymbol:
           type: string
@@ -4128,6 +4195,19 @@ components:
             netQuantity times the reference price. A known zero is "0" even
             without a price; a nonzero quantity without a price is null. This
             is a display reference, not a valuation or liquidation value.
+        averageCostUsd:
+          $ref: "#/components/schemas/NullableDecimal"
+          description:
+            Hand-entered average cost per unit in USD, saved per portfolio.
+            Null when the asset has no average cost. It is user input and is
+            used only for holdingPnlUsd.
+        holdingPnlUsd:
+          $ref: "#/components/schemas/NullableDecimal"
+          description:
+            (priceUsd minus averageCostUsd) times netQuantity, so a short
+            position gains when the price falls. Null when the asset has no
+            average cost or when the net quantity or reference price is
+            unknown; a zero net quantity with an average cost is "0".
         platformCount:
           type: integer
           minimum: 0
@@ -4148,6 +4228,24 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Issue"
+    PutExposureAverageCostRequest:
+      type: object
+      additionalProperties: false
+      required: [averageCostUsd]
+      properties:
+        averageCostUsd:
+          $ref: "#/components/schemas/NullablePositiveInputDecimal"
+          description:
+            Positive USD price per unit. Null or zero clears the stored value.
+    ExposureAverageCost:
+      type: object
+      additionalProperties: false
+      required: [canonicalAssetSymbol, averageCostUsd]
+      properties:
+        canonicalAssetSymbol:
+          type: string
+        averageCostUsd:
+          $ref: "#/components/schemas/NullableDecimal"
     ExposureList:
       type: object
       additionalProperties: false
@@ -4970,6 +5068,9 @@ components:
     NullableInputDecimal:
       type: [string, "null"]
       pattern: '^-?[0-9]{1,35}(\.[0-9]{1,30})?$'
+    NullablePositiveInputDecimal:
+      type: [string, "null"]
+      pattern: '^[0-9]{1,35}(\.[0-9]{1,30})?$'
     Decimal:
       type: string
       pattern: '^-?[0-9]+(\.[0-9]+)?$'

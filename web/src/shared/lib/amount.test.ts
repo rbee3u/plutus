@@ -8,6 +8,7 @@ import {
   formatPercent,
   formatPrice,
   formatRatio,
+  formatSignedUsd,
   formatUsd,
   isZeroDecimal,
   parseDecimal,
@@ -118,6 +119,10 @@ describe("numeric presentation", () => {
     expect(formatUsd(null)).toBe("—");
     expect(formatUsd("12345.678")).toBe("$12,345.68");
     expect(formatUsd("-12345.678")).toBe("-$12,345.68");
+    expect(formatSignedUsd("12.5")).toBe("+$12.5");
+    expect(formatSignedUsd("-12.5")).toBe("-$12.5");
+    expect(formatSignedUsd("0")).toBe("$0");
+    expect(formatSignedUsd(null)).toBe("—");
     expect(formatBoundaryFlows({ boundaryContributionUsd: "0", boundaryWithdrawalUsd: "0" })).toBe(
       "$0",
     );

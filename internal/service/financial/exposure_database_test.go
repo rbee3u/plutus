@@ -203,4 +203,46 @@ func TestExposureDatabaseAggregatesAcrossAccountsAndKeepsDualPrincipal(t *testin
 	if _, err := service.ExposureDetail(ctx, p, &ListFilter{}, "missing"); !errors.Is(err, valuation.ErrNotFound) {
 		t.Fatalf("missing detail error = %v", err)
 	}
+
+	// An average cost is user input that only derives holding PnL. BTC nets
+	// 1.3 coins at the 60000 reference price, so a 55000 cost yields 6500.
+	exec("INSERT INTO exposure_average_costs (portfolio_id,canonical_asset_symbol,average_cost_usd,created_at,updated_at) VALUES (?,?,?,?,?)",
+		p.ID[:], "BTC", "55000", at, at)
+	costed, err := service.Exposure(ctx, p, &ListFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	costedRows := map[string]ExposureRow{}
+	for _, row := range costed.Items {
+		costedRows[row.CanonicalAssetSymbol] = row
+	}
+	costedBTC := costedRows["BTC"]
+	if costedBTC.AverageCostUSD == nil || *costedBTC.AverageCostUSD != "55000" {
+		t.Fatalf("BTC average cost = %+v", costedBTC.AverageCostUSD)
+	}
+	if costedBTC.HoldingPnlUSD == nil || *costedBTC.HoldingPnlUSD != "6500" {
+		t.Fatalf("BTC holding pnl = %+v", costedBTC.HoldingPnlUSD)
+	}
+	if costedRows["USDT"].AverageCostUSD != nil || costedRows["USDT"].HoldingPnlUSD != nil {
+		t.Fatalf("USDT without cost = %+v", costedRows["USDT"])
+	}
+	if costed.Summary.TotalHoldingPnlUSD == nil || *costed.Summary.TotalHoldingPnlUSD != "6500" {
+		t.Fatalf("holding pnl summary = %+v", costed.Summary)
+	}
+	if costed.Summary.Completeness != valuation.CompletenessComplete {
+		t.Fatalf("cost changed completeness = %s", costed.Summary.Completeness)
+	}
+	// A symbol filter narrows the total to the matching rows.
+	symbolCosted, err := service.Exposure(ctx, p, &ListFilter{Symbol: "btc"})
+	if err != nil || symbolCosted.Summary.TotalHoldingPnlUSD == nil || *symbolCosted.Summary.TotalHoldingPnlUSD != "6500" {
+		t.Fatalf("filtered holding pnl = %+v %v", symbolCosted.Summary.TotalHoldingPnlUSD, err)
+	}
+	exec("DELETE FROM exposure_average_costs WHERE portfolio_id = ?", p.ID[:])
+	cleared, err := service.Exposure(ctx, p, &ListFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cleared.Summary.TotalHoldingPnlUSD != nil {
+		t.Fatalf("cleared holding pnl = %+v", cleared.Summary)
+	}
 }

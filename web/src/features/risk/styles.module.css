@@ -357,10 +357,23 @@
 
 .exposureValues {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 220px));
-  gap: 0 var(--space-2xl);
+  grid-template-columns: repeat(4, minmax(0, 180px));
+  gap: 0 20px;
   align-items: baseline;
   margin: 0;
+}
+
+/* Holding PnL is a signed estimate, not part of the gross composition; the
+   rule keeps the two kinds of amount visually separate. */
+.exposureValuePnl {
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid var(--line);
+}
+
+.exposureValueLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .exposureValues > div {
@@ -425,7 +438,13 @@
 
 @media (max-width: 900px) {
   .exposureValues {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-lg);
+  }
+
+  .exposureValuePnl {
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 }
 
@@ -433,6 +452,11 @@
   .exposureValues {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-md);
+  }
+
+  .exposureValuePnl {
+    padding: var(--space-md) 0 0;
+    border-top: 1px solid var(--line);
   }
 
   .exposureValues > div {
@@ -513,7 +537,13 @@
   height: 49px;
 }
 
-/* Expanded contribution rows share the summary header; blank Asset and Price cells stay empty. */
+/* Expanded contribution rows share the summary header; blank Asset, Price,
+   Average cost, and Holding PnL cells stay empty. The sticky first cell
+   inherits the row's inset fill. */
+.exposureDetailRow {
+  --sticky-cell-background: var(--surface-inset);
+}
+
 .exposureDetailRow td {
   height: 49px;
   background: var(--surface-inset);
@@ -560,4 +590,108 @@
 .exposureNotice a {
   margin-left: auto;
   white-space: nowrap;
+}
+
+/* Average cost is the only editable exposure cell: the trigger reads as a
+   value, and the editor keeps its error inside the cell. */
+.exposureHeaderLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.averageCostTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 100%;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.averageCostTrigger:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--surface-inset);
+}
+
+.averageCostTriggerEmpty {
+  color: var(--muted);
+}
+
+.averageCostPencil {
+  flex: 0 0 auto;
+  color: var(--faint);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.averageCostTrigger:hover .averageCostPencil,
+.averageCostTrigger:focus-visible .averageCostPencil {
+  opacity: 1;
+}
+
+.averageCostTriggerEmpty .averageCostPencil {
+  opacity: 0.75;
+}
+
+.averageCostEditor {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.averageCostInput {
+  width: 100%;
+  min-height: var(--control-md);
+  padding: 4px 6px;
+  border-color: var(--accent);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.averageCostInput[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.averageCostError {
+  color: var(--danger);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: start;
+  white-space: normal;
+}
+
+.averageCostSaving {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+}
+
+/* A coarse pointer needs a 44px target and always shows the edit affordance. */
+@media (pointer: coarse) {
+  .averageCostTrigger {
+    min-height: 40px;
+  }
+
+  .averageCostTrigger .averageCostPencil {
+    opacity: 0.75;
+  }
+
+  .averageCostInput {
+    min-height: 44px;
+  }
 }

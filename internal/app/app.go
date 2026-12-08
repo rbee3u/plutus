@@ -15,6 +15,7 @@ import (
 	"github.com/rbee3u/plutus/internal/platform/adapter"
 	"github.com/rbee3u/plutus/internal/service/audit"
 	"github.com/rbee3u/plutus/internal/service/auth"
+	"github.com/rbee3u/plutus/internal/service/averagecost"
 	"github.com/rbee3u/plutus/internal/service/capital"
 	"github.com/rbee3u/plutus/internal/service/catalog"
 	"github.com/rbee3u/plutus/internal/service/collection"
@@ -48,6 +49,7 @@ type Services struct {
 	Cycles      *cycle.Service
 	Retention   *retention.Service
 	Audit       *audit.Service
+	AverageCost *averagecost.Service
 	Idempotency *idempotency.Store
 	Risk        *risk.Service
 }
@@ -112,6 +114,7 @@ func New(db *sql.DB, cfg *config.Config, registry *adapter.Registry, logger *slo
 		Cycles:      cycleSvc,
 		Retention:   retention.NewService(db),
 		Audit:       audit.NewService(db),
+		AverageCost: averagecost.NewService(db),
 		Idempotency: idempotency.NewStore(db),
 		Risk:        riskSvc,
 	}, nil

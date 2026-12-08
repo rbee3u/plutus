@@ -50,6 +50,11 @@ export interface DataTableProps {
   /** Minimum content width; the wrapper scrolls instead of compressing columns. */
   tableMinWidth?: string;
   /**
+   * Pins the first column while the wrapper scrolls sideways. Use it on a wide
+   * table whose rows are identified by their first cell.
+   */
+  stickyFirstColumn?: boolean;
+  /**
    * Marks the table busy and dims it while a page or refresh is in flight.
    * Rows keep their height, so the table and its footer hold their place.
    */
@@ -84,6 +89,7 @@ export function DataTable({
   onRowClick,
   tableLayout,
   tableMinWidth,
+  stickyFirstColumn,
   busy,
 }: DataTableProps) {
   function rowClick(key: string) {
@@ -104,7 +110,11 @@ export function DataTable({
   return (
     <div className={styles.tableWrap}>
       <table
-        className={isFixed ? styles.fixedTable : undefined}
+        className={
+          [isFixed ? styles.fixedTable : "", stickyFirstColumn ? styles.stickyFirstColumn : ""]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
         style={tableMinWidth ? { minWidth: tableMinWidth } : undefined}
         aria-busy={busy || undefined}
       >

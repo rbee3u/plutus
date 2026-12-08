@@ -269,6 +269,24 @@ Manual writes invalidate balance and Overview reads without starting collection.
 empty-account semantics; [deployment](./deployment.md#upgrades-and-resets) owns
 existing-data upgrades.
 
+## Exposure average costs
+
+`exposure_average_costs` stores one hand-entered USD price per portfolio
+canonical asset, keyed by `(portfolio_id, canonical_asset_symbol)` and protected
+by a positive-value check. Absent, empty, and zero all mean no cost: clearing
+deletes the row, so a zero is never stored. The table has no history and no
+per-platform rows; a portfolio deletion removes its rows through the same
+ordered deletion pass as every other portfolio-owned table.
+
+The exposure read loads the portfolio's costs inside its existing
+repeatable-read transaction, after contributions and reference prices are known,
+and derives PnL from the exact rationals already in memory:
+`value - net x cost`. The summary sums the signed results after filters and
+before pagination. The write path normalizes the canonical symbol, validates the
+decimal against the stored width, confirms that the portfolio catalog maps that
+symbol, and upserts or deletes in one transaction. Nothing in the write touches
+valuation, account values, or the read's stored facts.
+
 ## Adapter boundary
 
 The ordered `platform/adapters` catalog owns offered platforms, account

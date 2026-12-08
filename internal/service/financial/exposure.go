@@ -14,6 +14,7 @@ import (
 	"github.com/rbee3u/plutus/internal/infra/mysql"
 	"github.com/rbee3u/plutus/internal/infra/mysql/sqlcgen"
 	"github.com/rbee3u/plutus/internal/platform/adapter"
+	"github.com/rbee3u/plutus/internal/service/averagecost"
 	"github.com/rbee3u/plutus/internal/service/catalog"
 	"github.com/rbee3u/plutus/internal/service/ordering"
 	"github.com/rbee3u/plutus/internal/service/valuation"
@@ -55,6 +56,9 @@ type ExposureSummary struct {
 	// TotalValueUSD is the sum of absolute known row values. It may stay a known
 	// partial sum while one class is unknown.
 	TotalValueUSD *string
+	// TotalHoldingPnlUSD is the signed sum of known row holding PnL, so long and
+	// short results offset. It is not a gross or absolute measure.
+	TotalHoldingPnlUSD *string
 	// UnpricedAssetCount counts filtered rows without a USD value.
 	UnpricedAssetCount int
 	// UnpricedAssetSymbols names those rows in canonical symbol order.
@@ -86,13 +90,19 @@ type ExposureRow struct {
 	PriceSourceSymbol    *string
 	PriceSourcePlatform  string
 	ValueUSD             *string
-	PlatformCount        int
-	IdentityCount        int
-	AccountCount         int
-	UnknownAccountCount  int
-	Freshness            string
-	Issues               []valuation.Issue
-	valueRat             *big.Rat
+	// AverageCostUSD is the owner-entered average cost; nil means none.
+	AverageCostUSD *string
+	// HoldingPnlUSD is (PriceUSD - AverageCostUSD) * NetQuantity; nil when unknown.
+	HoldingPnlUSD       *string
+	PlatformCount       int
+	IdentityCount       int
+	AccountCount        int
+	UnknownAccountCount int
+	Freshness           string
+	Issues              []valuation.Issue
+	valueRat            *big.Rat
+	netRat              *big.Rat
+	holdingPnlRat       *big.Rat
 }
 
 // ExposureList is one page of portfolio exposure rows.
@@ -212,6 +222,11 @@ func (s *Service) Exposure(ctx context.Context, p PortfolioContext, f *ListFilte
 				return !matchesSymbol(filter.Symbol, append([]string{row.CanonicalAssetSymbol}, row.PlatformSymbols...)...)
 			})
 		}
+		costs, err := averagecost.List(ctx, s.db, p.ID)
+		if err != nil {
+			return ExposureList{}, err
+		}
+		applyAverageCosts(rows, costs)
 		sortExposureRows(rows, sort)
 		summary := summarizeExposure(rows, facts.coverageComplete(), facts.unattributed, facts.point != nil)
 		coverage := facts.coverageForRows(rows, facts.excludedCount(filter.Symbol))
@@ -652,6 +667,7 @@ func exposureRow(group *exposureGroup) ExposureRow {
 		net = known
 		row.NetQuantity = decimal.FormatPtr(net)
 	}
+	row.netRat = net
 	row.PlatformSymbols = sortedStrings(symbols)
 	row.Issues = dedupeIssues(row.Issues)
 
@@ -740,8 +756,14 @@ func summarizeExposure(rows []ExposureRow, coverageComplete bool, unattributed i
 	stableSum, nonStableSum := decimal.Zero(), decimal.Zero()
 	stableKnown, nonStableKnown := 0, 0
 	stableRows, nonStableRows := 0, 0
+	pnlSum := decimal.Zero()
+	pnlKnown := 0
 	for i := range rows {
 		row := &rows[i]
+		if row.holdingPnlRat != nil {
+			pnlSum = decimal.Add(pnlSum, row.holdingPnlRat)
+			pnlKnown++
+		}
 		if row.Freshness == valuation.FreshnessStale {
 			summary.Freshness = valuation.FreshnessStale
 		}
@@ -784,10 +806,50 @@ func summarizeExposure(rows []ExposureRow, coverageComplete bool, unattributed i
 	summary.StablecoinValueUSD = exposureClassValue(stableSum, stableKnown, stableRows, coverageComplete)
 	summary.NonStablecoinValueUSD = exposureClassValue(nonStableSum, nonStableKnown, nonStableRows, coverageComplete)
 	summary.TotalValueUSD = exposureClassValue(decimal.Add(stableSum, nonStableSum), stableKnown+nonStableKnown, len(rows), coverageComplete)
+	summary.TotalHoldingPnlUSD = holdingPnlTotal(pnlSum, pnlKnown, len(rows), coverageComplete)
 	if !hasPoint || !coverageComplete || unattributed > 0 || summary.PartialCount > 0 || summary.UnknownCount > 0 || summary.UnpricedAssetCount > 0 {
 		summary.Completeness = valuation.CompletenessIncomplete
 	}
 	return summary
+}
+
+// applyAverageCosts attaches stored costs to rows and derives holding PnL. The
+// PnL is value - net x cost, which equals (price - cost) x net and keeps the
+// short side's sign. A known zero net quantity is zero even without a price.
+func applyAverageCosts(rows []ExposureRow, costs map[string]*big.Rat) {
+	if len(costs) == 0 {
+		return
+	}
+	for i := range rows {
+		row := &rows[i]
+		cost, ok := costs[row.CanonicalAssetSymbol]
+		if !ok || cost == nil {
+			continue
+		}
+		row.AverageCostUSD = decimal.FormatPtr(cost)
+		switch {
+		case row.netRat == nil:
+		case row.netRat.Sign() == 0:
+			row.holdingPnlRat = decimal.Zero()
+		case row.valueRat != nil:
+			row.holdingPnlRat = decimal.Sub(row.valueRat, decimal.Mul(row.netRat, cost))
+		}
+		row.HoldingPnlUSD = decimal.FormatPtr(row.holdingPnlRat)
+	}
+}
+
+// holdingPnlTotal keeps unknown distinct from zero: an empty row set is zero
+// only when coverage is complete, and rows without a computable PnL leave no
+// total at all.
+func holdingPnlTotal(sum *big.Rat, known, rows int, coverageComplete bool) *string {
+	switch {
+	case known > 0:
+		return decimal.FormatPtr(sum)
+	case rows == 0 && coverageComplete:
+		return decimal.FormatPtr(decimal.Zero())
+	default:
+		return nil
+	}
 }
 
 // exposureClassValue keeps unknown distinct from zero: known absolute values

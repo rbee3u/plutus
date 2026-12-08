@@ -324,31 +324,46 @@ accounts without a report display no invented valuation.
 asset. It is the default Risk view; `Risk > Config` follows it. The summary
 shows the asset, long, short, and flat counts as secondary text, partial and
 unknown counts, the three gross exposure values (`Stablecoins`,
-`Non-stablecoins`, `Total`), completeness, freshness, and the evaluated point.
-Each amount sums the absolute value of each filtered row's reference value and
-is a display composition, not a valuation, net worth, hedge, or liquidation
-measure. `FILTERED GROSS EXPOSURE` replaces the label while any platform,
-identity, or asset filter applies.
+`Non-stablecoins`, `Total`), a fourth amount, `Holding PnL`, completeness,
+freshness, and the evaluated point. The three gross amounts each sum the
+absolute value of each filtered row's reference value and are a display
+composition, not a valuation, net worth, hedge, or liquidation measure.
+`Holding PnL` is a signed estimate described below, separated from the three by
+a hairline rule. `FILTERED GROSS EXPOSURE` replaces the label while any
+platform, identity, or asset filter applies.
 
-The three values are 14px tabular amounts under 12px labels, not a headline
-numeral; the counts stay 12px secondary text. Each amount is non-negative: a
-known zero is `$0`, and a class with no known value is `—`. No profit or loss
-color is applied. Below 1240px the evaluated point and `How it works` move below
-the amounts; on narrow screens the amounts stack as label/value rows.
+The three gross values are 14px tabular amounts under 12px labels, not a
+headline numeral; the counts stay 12px secondary text. Each gross amount is
+non-negative: a known zero is `$0`, and a class with no known value is `—`. No
+profit or loss color is applied to them. `Holding PnL` is the same 14px tabular
+amount but keeps its sign with a leading `+` for a gain, uses the app's profit
+and loss colors, and shows `$0` in the neutral color. Its label carries a dotted
+disclosure that defines the estimate. The four amounts sit in one row of four
+columns; below 900px they reflow to two rows, and below 768px they stack as
+label/value rows with the holding PnL after the rule. Below 1240px the evaluated
+point and `How it works` move below the amounts.
 
-The summary is gross; the table is not. `Net exposure` and `Value (USD)` keep
-their signs, and Total equals the sum of the absolute `Value (USD)` column, not
-its signed sum. A row still nets across accounts before the absolute value, so
-long and short quantities of the same canonical asset on different accounts
-offset.
+The summary is gross; the table is not. `Net exposure`, `Value (USD)`, and
+`Holding PnL (USD)` keep their signs, and Total equals the sum of the absolute
+`Value (USD)` column, not its signed sum. `Holding PnL` is the opposite: its
+total is the signed sum of the rows it can compute, so long and short results
+offset and it is never an absolute or gross figure. A row still nets across
+accounts before the absolute value, so long and short quantities of the same
+canonical asset on different accounts offset.
 
 When a value is missing, a 12px note under the amounts begins
 `Gross USD value is partial` and names unpriced assets, partial rows, missing
 accounts, or unattributed positions; a dotted disclosure lists every unpriced
 canonical symbol. The `Incomplete` badge remains. The note is absent when the
-amounts are complete. `How it works` names the stablecoins present in the view
-and explains the gross composition, the parity rule, the signed table values,
-and the unknown/zero behavior.
+amounts are complete.
+
+A missing average cost never adds the `Incomplete` badge and never adds a note:
+it is an unfilled estimate, not missing market data. The `Holding PnL`
+disclosure states, in plain language, that only assets with an average cost and
+a known quantity and price count, so the total can be partial, and that fees,
+funding, and realized profit are excluded. `How it works` names the stablecoins
+present in the view and explains the gross composition, the parity rule, the
+signed table values, and the unknown/zero behavior.
 
 Filters sit in the table header, so the summary and its account details share
 one header and no separate filter bar or detail header. `Asset` uses a search
@@ -365,41 +380,61 @@ changes `PORTFOLIO GROSS EXPOSURE` to `FILTERED GROSS EXPOSURE` while any filter
 applies.
 
 Columns are `Asset`, `Platform`, `Identity`, `Account`, `Net exposure`,
-`Price (USD)`, `Value (USD)`, and `Issues`. A summary row's `Asset` cell carries
-the disclosure chevron and the state badges: `Partial` when known accounts are
-summed with unknown ones, `Unknown` when no contribution is known, `Flat` for a
-complete zero, and `Stale` when a contributing report is carried forward. Its
-`Platform`, `Identity`, and `Account` cells show the distinct contributing
-counts, not names. Those three headers and their summary counts share the
-column's right edge, and the counts use tabular figures; the account count's
-disclosure names any unknown contribution. Its `Net exposure`
-is the signed quantity, right aligned, with quantity precision and no leading
-`+`; a known zero is `0` and a fully unknown total is `—`. `Price (USD)` is the
-reference price; a dotted disclosure names the contributing platform, native
-symbol, and whether it is a spot or contract mark price. `Value (USD)` is the net
-quantity times that reference price and keeps its sign without profit colors; a
-known zero is `$0` and an unavailable value is `—`. `Issues` stays `—` when
-healthy and otherwise discloses stale or unknown-input badges.
+`Price (USD)`, `Value (USD)`, `Average cost (USD)`, `Holding PnL (USD)`, and
+`Issues`. A summary row's `Asset` cell carries the disclosure chevron and the
+state badges: `Partial` when known accounts are summed with unknown ones,
+`Unknown` when no contribution is known, `Flat` for a complete zero, and `Stale`
+when a contributing report is carried forward. Its `Platform`, `Identity`, and
+`Account` cells show the distinct contributing counts, not names. Those three
+headers and their summary counts share the column's right edge, and the counts
+use tabular figures; the account count's disclosure names any unknown
+contribution. Its `Net exposure` is the signed quantity, right aligned, with
+quantity precision and no leading `+`; a known zero is `0` and a fully unknown
+total is `—`. `Price (USD)` is the reference price; a dotted disclosure names
+the contributing platform, native symbol, and whether it is a spot or contract
+mark price. `Value (USD)` is the net quantity times that reference price and
+keeps its sign without profit colors; a known zero is `$0` and an unavailable
+value is `—`. `Average cost (USD)` is the owner-entered price, right aligned,
+with a pencil affordance that appears on hover or focus and stays visible on a
+coarse pointer; an asset without one shows a muted `—` and the cell is still the
+edit trigger. The header carries a dotted disclosure with the definition.
+`Holding PnL (USD)` is `(Price (USD) − Average cost) × Net exposure`, keeps its
+sign with a leading `+` for a gain, and uses the app's profit and loss colors; a
+known zero is `$0` in the neutral color, and an unavailable value is `—`. The
+header carries a dotted disclosure. `Issues` stays `—` when healthy and
+otherwise discloses stale or unknown-input badges.
 
-A summary row expands in place into account contribution rows. They use the
-same eight columns and header: `Asset` and `Price (USD)` are blank, while
-`Platform`, `Identity`, and `Account` show the contribution's actual names,
-right aligned under the same three headers.
+`Average cost` is the only editable exposure cell. Clicking or tapping it turns
+the cell into a right-aligned decimal input with the current value selected.
+Enter or blur saves one asset through one request; Escape cancels. An invalid
+value keeps the editor open, marks the input invalid, and shows a short message
+under it inside the cell, so the row grows only while the error is visible. A
+saved value closes the editor and refreshes the row, the holding PnL, and the
+summary without replacing the table. A value equal to the stored one closes
+without a request, and an empty value or zero clears the stored cost. Each asset
+has its own save: there is no page-level Save, and edits never reorder rows or
+change any gross value.
+
+A summary row expands in place into account contribution rows. They use the same
+ten columns and header: `Asset`, `Price (USD)`, `Average cost (USD)`, and
+`Holding PnL (USD)` are blank, while `Platform`, `Identity`, and `Account` show
+the contribution's actual names, right aligned under the same three headers.
 `Net exposure` is that account's signed quantity, and `Value (USD)` is its
 quantity times the summary row's reference price. `Issues` names an unknown
 input, a stale carried-forward report, another contribution issue, or a
-contract-only account. The rows do not repeat the asset or price, add a detail
-header, or repeat a total; the summary row is the total. The detail uses the same
-point and account filters as the row.
+contract-only account. The rows do not repeat the asset, price, average cost, or
+holding PnL, add a detail header, or repeat a total; the summary row is the
+total. The detail uses the same point and account filters as the row.
 
 The table uses the same 13px body and 12px header type as Holdings and Balances.
 Summary and detail rows share the same vertical padding and row height, so an
-expanded asset does not change the table's rhythm. The eight columns stay in one
-table at every viewport. The table keeps a 980px minimum content width at
+expanded asset does not change the table's rhythm. The ten columns stay in one
+table at every viewport. The table keeps a 1128px minimum content width at
 narrow viewports, and the asset disclosure and symbol remain one non-wrapping
 line, as in the Overview tree. A narrow screen scrolls the table wrapper
 horizontally rather than replacing it with cards or letting the page overflow.
-The summary
+The `Asset` column stays pinned to the wrapper's left edge while it scrolls, so
+the row stays identifiable next to `Average cost` and `Holding PnL`. The summary
 amounts stack as label/value rows on narrow screens, and the evaluated point and
 `How it works` follow them.
 

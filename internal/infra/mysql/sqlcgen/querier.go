@@ -37,6 +37,7 @@ type Querier interface {
 	DeleteExpiredExclusionVersion(ctx context.Context, arg DeleteExpiredExclusionVersionParams) error
 	DeleteExpiredIdempotencyRecords(ctx context.Context, expiresAt time.Time) (int64, error)
 	DeleteExpiredManualChanges(ctx context.Context, arg DeleteExpiredManualChangesParams) (int64, error)
+	DeleteExposureAverageCost(ctx context.Context, arg DeleteExposureAverageCostParams) (int64, error)
 	DeleteIdempotencyRecord(ctx context.Context, arg DeleteIdempotencyRecordParams) error
 	DeleteManualRevision(ctx context.Context, arg DeleteManualRevisionParams) error
 	DeletePortfolio(ctx context.Context, arg DeletePortfolioParams) (int64, error)
@@ -54,6 +55,7 @@ type Querier interface {
 	DeletePortfolioCollectionCycles(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioDualPositions(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioEarnPositions(ctx context.Context, portfolioID []byte) (int64, error)
+	DeletePortfolioExposureAverageCosts(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioFuturesContracts(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioIdentities(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioManualBalanceChanges(ctx context.Context, portfolioID []byte) (int64, error)
@@ -112,6 +114,8 @@ type Querier interface {
 	GetOldestPriceRetrievedBetween(ctx context.Context, arg GetOldestPriceRetrievedBetweenParams) (time.Time, error)
 	GetPortfolioByID(ctx context.Context, id []byte) (GetPortfolioByIDRow, error)
 	GetPortfolioByUserAndID(ctx context.Context, arg GetPortfolioByUserAndIDParams) (GetPortfolioByUserAndIDRow, error)
+	// A canonical symbol is valid for a portfolio when any catalog asset maps to it.
+	GetPortfolioCanonicalAsset(ctx context.Context, arg GetPortfolioCanonicalAssetParams) ([]byte, error)
 	GetPortfolioHistoryBoundary(ctx context.Context, portfolioID []byte) (sql.NullTime, error)
 	GetPriceObservation(ctx context.Context, arg GetPriceObservationParams) (PriceObservation, error)
 	// A superseded revision is removable once no retained report references it.
@@ -221,6 +225,9 @@ type Querier interface {
 	// audit. In particular, a restored rule must not reset its version counter.
 	ListExpiredExclusionVersions(ctx context.Context, arg ListExpiredExclusionVersionsParams) ([]ListExpiredExclusionVersionsRow, error)
 	ListExpiredPointCandidates(ctx context.Context, arg ListExpiredPointCandidatesParams) ([]ListExpiredPointCandidatesRow, error)
+	// Average costs are user input keyed by one portfolio asset. Every statement
+	// keys on portfolio_id, and a cleared value is a deleted row, never a zero.
+	ListExposureAverageCosts(ctx context.Context, portfolioID []byte) ([]ListExposureAverageCostsRow, error)
 	ListFuturesContracts(ctx context.Context, arg ListFuturesContractsParams) ([]ListFuturesContractsRow, error)
 	ListIdentitiesByPortfolio(ctx context.Context, portfolioID []byte) ([]ListIdentitiesByPortfolioRow, error)
 	// Correlated latest-change lookups name the full primary-key prefix in ORDER
@@ -335,6 +342,7 @@ type Querier interface {
 	UpdateRiskSettings(ctx context.Context, arg UpdateRiskSettingsParams) (int64, error)
 	UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPasswordHashParams) error
 	UpsertAsset(ctx context.Context, arg UpsertAssetParams) error
+	UpsertExposureAverageCost(ctx context.Context, arg UpsertExposureAverageCostParams) error
 	UpsertFuturesContract(ctx context.Context, arg UpsertFuturesContractParams) error
 }
 

@@ -30,6 +30,7 @@ function summary(overrides: Partial<ExposureSummary> = {}): ExposureSummary {
     stablecoinValueUsd: "82260.40855",
     nonStablecoinValueUsd: "86020.10881061669",
     totalValueUsd: "168280.51736061668",
+    totalHoldingPnlUsd: "0",
     unpricedAssetCount: 0,
     unpricedAssetSymbols: [],
     stablecoinSymbols: ["USD", "USDC", "USDT"],
@@ -46,7 +47,7 @@ function render(value: ExposureSummary, scope: ExposureCoverage = coverage, filt
 }
 
 describe("ExposureSummaryBar", () => {
-  it("shows the three gross USD amounts with secondary counts", () => {
+  it("shows the gross USD amounts and the holding PnL estimate with secondary counts", () => {
     const html = render(summary());
     expect(html).toContain("PORTFOLIO GROSS EXPOSURE");
     expect(html).toContain("16 assets · 15 long · 1 short");
@@ -56,6 +57,7 @@ describe("ExposureSummaryBar", () => {
     expect(html).toContain("$86,020.11");
     expect(html).toContain("Total");
     expect(html).toContain("$168,280.52");
+    expect(html).toContain("Holding PnL");
     expect(html).not.toContain("Gross USD value is partial");
     expect(html).not.toContain("Incomplete");
   });
@@ -99,6 +101,26 @@ describe("ExposureSummaryBar", () => {
     expect(html).toContain("$0");
     expect(html).not.toContain("-$");
     expect(html).not.toContain("Unknown");
+  });
+
+  it("shows the signed estimate", () => {
+    const html = render(summary({ totalHoldingPnlUsd: "1897.45" }));
+    expect(html).toContain("+$1,897.45");
+    expect(html).toContain("pnlPositive");
+  });
+
+  it("colors a loss and keeps a known zero unsigned", () => {
+    expect(render(summary({ totalHoldingPnlUsd: "-42.25" }))).toContain("-$42.25");
+    expect(render(summary({ totalHoldingPnlUsd: "-42.25" }))).toContain("pnlNegative");
+    const zero = render(summary({ totalHoldingPnlUsd: "0" }));
+    expect(zero).toContain("$0");
+    expect(zero).not.toContain("+$0");
+  });
+
+  it("marks an all-unknown estimate as unknown, not zero", () => {
+    const html = render(summary({ totalHoldingPnlUsd: null }));
+    expect(html).toContain("Unknown");
+    expect(html).not.toContain("+$0");
   });
 
   it("labels a filtered summary", () => {

@@ -42,7 +42,9 @@ canonical asset summed across every selected account and platform, with account
 contributions, partial and unknown rows, and stale or missing coverage
 disclosed. It adds a gross USD composition of stablecoin, non-stablecoin, and
 total exposure value; the composition is a display reference, not a valuation,
-net-worth total, liquidation measure, or margin ratio.
+net-worth total, liquidation measure, or margin ratio. The owner can enter one
+average cost per canonical asset to estimate a signed holding PnL beside the
+gross composition; assets without a cost are left out.
 
 ## History presentation
 
