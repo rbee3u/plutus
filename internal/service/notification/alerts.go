@@ -21,19 +21,11 @@ type riskAlert struct {
 	ReportObservedAt *time.Time
 }
 
-// assess applies the owner's policy to one account. A failed position read
-// leaves real leverage unknown rather than making the whole account unrated.
-func assess(account valuation.AccountValuation, positions []financial.PositionRow, positionsKnown bool, policy risk.Policy) riskAlert {
-	notionals := make([]*string, len(positions))
-	for i := range positions {
-		notionals[i] = positions[i].NotionalUSD
-	}
-	assessment := risk.Evaluate(risk.Facts{
-		AdjustedEquity:         account.AdjustedEquity,
-		NotionalsKnown:         positionsKnown,
-		Notionals:              notionals,
-		MaintenanceMarginRatio: account.MaintenanceMarginRatio,
-	}, policy)
+// assess applies the owner's policy to one account's retained facts. A failed
+// position or loan read leaves that metric unknown rather than making the whole
+// account unrated.
+func assess(account valuation.AccountValuation, facts risk.Facts, policy risk.Policy) riskAlert {
+	assessment := risk.Evaluate(facts, policy)
 	return riskAlert{
 		Level:            assessment.Level,
 		AccountName:      account.AccountName,
@@ -44,4 +36,44 @@ func assess(account valuation.AccountValuation, positions []financial.PositionRo
 		Stale:            account.Freshness == valuation.FreshnessStale,
 		ReportObservedAt: account.ReportObservedAt,
 	}
+}
+
+// positionFacts keeps the notionals and the price pairs a rating reads from one
+// successful position read. A failed read leaves every position metric
+// unknown.
+func positionFacts(positions []financial.PositionRow, known bool) risk.Facts {
+	facts := risk.Facts{NotionalsKnown: known}
+	if !known {
+		return facts
+	}
+	facts.Notionals = make([]*string, len(positions))
+	facts.Positions = make([]risk.PositionPrices, 0, len(positions))
+	for i := range positions {
+		position := &positions[i]
+		facts.Notionals[i] = position.NotionalUSD
+		if position.MarkPrice != nil && position.LiquidationPrice != nil {
+			facts.Positions = append(facts.Positions, risk.PositionPrices{
+				Side:             position.Side,
+				MarkPrice:        position.MarkPrice,
+				LiquidationPrice: position.LiquidationPrice,
+				Reference:        position.FuturesSymbol,
+			})
+		}
+	}
+	return facts
+}
+
+// loanFacts keeps the reported LTVs a rating reads from one successful loan
+// read. A missing LTV stays in the list as unknown; a failed read leaves the
+// metric unknown.
+func loanFacts(positions []financial.LoanPositionRow, known bool) risk.Facts {
+	facts := risk.Facts{LoansKnown: known}
+	if !known {
+		return facts
+	}
+	facts.LoanLTVs = make([]risk.LoanLTV, len(positions))
+	for i := range positions {
+		facts.LoanLTVs[i] = risk.LoanLTV{Value: positions[i].LTV, Reference: positions[i].Reference()}
+	}
+	return facts
 }

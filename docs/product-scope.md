@@ -33,20 +33,21 @@ completed collection cycle, delivering `MEDIUM` to the warning channel and
 monitoring service, margin call, or durable notification history.
 
 Holdings has independent balances, futures, earn, dual investment, and loans
-views, with balances as the default. Earn preserves source product granularity and
-qualifies rates, amounts, rewards, and lifecycle stages. Options is not offered.
-Balances show a per-asset risk exposure for supported unified accounts;
+views, with balances as the default. Earn preserves source product granularity
+and qualifies rates, amounts, rewards, and lifecycle stages. Options is not
+offered. Balances show a per-asset risk exposure for supported unified accounts;
 contract-only assets appear as zero-spot rows. Loans show platform-reported loan
-positions and LTV; LTV is never calculated, compared, or aggregated, and is not
-a risk level. Risk has Exposure and Config
-views, with Exposure as the default. Exposure shows the signed coin quantity by
-canonical asset summed across every selected account and platform, with account
-contributions, partial and unknown rows, and stale or missing coverage
-disclosed. It adds a gross USD composition of stablecoin, non-stablecoin, and
-total exposure value; the composition is a display reference, not a valuation,
-net-worth total, liquidation measure, or margin ratio. The owner can enter one
-average cost per canonical asset to estimate a signed holding PnL beside the
-gross composition; assets without a cost are left out.
+positions and LTV; LTV is never calculated, summed, or averaged, and it rates
+only its own loans account under the owner's loan-LTV thresholds. Risk has
+Exposure and Config views, with Exposure as the default. Exposure shows the
+signed coin quantity by canonical asset summed across every selected account and
+platform, with account contributions, partial and unknown rows, and stale or
+missing coverage disclosed. It adds a gross USD composition of stablecoin,
+non-stablecoin, and total exposure value; the composition is a display
+reference, not a valuation, net-worth total, liquidation measure, or margin
+ratio. The owner can enter one average cost per canonical asset to estimate a
+signed holding PnL beside the gross composition; assets without a cost are left
+out.
 
 ## History presentation
 
@@ -61,14 +62,14 @@ The implemented adapters offer the following account structures, margin modes,
 and account types. Offered scope is distinct from exchange-app validation; see
 [integration status](#integration-status).
 
-| Platform | Account structure (declared)  | Margin modes (observed)                                                  | Account types                                                                                                       |
-| -------- | ----------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Platform | Account structure (declared)  | Margin modes (observed)                                                  | Account types                                                                                                                |
+| -------- | ----------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | Binance  | `Classic trading`             | None                                                                     | `Spot`, `Cross margin`, `Isolated margin`, `USDⓈ-M futures`, `COIN-M futures`, `Funding`, `Earn`, `Dual investment`, `Loans` |
-| Binance  | `Portfolio margin`            | None                                                                     | `Spot`, `Portfolio margin`, `Funding`, `Earn`, `Dual investment`, `Loans`                                            |
-| OKX      | `Unified account`             | `Spot mode`, `Futures mode`, `Multi-currency margin`, `Portfolio margin` | `Trading`, `Funding`, `Earn`, `Dual investment`, `Loans`                                                             |
-| Bybit    | `Unified Trading Account 2.0` | `Isolated margin`, `Cross margin`, `Portfolio margin`                    | `Unified`, `Funding`, `Earn`, `Dual investment`                                                                     |
-| Kraken   | `Separate wallets`            | None                                                                     | `Main`, `Multi-M`, `Coin-M`, `Derivatives holding`, `Earn`                                                          |
-| Kraken   | `Unified wallet`              | None                                                                     | `Main`, `Coin-M`, `Derivatives holding`, `Earn`                                                                     |
+| Binance  | `Portfolio margin`            | None                                                                     | `Spot`, `Portfolio margin`, `Funding`, `Earn`, `Dual investment`, `Loans`                                                    |
+| OKX      | `Unified account`             | `Spot mode`, `Futures mode`, `Multi-currency margin`, `Portfolio margin` | `Trading`, `Funding`, `Earn`, `Dual investment`, `Loans`                                                                     |
+| Bybit    | `Unified Trading Account 2.0` | `Isolated margin`, `Cross margin`, `Portfolio margin`                    | `Unified`, `Funding`, `Earn`, `Dual investment`                                                                              |
+| Kraken   | `Separate wallets`            | None                                                                     | `Main`, `Multi-M`, `Coin-M`, `Derivatives holding`, `Earn`                                                                   |
+| Kraken   | `Unified wallet`              | None                                                                     | `Main`, `Coin-M`, `Derivatives holding`, `Earn`                                                                              |
 
 Each identity also owns a fixed, always-selected manual account, independent of
 connection health. It supplements API-uncovered signed quantities using public

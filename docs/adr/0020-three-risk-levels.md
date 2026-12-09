@@ -15,15 +15,16 @@ account risk levels, two alert levels, and separate delivery per alert level.
 A supported account at a valuation point is rated `NORMAL`, `MEDIUM`, or `HIGH`
 when a metric is known, an adjusted-equity rule applies, or a known empty
 position set confirms zero equity and no exposure; otherwise it is unrated. The
-rating uses two metrics: real leverage (absolute position notional ÷ adjusted
-equity) and the maintenance margin ratio (maintenance margin requirement ÷
-adjusted equity, or a platform-reported rate with that meaning). Each metric has
-a medium and a high threshold compared at or above; the account takes the worse
-level. Negative adjusted equity is `HIGH` immediately, because both ratios are
-undefined there and the account is past liquidation. A zero-equity account with
-a known positive position notional is `HIGH` for the same reason. A known empty
-zero-equity account is `NORMAL` while its maintenance margin ratio is unknown or
-below the medium threshold: it has no exposure and no liability, so the rule
+rating uses real leverage (absolute position notional ÷ adjusted equity) and the
+maintenance margin ratio (maintenance margin requirement ÷ adjusted equity, or a
+platform-reported rate with that meaning).
+[ADR 0023](./0023-liquidation-distance-and-loan-ltv.md) adds liquidation
+distance and loan LTV on the same levels. Each metric has a medium and a high
+threshold; the account takes the worse level. Negative adjusted equity is `HIGH`
+immediately, because the ratios are undefined there and the account is past
+liquidation. A zero-equity account with a known positive position notional is
+`HIGH` for the same reason. A known empty zero-equity account is `NORMAL` while
+no metric reaches a threshold: it has no exposure and no liability, so the rule
 must not turn an empty wallet into a critical alert.
 
 One policy applies to every portfolio of a user. Leverage thresholds accept 0.1
@@ -89,8 +90,7 @@ policy and could not express the maintenance margin ratio. Per-portfolio or
 per-account thresholds would duplicate tokens and split one risk appetite.
 Sending `HIGH` to both channels would duplicate messages whenever the owner uses
 one group for both. Change-only notifications with recovery messages need
-per-account delivery state and were deferred. Liquidation-distance and
-borrow-LTV metrics need collection work this decision does not add.
+per-account delivery state and were deferred.
 
 [Domain rules](../domain-rules.md#account-risk-levels) own rating and delivery
 behavior, [presentation](../presentation.md#risk-configuration) owns display,

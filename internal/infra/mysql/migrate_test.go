@@ -175,3 +175,53 @@ func TestLoansBackfillAddsTheSelectedAccountToExistingIdentities(t *testing.T) {
 		}
 	}
 }
+
+// TestRiskPolicyRatesDefaultsOnExistingRows exercises the append-only upgrade:
+// a saved risk row created before the two metrics existed must gain the
+// documented defaults, never a zero or a missing value.
+func TestRiskPolicyRatesDefaultsOnExistingRows(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	db := emptyTestDatabase(t, ctx)
+
+	if err := goose.SetDialect("mysql"); err != nil {
+		t.Fatal(err)
+	}
+	goose.SetBaseFS(migrations.FS)
+	if err := goose.UpToContext(ctx, db, ".", 20261208190000); err != nil {
+		t.Fatalf("up to the pre-rates schema: %v", err)
+	}
+
+	now := time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
+	userID := uuid.New()
+	if _, err := db.ExecContext(ctx, "INSERT INTO users (id, username, username_key, status, password_hash, created_at, updated_at) VALUES (?, 'owner', 'owner', 'active', 'x', ?, ?)", userID[:], now, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO risk_settings
+		(user_id, leverage_medium_threshold, leverage_high_threshold, mmr_medium_threshold, mmr_high_threshold,
+		 warning_telegram_enabled, critical_telegram_enabled, version, created_at, updated_at)
+		VALUES (?, 2, 4, 0.025, 0.1, FALSE, FALSE, 7, ?, ?)`, userID[:], now, now); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := mysql.Up(ctx, db); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	if version, err := mysql.CurrentVersion(db); err != nil || version != mysql.ExpectedSchemaVersion {
+		t.Fatalf("version %d (err %v), want %d", version, err, mysql.ExpectedSchemaVersion)
+	}
+
+	var distanceMedium, distanceHigh, ltvMedium, ltvHigh, leverageHigh string
+	var version uint64
+	if err := db.QueryRowContext(ctx, `SELECT liquidation_distance_medium_threshold, liquidation_distance_high_threshold,
+		ltv_medium_threshold, ltv_high_threshold, leverage_high_threshold, version
+		FROM risk_settings WHERE user_id = ?`, userID[:]).Scan(&distanceMedium, &distanceHigh, &ltvMedium, &ltvHigh, &leverageHigh, &version); err != nil {
+		t.Fatal(err)
+	}
+	if distanceMedium != "0.5000" || distanceHigh != "0.2000" || ltvMedium != "0.7000" || ltvHigh != "0.8000" {
+		t.Fatalf("upgraded thresholds = %s/%s/%s/%s, want defaults", distanceMedium, distanceHigh, ltvMedium, ltvHigh)
+	}
+	if leverageHigh != "4.00" || version != 7 {
+		t.Fatalf("existing row changed: leverage %s version %d", leverageHigh, version)
+	}
+}

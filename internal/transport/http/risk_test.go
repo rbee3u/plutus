@@ -158,9 +158,15 @@ func decodeProblem(t *testing.T, response *httptest.ResponseRecorder) api.Proble
 }
 
 func riskMetricsBody(leverageHigh, mmrHigh string) map[string]any {
+	return riskMetricsBodyWith(leverageHigh, mmrHigh, "0.5", "0.2")
+}
+
+func riskMetricsBodyWith(leverageHigh, mmrHigh, distanceMedium, distanceHigh string) map[string]any {
 	return map[string]any{
 		"realLeverage":           map[string]any{"mediumThreshold": "2", "highThreshold": leverageHigh},
 		"maintenanceMarginRatio": map[string]any{"mediumThreshold": "0.025", "highThreshold": mmrHigh},
+		"liquidationDistance":    map[string]any{"mediumThreshold": distanceMedium, "highThreshold": distanceHigh},
+		"loanLtv":                map[string]any{"mediumThreshold": "0.7", "highThreshold": "0.8"},
 	}
 }
 
@@ -192,6 +198,8 @@ func TestRiskConfigHTTPFlow(t *testing.T) {
 	config := decodeRiskConfig(t, defaults)
 	if config.Metrics.RealLeverage.MediumThreshold != "2" || config.Metrics.RealLeverage.HighThreshold != "3" ||
 		config.Metrics.MaintenanceMarginRatio.MediumThreshold != "0.025" || config.Metrics.MaintenanceMarginRatio.HighThreshold != "0.1" ||
+		config.Metrics.LiquidationDistance.MediumThreshold != "0.5" || config.Metrics.LiquidationDistance.HighThreshold != "0.2" ||
+		config.Metrics.LoanLtv.MediumThreshold != "0.7" || config.Metrics.LoanLtv.HighThreshold != "0.8" ||
 		config.Version != 0 || config.Channels.Warning.Enabled || config.Channels.Critical.Enabled ||
 		config.Channels.Critical.TokenConfigured {
 		t.Fatalf("default config: %+v", config)
@@ -224,6 +232,30 @@ func TestRiskConfigHTTPFlow(t *testing.T) {
 	}); response.Code != http.StatusBadRequest {
 		t.Fatalf("threshold order: %d %s", response.Code, response.Body.String())
 	}
+	// Liquidation distance is the one inverted pair: its medium threshold must
+	// be above the high threshold.
+	if response := serveRisk(t, handler, riskRequestInput{
+		method: http.MethodPut, path: path, session: session, csrf: csrf, version: "0",
+		body: map[string]any{
+			"metrics":  riskMetricsBodyWith("3", "0.1", "0.2", "0.5"),
+			"channels": riskChannelsBody(map[string]any{"enabled": false, "chatId": ""}),
+		},
+	}); response.Code != http.StatusBadRequest {
+		t.Fatalf("distance order: %d %s", response.Code, response.Body.String())
+	}
+	// The two new metric groups are required, like the existing two.
+	if response := serveRisk(t, handler, riskRequestInput{
+		method: http.MethodPut, path: path, session: session, csrf: csrf, version: "0",
+		body: map[string]any{
+			"metrics": map[string]any{
+				"realLeverage":           map[string]any{"mediumThreshold": "2", "highThreshold": "3"},
+				"maintenanceMarginRatio": map[string]any{"mediumThreshold": "0.025", "highThreshold": "0.1"},
+			},
+			"channels": riskChannelsBody(map[string]any{"enabled": false, "chatId": ""}),
+		},
+	}); response.Code != http.StatusBadRequest {
+		t.Fatalf("missing metric group: %d %s", response.Code, response.Body.String())
+	}
 
 	saved := serveRisk(t, handler, riskRequestInput{
 		method: http.MethodPut, path: path, session: session, csrf: csrf, version: "0", body: body,
@@ -235,7 +267,9 @@ func TestRiskConfigHTTPFlow(t *testing.T) {
 		t.Fatal("save response echoed the plaintext token")
 	}
 	config = decodeRiskConfig(t, saved)
-	if config.Metrics.RealLeverage.HighThreshold != "3.5" || config.Version != 1 ||
+	if config.Metrics.RealLeverage.HighThreshold != "3.5" ||
+		config.Metrics.LiquidationDistance.MediumThreshold != "0.5" || config.Metrics.LoanLtv.HighThreshold != "0.8" ||
+		config.Version != 1 ||
 		!config.Channels.Critical.Enabled || config.Channels.Critical.ChatId != "@plutus_alerts" ||
 		!config.Channels.Critical.TokenConfigured || config.Channels.Critical.TokenSetAt == nil {
 		t.Fatalf("saved config: %+v", config)

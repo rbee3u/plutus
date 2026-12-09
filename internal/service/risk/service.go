@@ -29,10 +29,14 @@ import (
 
 // Defaults apply until the owner saves a value.
 const (
-	DefaultLeverageMedium = "2"
-	DefaultLeverageHigh   = "3"
-	DefaultMMRMedium      = "0.025"
-	DefaultMMRHigh        = "0.1"
+	DefaultLeverageMedium            = "2"
+	DefaultLeverageHigh              = "3"
+	DefaultMMRMedium                 = "0.025"
+	DefaultMMRHigh                   = "0.1"
+	DefaultLiquidationDistanceMedium = "0.5"
+	DefaultLiquidationDistanceHigh   = "0.2"
+	DefaultLoanLTVMedium             = "0.7"
+	DefaultLoanLTVHigh               = "0.8"
 )
 
 // tokenPurpose binds the sealed bot token to this use.
@@ -54,15 +58,18 @@ var testMessages = map[AlertType]string{
 
 // Errors returned to the transport. Each names what the owner must fix.
 var (
-	ErrPrecondition      = apperr.Precondition("Risk policy changed elsewhere. Reload before saving.")
-	ErrInvalidLeverage   = apperr.Invalid("Enter 0.1 to 100 with up to 2 decimals.")
-	ErrInvalidMMR        = apperr.Invalid("Enter 0.0001 to 10 with up to 4 decimals.")
-	ErrThresholdOrder    = apperr.Invalid("The medium threshold must be below the high threshold.")
-	ErrInvalidChatID     = apperr.Invalid("Enter a numeric chat ID or an @username.")
-	ErrInvalidAlertType  = apperr.Invalid("Alert type must be warning or critical.")
-	ErrInvalidToken      = apperr.Invalid("Enter the Telegram bot token from BotFather in the form id:secret.")
-	ErrDeliverySetup     = apperr.Unprocessable("Telegram alerts need a bot token and a chat ID.")
-	ErrMasterKeyRequired = apperr.Unavailable("The instance master key is required to store the bot token. Clear the token to save the other settings.")
+	ErrPrecondition        = apperr.Precondition("Risk policy changed elsewhere. Reload before saving.")
+	ErrInvalidLeverage     = apperr.Invalid("Enter 0.1 to 100 with up to 2 decimals.")
+	ErrInvalidMMR          = apperr.Invalid("Enter 0.0001 to 10 with up to 4 decimals.")
+	ErrInvalidDistance     = apperr.Invalid("Enter 0.0001 to 10 with up to 4 decimals.")
+	ErrInvalidLoanLTV      = apperr.Invalid("Enter 0.0001 to 10 with up to 4 decimals.")
+	ErrThresholdOrder      = apperr.Invalid("The medium threshold must be below the high threshold.")
+	ErrThresholdOrderBelow = apperr.Invalid("The medium threshold must be above the high threshold.")
+	ErrInvalidChatID       = apperr.Invalid("Enter a numeric chat ID or an @username.")
+	ErrInvalidAlertType    = apperr.Invalid("Alert type must be warning or critical.")
+	ErrInvalidToken        = apperr.Invalid("Enter the Telegram bot token from BotFather in the form id:secret.")
+	ErrDeliverySetup       = apperr.Unprocessable("Telegram alerts need a bot token and a chat ID.")
+	ErrMasterKeyRequired   = apperr.Unavailable("The instance master key is required to store the bot token. Clear the token to save the other settings.")
 	// ErrMasterKeyUnavailable reports a stored token that cannot be opened
 	// without the master key; unlike a write, clearing the token is not a fix.
 	ErrMasterKeyUnavailable = apperr.Unavailable("The instance master key is required to read the stored bot token.")
@@ -78,14 +85,18 @@ type Channel struct {
 
 // Settings is one owner's risk configuration as the API presents it.
 type Settings struct {
-	LeverageMedium string
-	LeverageHigh   string
-	MMRMedium      string
-	MMRHigh        string
-	Warning        Channel
-	Critical       Channel
-	Version        uint64
-	UpdatedAt      *time.Time
+	LeverageMedium            string
+	LeverageHigh              string
+	MMRMedium                 string
+	MMRHigh                   string
+	LiquidationDistanceMedium string
+	LiquidationDistanceHigh   string
+	LoanLTVMedium             string
+	LoanLTVHigh               string
+	Warning                   Channel
+	Critical                  Channel
+	Version                   uint64
+	UpdatedAt                 *time.Time
 }
 
 // Policy parses the saved thresholds into the shared risk policy.
@@ -98,21 +109,40 @@ func (s Settings) Policy() (sharedrisk.Policy, error) {
 	if err != nil {
 		return sharedrisk.Policy{}, err
 	}
-	mmrMedium, err := parseMMRThreshold(s.MMRMedium)
+	mmrMedium, err := parseRateThreshold(s.MMRMedium, ErrInvalidMMR)
 	if err != nil {
 		return sharedrisk.Policy{}, err
 	}
-	mmrHigh, err := parseMMRThreshold(s.MMRHigh)
+	mmrHigh, err := parseRateThreshold(s.MMRHigh, ErrInvalidMMR)
 	if err != nil {
 		return sharedrisk.Policy{}, err
 	}
-	if leverageMedium.Cmp(leverageHigh) >= 0 || mmrMedium.Cmp(mmrHigh) >= 0 {
-		return sharedrisk.Policy{}, ErrThresholdOrder
+	distanceMedium, err := parseRateThreshold(s.LiquidationDistanceMedium, ErrInvalidDistance)
+	if err != nil {
+		return sharedrisk.Policy{}, err
 	}
-	return sharedrisk.Policy{
+	distanceHigh, err := parseRateThreshold(s.LiquidationDistanceHigh, ErrInvalidDistance)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	ltvMedium, err := parseRateThreshold(s.LoanLTVMedium, ErrInvalidLoanLTV)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	ltvHigh, err := parseRateThreshold(s.LoanLTVHigh, ErrInvalidLoanLTV)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	policy := sharedrisk.Policy{
 		RealLeverage:           sharedrisk.Limits{Medium: leverageMedium, High: leverageHigh},
 		MaintenanceMarginRatio: sharedrisk.Limits{Medium: mmrMedium, High: mmrHigh},
-	}, nil
+		LiquidationDistance:    sharedrisk.Limits{Medium: distanceMedium, High: distanceHigh},
+		LoanLTV:                sharedrisk.Limits{Medium: ltvMedium, High: ltvHigh},
+	}
+	if err := validatePolicy(policy); err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	return policy, nil
 }
 
 // ChannelInput is one save's delivery settings. A nil Token keeps the stored token.
@@ -124,12 +154,16 @@ type ChannelInput struct {
 
 // Input is one save.
 type Input struct {
-	LeverageMedium string
-	LeverageHigh   string
-	MMRMedium      string
-	MMRHigh        string
-	Warning        ChannelInput
-	Critical       ChannelInput
+	LeverageMedium            string
+	LeverageHigh              string
+	MMRMedium                 string
+	MMRHigh                   string
+	LiquidationDistanceMedium string
+	LiquidationDistanceHigh   string
+	LoanLTVMedium             string
+	LoanLTVHigh               string
+	Warning                   ChannelInput
+	Critical                  ChannelInput
 }
 
 // TestInput is one delivery test. An empty Token uses the stored token.
@@ -208,16 +242,37 @@ func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in 
 	if err != nil {
 		return Settings{}, err
 	}
-	mmrMedium, err := parseMMRThreshold(in.MMRMedium)
+	mmrMedium, err := parseRateThreshold(in.MMRMedium, ErrInvalidMMR)
 	if err != nil {
 		return Settings{}, err
 	}
-	mmrHigh, err := parseMMRThreshold(in.MMRHigh)
+	mmrHigh, err := parseRateThreshold(in.MMRHigh, ErrInvalidMMR)
 	if err != nil {
 		return Settings{}, err
 	}
-	if leverageMedium.Cmp(leverageHigh) >= 0 || mmrMedium.Cmp(mmrHigh) >= 0 {
-		return Settings{}, ErrThresholdOrder
+	distanceMedium, err := parseRateThreshold(in.LiquidationDistanceMedium, ErrInvalidDistance)
+	if err != nil {
+		return Settings{}, err
+	}
+	distanceHigh, err := parseRateThreshold(in.LiquidationDistanceHigh, ErrInvalidDistance)
+	if err != nil {
+		return Settings{}, err
+	}
+	ltvMedium, err := parseRateThreshold(in.LoanLTVMedium, ErrInvalidLoanLTV)
+	if err != nil {
+		return Settings{}, err
+	}
+	ltvHigh, err := parseRateThreshold(in.LoanLTVHigh, ErrInvalidLoanLTV)
+	if err != nil {
+		return Settings{}, err
+	}
+	if err := validatePolicy(sharedrisk.Policy{
+		RealLeverage:           sharedrisk.Limits{Medium: leverageMedium, High: leverageHigh},
+		MaintenanceMarginRatio: sharedrisk.Limits{Medium: mmrMedium, High: mmrHigh},
+		LiquidationDistance:    sharedrisk.Limits{Medium: distanceMedium, High: distanceHigh},
+		LoanLTV:                sharedrisk.Limits{Medium: ltvMedium, High: ltvHigh},
+	}); err != nil {
+		return Settings{}, err
 	}
 	warningChatID := strings.TrimSpace(in.Warning.ChatID)
 	if warningChatID != "" && !validChatID(warningChatID) {
@@ -255,6 +310,8 @@ func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in 
 		err = mysql.Queries(ctx, s.db).InsertRiskSettings(ctx, sqlcgen.InsertRiskSettingsParams{
 			UserID: userID[:], LeverageMediumThreshold: canonical(leverageMedium), LeverageHighThreshold: canonical(leverageHigh),
 			MmrMediumThreshold: canonical(mmrMedium), MmrHighThreshold: canonical(mmrHigh),
+			LiquidationDistanceMediumThreshold: canonical(distanceMedium), LiquidationDistanceHighThreshold: canonical(distanceHigh),
+			LtvMediumThreshold: canonical(ltvMedium), LtvHighThreshold: canonical(ltvHigh),
 			WarningTelegramEnabled: in.Warning.Enabled, WarningTelegramChatID: nullString(warningChatID),
 			WarningTelegramTokenCiphertext: warningToken.ciphertext, WarningTelegramTokenNonce: warningToken.nonce,
 			WarningTelegramTokenKeyVersion: warningToken.keyVersion, WarningTelegramTokenSetAt: warningToken.setAt,
@@ -274,6 +331,8 @@ func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in 
 	n, err := mysql.Queries(ctx, s.db).UpdateRiskSettings(ctx, sqlcgen.UpdateRiskSettingsParams{
 		LeverageMediumThreshold: canonical(leverageMedium), LeverageHighThreshold: canonical(leverageHigh),
 		MmrMediumThreshold: canonical(mmrMedium), MmrHighThreshold: canonical(mmrHigh),
+		LiquidationDistanceMediumThreshold: canonical(distanceMedium), LiquidationDistanceHighThreshold: canonical(distanceHigh),
+		LtvMediumThreshold: canonical(ltvMedium), LtvHighThreshold: canonical(ltvHigh),
 		WarningTelegramEnabled: in.Warning.Enabled, WarningTelegramChatID: nullString(warningChatID),
 		WarningTelegramTokenCiphertext: warningToken.ciphertext, WarningTelegramTokenNonce: warningToken.nonce,
 		WarningTelegramTokenKeyVersion: warningToken.keyVersion, WarningTelegramTokenSetAt: warningToken.setAt,
@@ -455,19 +514,27 @@ func (s *Service) openToken(userID uuid.UUID, columns tokenColumns) (string, err
 
 func defaultSettings() Settings {
 	return Settings{
-		LeverageMedium: DefaultLeverageMedium,
-		LeverageHigh:   DefaultLeverageHigh,
-		MMRMedium:      DefaultMMRMedium,
-		MMRHigh:        DefaultMMRHigh,
+		LeverageMedium:            DefaultLeverageMedium,
+		LeverageHigh:              DefaultLeverageHigh,
+		MMRMedium:                 DefaultMMRMedium,
+		MMRHigh:                   DefaultMMRHigh,
+		LiquidationDistanceMedium: DefaultLiquidationDistanceMedium,
+		LiquidationDistanceHigh:   DefaultLiquidationDistanceHigh,
+		LoanLTVMedium:             DefaultLoanLTVMedium,
+		LoanLTVHigh:               DefaultLoanLTVHigh,
 	}
 }
 
 func settingsOf(row sqlcgen.GetRiskSettingsRow) Settings {
 	out := Settings{
-		LeverageMedium: compactDecimal(row.LeverageMediumThreshold),
-		LeverageHigh:   compactDecimal(row.LeverageHighThreshold),
-		MMRMedium:      compactDecimal(row.MmrMediumThreshold),
-		MMRHigh:        compactDecimal(row.MmrHighThreshold),
+		LeverageMedium:            compactDecimal(row.LeverageMediumThreshold),
+		LeverageHigh:              compactDecimal(row.LeverageHighThreshold),
+		MMRMedium:                 compactDecimal(row.MmrMediumThreshold),
+		MMRHigh:                   compactDecimal(row.MmrHighThreshold),
+		LiquidationDistanceMedium: compactDecimal(row.LiquidationDistanceMediumThreshold),
+		LiquidationDistanceHigh:   compactDecimal(row.LiquidationDistanceHighThreshold),
+		LoanLTVMedium:             compactDecimal(row.LtvMediumThreshold),
+		LoanLTVHigh:               compactDecimal(row.LtvHighThreshold),
 		Warning: Channel{
 			Enabled:         row.WarningTelegramEnabled,
 			ChatID:          row.WarningTelegramChatID.String,
@@ -523,9 +590,32 @@ func parseLeverageThreshold(value string) (*big.Rat, error) {
 	return parseBounded(value, 2, big.NewRat(1, 10), big.NewRat(100, 1), ErrInvalidLeverage)
 }
 
-// parseMMRThreshold accepts 0.0001 through 10 with at most four fractional digits.
-func parseMMRThreshold(value string) (*big.Rat, error) {
-	return parseBounded(value, 4, big.NewRat(1, 10000), big.NewRat(10, 1), ErrInvalidMMR)
+// parseRateThreshold accepts a ratio from 0.0001 through 10 with at most four
+// fractional digits. MMR, liquidation distance, and loan LTV share the bounds
+// but keep distinct errors so a message names the metric the owner must fix.
+func parseRateThreshold(value string, invalid error) (*big.Rat, error) {
+	return parseBounded(value, 4, big.NewRat(1, 10000), big.NewRat(10, 1), invalid)
+}
+
+// validatePolicy enforces the two threshold directions once, so a saved row and
+// a parsed policy cannot disagree: rising metrics need a strictly lower medium
+// threshold, and liquidation distance needs a strictly higher one.
+func validatePolicy(policy sharedrisk.Policy) error {
+	if !orderedLimits(policy.RealLeverage) || !orderedLimits(policy.MaintenanceMarginRatio) || !orderedLimits(policy.LoanLTV) {
+		return ErrThresholdOrder
+	}
+	if !invertedLimits(policy.LiquidationDistance) {
+		return ErrThresholdOrderBelow
+	}
+	return nil
+}
+
+func orderedLimits(limits sharedrisk.Limits) bool {
+	return limits.Medium != nil && limits.High != nil && limits.Medium.Cmp(limits.High) < 0
+}
+
+func invertedLimits(limits sharedrisk.Limits) bool {
+	return limits.Medium != nil && limits.High != nil && limits.Medium.Cmp(limits.High) > 0
 }
 
 func parseBounded(value string, digits int, min, max *big.Rat, invalid error) (*big.Rat, error) {

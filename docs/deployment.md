@@ -251,3 +251,14 @@ If the environment still sets `TG_RISK_TOKEN` or the TOML still has
 startup, so the service will not start while the old field remains. The
 canonical field mapping is in
 [configuration migration](./development.md#configuration-migration).
+
+Upgrading to the four-metric policy: the applied migration adds the liquidation
+distance defaults (0.5 and 0.2) and the loan LTV defaults (0.7 and 0.8) to every
+saved risk row; nothing is backfilled from other thresholds. Accounts near 2x
+real leverage can therefore start showing `MEDIUM` from the distance threshold
+without the owner editing the policy, and selected loans accounts gain a level
+from their reported LTV. A missing LTV leaves that account unrated and names it
+in the Overview notice. A position whose reported liquidation price is at or
+past Mark now rates `HIGH`, so the first cycle after the upgrade can send a
+critical alert for an already-crossed position. Review `Risk > Config` before
+enabling the warning or critical channel.

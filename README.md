@@ -22,14 +22,14 @@ Implemented capabilities:
 - Scheduled and on-demand collection, USD valuation, compatible stale history,
   and explicit incomplete totals.
 - Overview ownership tree; balances, futures, earn, dual investment, and loans
-  tables; manual balances for API-uncovered quantities. Overview rates a supported
-  account as normal, medium, or high risk from real leverage and the maintenance
-  margin ratio when a metric is known, and names accounts it cannot rate; the
-  level shows on the account and its visible identity and platform rows.
-  Negative adjusted equity, and zero equity with a known open position, is high
-  immediately; a known empty zero-equity account stays normal unless its
-  maintenance margin ratio reaches a threshold.
-- Owner risk policy under Risk > Config: medium and high thresholds for both
+  tables; manual balances for API-uncovered quantities. Overview rates a
+  supported account as normal, medium, or high risk from real leverage, the
+  maintenance margin ratio, liquidation distance, and loan LTV when a metric is
+  known, and names accounts it cannot rate; the level shows on the account and
+  its visible identity and platform rows. Negative adjusted equity, and zero
+  equity with a known open position, is high immediately; a known empty
+  zero-equity account stays normal unless a metric reaches a threshold.
+- Owner risk policy under Risk > Config: medium and high thresholds for all four
   metrics, and two independent alert channels (warning for medium, critical for
   high), each with a sealed, write-only bot token, its chat id, and a real
   delivery test.
@@ -37,13 +37,13 @@ Implemented capabilities:
   contract-only coins appear as zero-spot rows.
 - Risk > Exposure shows portfolio exposure by canonical asset across every
   selected account and platform, including funding, earn, dual investment,
-  loans, classic margin and futures, Kraken wallets, and manual; partial, unknown,
-  stale, missing, and excluded coverage is disclosed. Values are reference coin
-  quantities, and a gross USD composition reports stablecoin, non-stablecoin,
-  and total exposure value. A hand-entered average cost per canonical asset
-  yields a signed holding PnL estimate beside the gross values; assets without a
-  cost are left out and the estimate can be partial. None of it is a valuation,
-  net-worth total, or liquidation measure.
+  loans, classic margin and futures, Kraken wallets, and manual; partial,
+  unknown, stale, missing, and excluded coverage is disclosed. Values are
+  reference coin quantities, and a gross USD composition reports stablecoin,
+  non-stablecoin, and total exposure value. A hand-entered average cost per
+  canonical asset yields a signed holding PnL estimate beside the gross values;
+  assets without a cost are left out and the estimate can be partial. None of it
+  is a valuation, net-worth total, or liquidation measure.
 - Optional Telegram risk alerts deliver each level to its own channel after each
   completed collection cycle.
 - Historical points, calendar comparisons, manual capital flows, asset mapping,

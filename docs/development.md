@@ -82,10 +82,10 @@ merge with `config/local.env`. The MySQL DSN comes only from `PLUTUS_DSN` or
 `PLUTUS_MASTER_KEY` or `PLUTUS_MASTER_KEY_FILE` and must not appear in TOML.
 Without a key, credential writes, validation, and enabling return 503. Seed
 commands require a master key. Owner risk policy — the medium and high
-thresholds for both risk metrics and the two Telegram channels — are stored in
-the database and edited in the browser under `Risk > Config`; they are not TOML
-or environment values. Each bot token is sealed under this key, so without a key
-token writes are unavailable while the thresholds and chat ids still save.
+thresholds for all four risk metrics and the two Telegram channels — are stored
+in the database and edited in the browser under `Risk > Config`; they are not
+TOML or environment values. Each bot token is sealed under this key, so without
+a key token writes are unavailable while the thresholds and chat ids still save.
 
 The environment examples contain deployment differences and explicit environment
 permissions, rather than every default. Keep their listener, port, cookie

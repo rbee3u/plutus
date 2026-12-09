@@ -439,6 +439,48 @@ describe("Account risk levels", () => {
     expect(html).toContain("Add margin or reduce position size.");
   });
 
+  it("names the position and direction of a liquidation distance", () => {
+    const html = markup({
+      ...portfolioMargin,
+      realLeverage: "3.24",
+      riskLevel: "HIGH",
+      riskFactors: [
+        {
+          metric: "LIQUIDATION_DISTANCE",
+          value: "0.184",
+          level: "HIGH",
+          threshold: "0.2",
+          reference: "BTCUSDT",
+        },
+      ],
+    });
+    expect(html).toContain("Liquidation distance 18.4% at or below 20% (BTCUSDT)");
+    expect(html).toContain("High risk");
+  });
+
+  it("shows a loans risk line even when the account has no metric chips", () => {
+    const loans: AccountValuation = {
+      ...account,
+      accountType: "loans",
+      accountName: "Loans",
+      marginRatio: null,
+      riskLevel: "MEDIUM",
+      riskFactors: [
+        {
+          metric: "LOAN_LTV",
+          value: "0.742",
+          level: "MEDIUM",
+          threshold: "0.7",
+          reference: "USDT/BTC",
+        },
+      ],
+    };
+    const html = markup(loans);
+    expect(html).toContain("Medium risk");
+    expect(html).toContain("Loan LTV 74.2% at or above 70% (USDT/BTC)");
+    expect(html).toContain("Watch this account");
+  });
+
   it("keeps a NORMAL account neutral", () => {
     const html = markup({
       ...portfolioMargin,

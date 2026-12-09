@@ -33,7 +33,7 @@ permission. Weights are Binance's documented request weights per call.
 | `earn`: Simple Earn, paged by 100                                                                 | `GET api /sapi/v1/simple-earn/flexible/position`, `/sapi/v1/simple-earn/locked/position`                                                 | `USER_DATA` | 150 per page |
 | `dual_investment`: dual investment, one query per running state, paged by 100                     | `GET api /sapi/v1/dci/product/positions?status=…`                                                                                        | `USER_DATA` | 1 per page   |
 | `loans`: Flexible Loan orders, paged by 100                                                       | `GET api /sapi/v2/loan/flexible/ongoing/orders`                                                                                          | `USER_DATA` | 300 per page |
-| `loans`: reported LTV thresholds, optional                                                         | `GET api /sapi/v2/loan/flexible/collateral/data`                                                                                         | `USER_DATA` | 400          |
+| `loans`: reported LTV thresholds, optional                                                        | `GET api /sapi/v2/loan/flexible/collateral/data`                                                                                         | `USER_DATA` | 400          |
 | `earn`: completeness check                                                                        | `GET api /sapi/v1/asset/wallet/balance?quoteAsset=USDT`                                                                                  | `USER_DATA` | 60           |
 | `portfolio_margin`                                                                                | `GET papi /papi/v1/account`, `/papi/v1/balance`, `/papi/v1/um/positionRisk`, `/papi/v1/cm/positionRisk`                                  | `USER_DATA` | 20, 20, 5, 1 |
 | `cross_margin`                                                                                    | `GET api /sapi/v1/margin/account`                                                                                                        | `USER_DATA` | 10           |
@@ -186,9 +186,9 @@ also reads Binance's own USDT valuation of its `Earn` wallet from
 `/sapi/v1/asset/wallet/balance` and compares it with the combined ordinary earn
 and dual balances, valued with the batch's last prices. Pledged Flexible Loan
 collateral is part of the itemized value because the flexible position carries
-`totalAmount` plus `collateralAmount`. If Binance's value
-exceeds the itemized value by more than max(1%, 1 USD), the selected earn and
-dual accounts fail with `unsupported`, naming both amounts, and go stale
+`totalAmount` plus `collateralAmount`. If Binance's value exceeds the itemized
+value by more than max(1%, 1 USD), the selected earn and dual accounts fail with
+`unsupported`, naming both amounts, and go stale
 ([report policy](../../adr/0002-reports-and-compatible-history.md)). A missing
 `Earn` wallet is a `normalization` failure. A balance without a price skips the
 check, because valuation already marks it `no_price`.
@@ -209,8 +209,8 @@ accounts.
 Flexible rows preserve product aggregates, `totalAmount` plus pledged
 `collateralAmount`, source APR and tier rules, and explicitly cumulative
 rewards; a pledged amount also appears as a `Pledged as loan collateral` detail
-that never adds value by itself. Locked rows preserve each position
-reference, principal `amount`, subscription time, source APY, and native status.
+that never adds value by itself. Locked rows preserve each position reference,
+principal `amount`, subscription time, source APY, and native status.
 `rewardsEndDate` supplies Maturity; `deliverDate` is a separate delivery detail.
 This date mapping is an inference from the
 [API fields](https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked)
@@ -243,17 +243,17 @@ and never overrides principal or creates a runtime dependency.
 ## Loans
 
 `loans` is a selected account in both structures. It collects Flexible Loan v2
-orders only; the retired Stable Rate endpoints are not called. Each order becomes
-one position:
+orders only; the retired Stable Rate endpoints are not called. Each order
+becomes one position:
 
-| Plutus field          | Source                                                         |
-| --------------------- | -------------------------------------------------------------- |
-| Position key          | `loanCoin + "/" + collateralCoin`; Binance reports no order ID  |
-| Loan asset            | `loanCoin` with `totalDebt`                                    |
-| Collateral asset      | `collateralCoin` with `collateralAmount`                       |
-| Current LTV           | `currentLTV` as reported                                       |
-| Margin call LTV       | `marginCallLTV` for the collateral coin, when reported          |
-| Liquidation LTV       | `liquidationLTV` for the collateral coin, when reported         |
+| Plutus field     | Source                                                         |
+| ---------------- | -------------------------------------------------------------- |
+| Position key     | `loanCoin + "/" + collateralCoin`; Binance reports no order ID |
+| Loan asset       | `loanCoin` with `totalDebt`                                    |
+| Collateral asset | `collateralCoin` with `collateralAmount`                       |
+| Current LTV      | `currentLTV` as reported                                       |
+| Margin call LTV  | `marginCallLTV` for the collateral coin, when reported         |
+| Liquidation LTV  | `liquidationLTV` for the collateral coin, when reported        |
 
 Balances carry the debt only. Flexible Loan collateral is pledged from Simple
 Earn: the recorded flexible position reports it as `collateralAmount`, the
@@ -271,12 +271,12 @@ Earn wallet valuation included it
 `currentLTV` is optional in the mapping: an absent value stays unknown and the
 position still reports its balances. A present non-decimal or negative value
 fails normalization. Thresholds are optional display metadata; a failed or
-partial collateral-data response leaves them unknown without failing the account.
-The same loan/collateral pair in two rows fails normalization because the API
-provides no order identifier to distinguish them. The Loans account then fails
-on its own and keeps its previous successful report as stale, so the debt stays
-visible instead of disappearing or being merged. VIP Loan and Institutional Loan
-are not collected.
+partial collateral-data response leaves them unknown without failing the
+account. The same loan/collateral pair in two rows fails normalization because
+the API provides no order identifier to distinguish them. The Loans account then
+fails on its own and keeps its previous successful report as stale, so the debt
+stays visible instead of disappearing or being merged. VIP Loan and
+Institutional Loan are not collected.
 
 ## Position
 

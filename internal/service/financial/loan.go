@@ -213,6 +213,35 @@ func (s *Service) FlatLoanPositions(ctx context.Context, p PortfolioContext, f *
 	})
 }
 
+// Reference names the loan position by its borrowed assets, falling back to
+// the platform position key. It is display-only and never changes a reported
+// value or a rating.
+func (r LoanPositionRow) Reference() string {
+	return loanAssetReference(r.LoanAssets, r.PositionKey)
+}
+
+// loanReference reads a stored loan position's assets for Reference.
+func loanReference(position *sqlcgen.LoanPosition) string {
+	var assets adapter.LoanPositionAssets
+	if err := json.Unmarshal(position.AssetsJson, &assets); err != nil {
+		return position.PositionKey
+	}
+	return loanAssetReference(assets.LoanAssets, position.PositionKey)
+}
+
+func loanAssetReference(assets []adapter.LoanAsset, positionKey string) string {
+	symbols := make([]string, 0, len(assets))
+	for _, asset := range assets {
+		if asset.AssetSymbol != "" {
+			symbols = append(symbols, asset.AssetSymbol)
+		}
+	}
+	if len(symbols) == 0 {
+		return positionKey
+	}
+	return strings.Join(symbols, "/")
+}
+
 func sortLoanPositions(rows []LoanPositionRow, ranks map[uuid.UUID]int) {
 	// Account order first, then the platform position key.
 	slices.SortFunc(rows, func(a, b LoanPositionRow) int {

@@ -44,10 +44,14 @@ func (a *API) PutRiskConfig(ctx context.Context, request api.PutRiskConfigReques
 		return nil, validationError("A request body is required.")
 	}
 	settings, err := a.Risk.Put(ctx, user.ID, version, risk.Input{
-		LeverageMedium: request.Body.Metrics.RealLeverage.MediumThreshold,
-		LeverageHigh:   request.Body.Metrics.RealLeverage.HighThreshold,
-		MMRMedium:      request.Body.Metrics.MaintenanceMarginRatio.MediumThreshold,
-		MMRHigh:        request.Body.Metrics.MaintenanceMarginRatio.HighThreshold,
+		LeverageMedium:            request.Body.Metrics.RealLeverage.MediumThreshold,
+		LeverageHigh:              request.Body.Metrics.RealLeverage.HighThreshold,
+		MMRMedium:                 request.Body.Metrics.MaintenanceMarginRatio.MediumThreshold,
+		MMRHigh:                   request.Body.Metrics.MaintenanceMarginRatio.HighThreshold,
+		LiquidationDistanceMedium: request.Body.Metrics.LiquidationDistance.MediumThreshold,
+		LiquidationDistanceHigh:   request.Body.Metrics.LiquidationDistance.HighThreshold,
+		LoanLTVMedium:             request.Body.Metrics.LoanLtv.MediumThreshold,
+		LoanLTVHigh:               request.Body.Metrics.LoanLtv.HighThreshold,
 		Warning: risk.ChannelInput{
 			Enabled: request.Body.Channels.Warning.Enabled,
 			ChatID:  request.Body.Channels.Warning.ChatId,
@@ -121,6 +125,14 @@ func toAPIRiskConfig(settings risk.Settings) api.RiskConfig {
 			MaintenanceMarginRatio: api.MaintenanceMarginRatioThresholds{
 				MediumThreshold: settings.MMRMedium,
 				HighThreshold:   settings.MMRHigh,
+			},
+			LiquidationDistance: api.LiquidationDistanceThresholds{
+				MediumThreshold: settings.LiquidationDistanceMedium,
+				HighThreshold:   settings.LiquidationDistanceHigh,
+			},
+			LoanLtv: api.LoanLTVThresholds{
+				MediumThreshold: settings.LoanLTVMedium,
+				HighThreshold:   settings.LoanLTVHigh,
 			},
 		},
 		Channels: api.RiskChannels{

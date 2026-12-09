@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   chatIdError,
   CHAT_ID_MESSAGE,
+  INVERTED_ORDER_MESSAGE,
+  invertedThresholdOrderError,
   leverageThresholdError,
   LEVERAGE_MESSAGE,
-  mmrThresholdError,
-  MMR_MESSAGE,
   ORDER_MESSAGE,
+  RATE_MESSAGE,
+  rateThresholdError,
   thresholdOrderError,
   tokenError,
   TOKEN_MESSAGE,
@@ -22,15 +24,15 @@ describe("leverage threshold validation", () => {
   });
 });
 
-describe("maintenance margin ratio threshold validation", () => {
-  it.each(["0.0001", "0.025", "0.1", "10", "9.9999"])("accepts %s", (value) => {
-    expect(mmrThresholdError(value)).toBeNull();
+describe("rate threshold validation", () => {
+  it.each(["0.0001", "0.025", "0.1", "10", "9.9999", "0.5", "0.7"])("accepts %s", (value) => {
+    expect(rateThresholdError(value)).toBeNull();
   });
 
   it.each(["", "0", "0.00001", "10.0001", "0.02501", ".5", "-0.1", "abc"])(
     "rejects %s",
     (value) => {
-      expect(mmrThresholdError(value)).toBe(MMR_MESSAGE);
+      expect(rateThresholdError(value)).toBe(RATE_MESSAGE);
     },
   );
 });
@@ -48,6 +50,20 @@ describe("threshold order", () => {
     expect(thresholdOrderError("abc", "3")).toBeNull();
     expect(thresholdOrderError("3", "")).toBeNull();
     expect(thresholdOrderError("", "3")).toBeNull();
+  });
+});
+
+describe("inverted threshold order", () => {
+  it("requires the medium threshold to stay above the high threshold", () => {
+    expect(invertedThresholdOrderError("0.5", "0.2")).toBeNull();
+    expect(invertedThresholdOrderError("0.5", "0.5")).toBe(INVERTED_ORDER_MESSAGE);
+    expect(invertedThresholdOrderError("0.2", "0.5")).toBe(INVERTED_ORDER_MESSAGE);
+  });
+
+  it("does not invent an order error for unparseable or empty input", () => {
+    expect(invertedThresholdOrderError("abc", "0.2")).toBeNull();
+    expect(invertedThresholdOrderError("0.5", "")).toBeNull();
+    expect(invertedThresholdOrderError("", "0.2")).toBeNull();
   });
 });
 

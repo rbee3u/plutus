@@ -19,6 +19,8 @@ function config(overrides: Partial<RiskConfig> = {}): RiskConfig {
     metrics: {
       realLeverage: { mediumThreshold: "2", highThreshold: "3" },
       maintenanceMarginRatio: { mediumThreshold: "0.025", highThreshold: "0.1" },
+      liquidationDistance: { mediumThreshold: "0.5", highThreshold: "0.2" },
+      loanLtv: { mediumThreshold: "0.7", highThreshold: "0.8" },
     },
     channels: {
       warning: { enabled: false, chatId: "", tokenConfigured: false, tokenSetAt: null },
@@ -145,6 +147,11 @@ test("Risk config loads defaults, switches tabs, and saves the loaded version", 
   await expect(page.getByLabel("Real leverage high threshold")).toHaveValue("3");
   await expect(page.getByLabel("Maintenance margin ratio medium threshold")).toHaveValue("0.025");
   await expect(page.getByLabel("Maintenance margin ratio high threshold")).toHaveValue("0.1");
+  await expect(page.getByLabel("Liquidation distance medium threshold")).toHaveValue("0.5");
+  await expect(page.getByLabel("Liquidation distance high threshold")).toHaveValue("0.2");
+  await expect(page.getByLabel("Loan LTV medium threshold")).toHaveValue("0.7");
+  await expect(page.getByLabel("Loan LTV high threshold")).toHaveValue("0.8");
+  await expect(page.getByText("At or below", { exact: true })).toBeVisible();
 
   await page.getByLabel("Real leverage high threshold").fill("3.5");
   await page.getByRole("tab", { name: "Alert channels" }).click();
@@ -160,6 +167,10 @@ test("Risk config loads defaults, switches tabs, and saves the loaded version", 
   expect(state.writes[0]?.body.metrics.realLeverage.mediumThreshold).toBe("2");
   expect(state.writes[0]?.body.metrics.realLeverage.highThreshold).toBe("3.5");
   expect(state.writes[0]?.body.metrics.maintenanceMarginRatio.mediumThreshold).toBe("0.025");
+  expect(state.writes[0]?.body.metrics.liquidationDistance.mediumThreshold).toBe("0.5");
+  expect(state.writes[0]?.body.metrics.liquidationDistance.highThreshold).toBe("0.2");
+  expect(state.writes[0]?.body.metrics.loanLtv.mediumThreshold).toBe("0.7");
+  expect(state.writes[0]?.body.metrics.loanLtv.highThreshold).toBe("0.8");
   expect(state.writes[0]?.body.channels.warning).not.toHaveProperty("token");
   expect(state.writes[0]?.body.channels.critical.chatId).toBe("-1001234567890");
   expect(state.writes[0]?.body.channels.critical).not.toHaveProperty("token");
@@ -194,8 +205,19 @@ test("Validation blocks a bad order and an enabled channel without delivery sett
   await expect(page.getByLabel("Real leverage medium threshold")).toBeFocused();
   expect(state.writes).toHaveLength(0);
 
-  // Fix the threshold order before the channel fields can be submitted.
+  // Liquidation distance is the inverted pair: its medium threshold must be
+  // above the high threshold.
   await page.getByLabel("Real leverage high threshold").fill("4");
+  await page.getByLabel("Liquidation distance medium threshold").fill("0.2");
+  await page.getByLabel("Liquidation distance high threshold").fill("0.5");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Must be above the high threshold.")).toBeVisible();
+  await expect(page.getByLabel("Liquidation distance medium threshold")).toBeFocused();
+  expect(state.writes).toHaveLength(0);
+
+  // Fix both pairs before the channel fields can be submitted.
+  await page.getByLabel("Liquidation distance medium threshold").fill("0.5");
+  await page.getByLabel("Liquidation distance high threshold").fill("0.2");
   await page.getByRole("tab", { name: "Alert channels" }).click();
   await channelRegion(page, "Warning channel")
     .getByText("Send MEDIUM risk alerts to Telegram")

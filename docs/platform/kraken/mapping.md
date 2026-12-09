@@ -189,9 +189,8 @@ as reported ratios. Missing or nonpositive denominators produce null.
 - Kraken reports no loan-to-value. `TradeBalance` margin levels (`ml`, `lml`)
   and `CreditLines` `debt_to_equity` are different measures; `debt_to_equity`
   divides by equity, not collateral value, and is never mapped to LTV. No Loans
-  account is offered for Kraken. A negative
-  `balance`/`quantity` is kept as a negative equity with an unknown liability,
-  not read as debt.
+  account is offered for Kraken. A negative `balance`/`quantity` is kept as a
+  negative equity with an unknown liability, not read as debt.
 
 ## Earn position descriptions
 

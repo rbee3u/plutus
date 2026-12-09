@@ -184,6 +184,14 @@ function riskEntriesForAccounts(accounts: ReadonlyArray<AccountValuation>): Risk
 function riskFactorReason(factor: RiskFactor): string {
   if (factor.metric === "REAL_LEVERAGE") return `real leverage ${formatLeverage(factor.value)}`;
   if (factor.metric === "MAINTENANCE_MARGIN_RATIO") return `MMR ${formatRatio(factor.value)}`;
+  if (factor.metric === "LIQUIDATION_DISTANCE") {
+    const reference = factor.reference ? ` (${factor.reference})` : "";
+    return `liquidation distance ${formatPercent(factor.value)}${reference}`;
+  }
+  if (factor.metric === "LOAN_LTV") {
+    const reference = factor.reference ? ` (${factor.reference})` : "";
+    return `loan LTV ${formatPercent(factor.value)}${reference}`;
+  }
   const adjusted = parseDecimal(factor.value);
   return adjusted !== null && adjusted.lt(0)
     ? "negative adjusted equity"

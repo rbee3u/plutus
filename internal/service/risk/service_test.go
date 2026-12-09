@@ -3,12 +3,14 @@ package risk
 import (
 	"context"
 	"errors"
+	"math/big"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
 	"github.com/rbee3u/plutus/internal/service/notification"
+	sharedrisk "github.com/rbee3u/plutus/internal/shared/risk"
 )
 
 func TestParseLeverageThreshold(t *testing.T) {
@@ -33,14 +35,14 @@ func TestParseMMRThreshold(t *testing.T) {
 
 	valid := []string{"0.0001", "0.025", "0.1", "9.9999", "10"}
 	for _, value := range valid {
-		if _, err := parseMMRThreshold(value); err != nil {
-			t.Errorf("parseMMRThreshold(%q) rejected: %v", value, err)
+		if _, err := parseRateThreshold(value, ErrInvalidMMR); err != nil {
+			t.Errorf("parseRateThreshold(%q) rejected: %v", value, err)
 		}
 	}
 	invalid := []string{"", "0", "0.00001", "10.0001", "100", "0.02501", "abc", "-0.1", "1e-2"}
 	for _, value := range invalid {
-		if _, err := parseMMRThreshold(value); err == nil {
-			t.Errorf("parseMMRThreshold(%q) accepted", value)
+		if _, err := parseRateThreshold(value, ErrInvalidMMR); err == nil {
+			t.Errorf("parseRateThreshold(%q) accepted", value)
 		}
 	}
 }
@@ -173,4 +175,75 @@ func TestTestTelegramReportsSenderFailure(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "chat not found") {
 		t.Fatalf("sender failure: %v", err)
 	}
+}
+
+func TestParseDistanceAndLoanLTVThresholds(t *testing.T) {
+	t.Parallel()
+
+	valid := []string{"0.0001", "0.2", "0.5", "0.7", "9.9999", "10"}
+	for _, value := range valid {
+		if _, err := parseRateThreshold(value, ErrInvalidDistance); err != nil {
+			t.Errorf("parseRateThreshold(%q) rejected: %v", value, err)
+		}
+		if _, err := parseRateThreshold(value, ErrInvalidLoanLTV); err != nil {
+			t.Errorf("parseRateThreshold(%q) rejected: %v", value, err)
+		}
+	}
+	invalid := []string{"", "0", "0.00001", "10.0001", "0.50001", "abc", "-0.1", "1e-2"}
+	for _, value := range invalid {
+		if _, err := parseRateThreshold(value, ErrInvalidDistance); err == nil {
+			t.Errorf("parseRateThreshold(%q) accepted", value)
+		}
+		if _, err := parseRateThreshold(value, ErrInvalidLoanLTV); err == nil {
+			t.Errorf("parseRateThreshold(%q) accepted", value)
+		}
+	}
+}
+
+func TestValidatePolicyDirections(t *testing.T) {
+	t.Parallel()
+
+	policy := func(distanceMedium, distanceHigh, ltvMedium, ltvHigh string) sharedrisk.Policy {
+		return sharedrisk.Policy{
+			RealLeverage:           sharedrisk.Limits{Medium: rat("2"), High: rat("3")},
+			MaintenanceMarginRatio: sharedrisk.Limits{Medium: rat("0.025"), High: rat("0.1")},
+			LiquidationDistance:    sharedrisk.Limits{Medium: rat(distanceMedium), High: rat(distanceHigh)},
+			LoanLTV:                sharedrisk.Limits{Medium: rat(ltvMedium), High: rat(ltvHigh)},
+		}
+	}
+
+	if err := validatePolicy(policy("0.5", "0.2", "0.7", "0.8")); err != nil {
+		t.Fatalf("defaults rejected: %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		in   sharedrisk.Policy
+		want error
+	}{
+		{"distance equal", policy("0.5", "0.5", "0.7", "0.8"), ErrThresholdOrderBelow},
+		{"distance rising", policy("0.2", "0.5", "0.7", "0.8"), ErrThresholdOrderBelow},
+		{"ltv equal", policy("0.5", "0.2", "0.7", "0.7"), ErrThresholdOrder},
+		{"ltv inverted", policy("0.5", "0.2", "0.9", "0.7"), ErrThresholdOrder},
+		{"missing limit", sharedrisk.Policy{
+			RealLeverage:           sharedrisk.Limits{Medium: rat("2"), High: rat("3")},
+			MaintenanceMarginRatio: sharedrisk.Limits{Medium: rat("0.025"), High: rat("0.1")},
+			LiquidationDistance:    sharedrisk.Limits{Medium: rat("0.5")},
+			LoanLTV:                sharedrisk.Limits{Medium: rat("0.7"), High: rat("0.8")},
+		}, ErrThresholdOrderBelow},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if err := validatePolicy(tc.in); !errors.Is(err, tc.want) {
+				t.Fatalf("error = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
+func rat(value string) *big.Rat {
+	parsed, ok := new(big.Rat).SetString(value)
+	if !ok {
+		panic(value)
+	}
+	return parsed
 }

@@ -100,7 +100,9 @@ collateral, available balance.
 
 **loan-to-value (LTV)**: A platform-reported ratio of a loan's current debt to
 its collateral value. Its collateral basis is platform-specific; Plutus neither
-calculates nor compares it across positions or platforms. _Avoid_: margin level,
+calculates nor sums or averages it across positions, accounts, or platforms, and
+one owner threshold pair does not make collateral bases comparable. The rating
+uses the highest reported value within one loans account. _Avoid_: margin level,
 margin ratio, health factor, debt-to-equity.
 
 **margin call LTV**: A platform-reported warning threshold for a loan position.
@@ -139,6 +141,14 @@ or account may be liquidated. It may be an account- or risk-unit-level estimate
 under cross or portfolio margin and is never calculated by Plutus. _Avoid_:
 liquidation level, margin call price.
 
+**liquidation distance**: The gap between a position's reported liquidation
+price and its Mark, divided by Mark. A long whose reported liquidation price is
+at or above Mark, or a short whose is at or below it, has zero distance and
+rates `HIGH`; an unknown side keeps the absolute gap. It is a derived display
+and rating value, never a prediction, and it is unknown when either price is
+unknown or nonpositive. An account uses its closest reported position. _Avoid_:
+distance to liquidation, liquidation buffer.
+
 **real leverage**: An account-level display ratio for supported accounts: the
 absolute USD notional of every open position divided by adjusted equity from the
 same account report. Supported scopes are Binance portfolio margin, Binance
@@ -160,9 +170,9 @@ options excluded. _Avoid_: net delta, unhedged value, USD exposure.
 **portfolio exposure**: The signed quantity of one canonical asset summed across
 every selected account in a portfolio, across platforms, after netting each
 account's balance equity and open contracts. Funding, earn, dual investment,
-loans, and manual balances are included; excluded assets and pending manual edits are
-omitted. _Avoid_: risk exposure as a synonym for the account-level measure, net
-delta, USD exposure, liquidation measure.
+loans, and manual balances are included; excluded assets and pending manual
+edits are omitted. _Avoid_: risk exposure as a synonym for the account-level
+measure, net delta, USD exposure, liquidation measure.
 
 **exposure value**: The gross USD reference value of portfolio exposure rows,
 split into stablecoin and non-stablecoin amounts and their total. Each amount
@@ -187,10 +197,11 @@ separately in exposure value. Classification is by canonical symbol; USD, USDT,
 and USDC use 1 USD parity, while other stablecoins use their reference price.
 _Avoid_: cash, fiat, USD equivalent.
 
-**risk metric**: One account-level rating input: real leverage or the
-maintenance margin ratio, each compared with a medium and a high threshold. The
-adjusted-equity rule uses the `ADJUSTED_EQUITY` metric code without a threshold
-comparison. _Avoid_: risk score, margin ratio.
+**risk metric**: One account-level rating input: real leverage, the maintenance
+margin ratio, liquidation distance, or loan LTV, each compared with a medium and
+a high threshold. Liquidation distance alone is compared at or below its
+thresholds. The adjusted-equity rule uses the `ADJUSTED_EQUITY` metric code
+without a threshold comparison. _Avoid_: risk score, margin ratio.
 
 **risk level**: The worse level across an account's known metrics and the
 adjusted-equity rule: `NORMAL`, `MEDIUM`, or `HIGH`; a confirmed empty

@@ -112,56 +112,101 @@ func (s *Service) Overview(ctx context.Context, p PortfolioContext, policy *risk
 	})
 }
 
-// applyRisk fills derived real leverage for supported accounts and, when a
+// applyRisk fills derived real leverage for position-rated accounts and, when a
 // policy is supplied, each account's risk level and factors. One cycle-scoped
-// position read covers every account; a failure leaves real leverage unknown
-// and reports one issue rather than failing the read, because the warning is
-// advisory. MMR and the negative-equity rule do not need positions.
+// position read and one cycle-scoped loan read cover every account; a failure
+// leaves that metric unknown and reports one issue rather than failing the
+// read, because the warning is advisory. MMR and the negative-equity rule do
+// not need positions.
 func (s *Service) applyRisk(ctx context.Context, p PortfolioContext, point *valuation.Point, accounts []valuation.AccountValuation, policy *risk.Policy) []valuation.Issue {
 	if point == nil {
 		return nil
 	}
-	supported := make(map[uuid.UUID]*valuation.AccountValuation)
+	positionAccounts := make(map[uuid.UUID]*valuation.AccountValuation)
+	loanAccounts := make(map[uuid.UUID]*valuation.AccountValuation)
 	for i := range accounts {
 		a := &accounts[i]
-		if a.SourceReportID != nil && risk.Supports(a.Platform, a.AccountStructure, a.AccountType) {
-			supported[a.AccountID] = a
+		if a.SourceReportID == nil {
+			continue
+		}
+		if risk.SupportsPositions(a.Platform, a.AccountStructure, a.AccountType) {
+			positionAccounts[a.AccountID] = a
+		} else if policy != nil && risk.SupportsLoans(a.Platform, a.AccountStructure, a.AccountType) {
+			// The map is populated only with a policy, so the rating loop can
+			// read it without repeating the nil check.
+			loanAccounts[a.AccountID] = a
 		}
 	}
-	if len(supported) == 0 {
+	if len(positionAccounts) == 0 && len(loanAccounts) == 0 {
 		return nil
 	}
-	issues := make([]valuation.Issue, 0, 2)
-	notionals := make(map[uuid.UUID][]*string, len(supported))
+	issues := make([]valuation.Issue, 0, 3)
+	notionals := make(map[uuid.UUID][]*string, len(positionAccounts))
+	prices := make(map[uuid.UUID][]risk.PositionPrices, len(positionAccounts))
 	positionsKnown := true
-	positions, err := mysql.Queries(ctx, s.db).ListPositionsByCycle(ctx, sqlcgen.ListPositionsByCycleParams{PortfolioID: p.ID[:], CycleID: point.CycleID[:]})
-	if err != nil {
-		positionsKnown = false
-	} else {
-		for i := range positions {
-			r := &positions[i]
-			accountID, err := uuid.FromBytes(r.AccountID)
-			if err != nil {
-				positionsKnown = false
-				break
+	if len(positionAccounts) > 0 {
+		positions, err := mysql.Queries(ctx, s.db).ListPositionsByCycle(ctx, sqlcgen.ListPositionsByCycleParams{PortfolioID: p.ID[:], CycleID: point.CycleID[:]})
+		if err != nil {
+			positionsKnown = false
+		} else {
+			for i := range positions {
+				r := &positions[i]
+				accountID, err := uuid.FromBytes(r.AccountID)
+				if err != nil {
+					positionsKnown = false
+					break
+				}
+				a, ok := positionAccounts[accountID]
+				if !ok {
+					continue
+				}
+				row, err := positionRow(a, reportPositionRow(r))
+				if err != nil {
+					positionsKnown = false
+					break
+				}
+				notionals[accountID] = append(notionals[accountID], row.NotionalUSD)
+				if row.MarkPrice != nil && row.LiquidationPrice != nil {
+					prices[accountID] = append(prices[accountID], risk.PositionPrices{
+						Side: row.Side, MarkPrice: row.MarkPrice, LiquidationPrice: row.LiquidationPrice, Reference: row.FuturesSymbol,
+					})
+				}
 			}
-			a, ok := supported[accountID]
-			if !ok {
-				continue
-			}
-			row, err := positionRow(a, reportPositionRow(r))
-			if err != nil {
-				positionsKnown = false
-				break
-			}
-			notionals[accountID] = append(notionals[accountID], row.NotionalUSD)
+		}
+		if !positionsKnown {
+			issues = append(issues, valuation.Issue{Code: "risk_unavailable", Detail: "Real leverage and liquidation distance could not be checked for every account at this valuation point."})
 		}
 	}
-	if !positionsKnown {
-		issues = append(issues, valuation.Issue{Code: "risk_unavailable", Detail: "Real leverage could not be checked for every account at this valuation point."})
+
+	loansKnown := true
+	loanLTVs := make(map[uuid.UUID][]risk.LoanLTV, len(loanAccounts))
+	if len(loanAccounts) > 0 {
+		rows, err := mysql.Queries(ctx, s.db).ListLoanPositionsByCycle(ctx, sqlcgen.ListLoanPositionsByCycleParams{PortfolioID: p.ID[:], CycleID: point.CycleID[:]})
+		if err != nil {
+			loansKnown = false
+		} else {
+			for i := range rows {
+				r := &rows[i]
+				accountID, err := uuid.FromBytes(r.AccountID)
+				if err != nil {
+					loansKnown = false
+					break
+				}
+				if _, ok := loanAccounts[accountID]; !ok {
+					continue
+				}
+				loanLTVs[accountID] = append(loanLTVs[accountID], risk.LoanLTV{
+					Value: nullDecimal(r.LoanPosition.Ltv), Reference: loanReference(&r.LoanPosition),
+				})
+			}
+		}
+		if !loansKnown {
+			issues = append(issues, valuation.Issue{Code: "risk_unavailable", Detail: "Loan LTV could not be checked for every account at this valuation point."})
+		}
 	}
+
 	unrated := make([]unratedAccount, 0)
-	for accountID, a := range supported {
+	for accountID, a := range positionAccounts {
 		if positionsKnown {
 			if measure, ok := risk.MeasureOf(a.AdjustedEquity, notionals[accountID]); ok {
 				a.RealLeverage = decimal.FormatTruncatedPtr(measure.Leverage)
@@ -170,16 +215,28 @@ func (s *Service) applyRisk(ctx context.Context, p PortfolioContext, point *valu
 		if policy == nil {
 			continue
 		}
-		assessment := risk.Evaluate(risk.Facts{
+		facts := risk.Facts{
 			AdjustedEquity:         a.AdjustedEquity,
 			NotionalsKnown:         positionsKnown,
 			Notionals:              notionals[accountID],
 			MaintenanceMarginRatio: a.MaintenanceMarginRatio,
-		}, *policy)
+		}
+		if positionsKnown {
+			facts.Positions = prices[accountID]
+		}
+		assessment := risk.Evaluate(facts, *policy)
 		a.RiskLevel = string(assessment.Level)
 		a.RiskFactors = toValuationRiskFactors(assessment.Factors)
 		if assessment.Level == "" {
 			unrated = append(unrated, unratedEntry(a, positionsKnown))
+		}
+	}
+	for accountID, a := range loanAccounts {
+		assessment := risk.Evaluate(risk.Facts{LoansKnown: loansKnown, LoanLTVs: loanLTVs[accountID]}, *policy)
+		a.RiskLevel = string(assessment.Level)
+		a.RiskFactors = toValuationRiskFactors(assessment.Factors)
+		if assessment.Level == "" {
+			unrated = append(unrated, unratedLoanEntry(a, loansKnown))
 		}
 	}
 	if len(unrated) > 0 {
@@ -195,19 +252,31 @@ type unratedAccount struct {
 }
 
 func unratedEntry(account *valuation.AccountValuation, positionsKnown bool) unratedAccount {
-	path := adapter.PlatformName(adapter.Platform(account.Platform))
-	if account.IdentityName != "" {
-		path += " / " + account.IdentityName
-	}
-	path += " / " + account.AccountName
-	reason := "real leverage and maintenance margin ratio are unavailable"
+	reason := "real leverage, maintenance margin ratio, and liquidation distance are unavailable"
 	switch {
 	case account.AdjustedEquity == nil:
 		reason = "adjusted equity is unavailable"
 	case !positionsKnown:
-		reason = "position notionals are unavailable"
+		reason = "position notionals and liquidation prices are unavailable"
 	}
-	return unratedAccount{path: path, reason: reason}
+	return unratedAccount{path: accountPath(account), reason: reason}
+}
+
+// unratedLoanEntry names a loans account whose LTV could not rate it.
+func unratedLoanEntry(account *valuation.AccountValuation, loansKnown bool) unratedAccount {
+	reason := "loan LTV is unavailable"
+	if !loansKnown {
+		reason = "loan positions are unavailable"
+	}
+	return unratedAccount{path: accountPath(account), reason: reason}
+}
+
+func accountPath(account *valuation.AccountValuation) string {
+	path := adapter.PlatformName(adapter.Platform(account.Platform))
+	if account.IdentityName != "" {
+		path += " / " + account.IdentityName
+	}
+	return path + " / " + account.AccountName
 }
 
 // riskUnratedIssue is one disclosure naming up to three unrated accounts.
@@ -239,6 +308,7 @@ func toValuationRiskFactors(factors []risk.Factor) []valuation.RiskFactor {
 			Value:     factors[i].Value,
 			Level:     string(factors[i].Level),
 			Threshold: factors[i].Threshold,
+			Reference: factors[i].Reference,
 		}
 	}
 	return out

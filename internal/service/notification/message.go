@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"math/big"
 	"strings"
 	"time"
 
@@ -57,7 +58,7 @@ func actionFor(level risk.Level) string {
 	return "Watch this account; no action is required yet."
 }
 
-// formatAlert renders one account block: its path, the factors at or above a
+// formatAlert renders one account block: its path, the factors at or beyond a
 // threshold, its adjusted equity, and a stale note.
 func formatAlert(alert *riskAlert, loc *time.Location) string {
 	path := alert.Platform
@@ -79,6 +80,12 @@ func formatAlert(alert *riskAlert, loc *time.Location) string {
 			lines = append(lines, "Real leverage: "+formatLeverageValue(factor.Value, factor.Threshold)+" ("+label+"at or above "+formatLeverageThreshold(factor.Threshold)+")")
 		case risk.MetricMaintenanceMarginRatio:
 			lines = append(lines, "MMR: "+formatRatioValue(factor.Value, factor.Threshold)+" ("+label+"at or above "+formatRatioThreshold(factor.Threshold)+")")
+		case risk.MetricLiquidationDistance:
+			lines = append(lines, "Liquidation distance: "+formatPercentFactor(factor.Value, factor.Threshold, false)+
+				" ("+formatReference(factor.Reference)+label+"at or below "+formatPercentThreshold(factor.Threshold)+")")
+		case risk.MetricLoanLTV:
+			lines = append(lines, "Loan LTV: "+formatPercentFactor(factor.Value, factor.Threshold, true)+
+				" ("+formatReference(factor.Reference)+label+"at or above "+formatPercentThreshold(factor.Threshold)+")")
 		case risk.MetricAdjustedEquity:
 			lines = append(lines, "Adjusted equity: "+formatUSD(factor.Value)+" ("+label+"at or below $0)")
 			adjusted = true
@@ -139,6 +146,50 @@ func formatLeverageThreshold(threshold string) string {
 		return "unknown"
 	}
 	return decimal.Compact(decimal.Format(parsed)) + "x"
+}
+
+// formatReference names the position a factor read, when it has one.
+func formatReference(reference string) string {
+	if reference == "" {
+		return ""
+	}
+	return reference + ", "
+}
+
+// formatPercentFactor renders a ratio as a percentage with at least two
+// decimals and enough extra digits that a value on the factor's risky side is
+// visibly so: above the threshold for a rising metric, below it for
+// liquidation distance.
+func formatPercentFactor(value, threshold string, atLeast bool) string {
+	parsed, ok := decimal.Parse(value)
+	if !ok {
+		return "unknown"
+	}
+	shown := decimal.Mul(parsed, big.NewRat(100, 1))
+	limit, hasLimit := decimal.Parse(threshold)
+	if hasLimit {
+		limit = decimal.Mul(limit, big.NewRat(100, 1))
+		for digits := 2; digits <= 12; digits++ {
+			candidate := shown.FloatString(digits)
+			displayed, ok := decimal.Parse(candidate)
+			if !ok {
+				break
+			}
+			if atLeast && displayed.Cmp(limit) > 0 || !atLeast && displayed.Cmp(limit) < 0 {
+				return candidate + "%"
+			}
+		}
+	}
+	return shown.FloatString(2) + "%"
+}
+
+// formatPercentThreshold renders a ratio threshold as a percentage.
+func formatPercentThreshold(threshold string) string {
+	parsed, ok := decimal.Parse(threshold)
+	if !ok {
+		return "unknown"
+	}
+	return decimal.Mul(parsed, big.NewRat(100, 1)).FloatString(2) + "%"
 }
 
 // formatRatioThreshold renders an MMR threshold with four decimals so it reads

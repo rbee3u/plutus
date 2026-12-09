@@ -135,14 +135,15 @@ is absolute position notional divided by adjusted equity from the same displayed
 account report. It is truncated at storage precision, never rounded above the
 exact ratio, so a threshold entered from the displayed value still rates. The
 measure appears only when every position notional and a positive adjusted equity
-are known; otherwise it is omitted. A loaded empty
-position set shows `0x`.
+are known; otherwise it is omitted. A loaded empty position set shows `0x`.
 
-Overview rates those scopes by real leverage and MMR; the level, factor, and
+Overview rates those scopes by real leverage, MMR, and liquidation distance, and
+rates selected Loans accounts by their reported LTV; the level, factor, and
 action copy belong to [Risk levels](#risk-levels). A known stale report can
-still rate. An account whose position read failed keeps its real leverage and
-any zero-equity exposure check unknown; a negative adjusted equity or a known
-MMR can still rate. History and Activity never show a current level.
+still rate. An account whose position read failed keeps its real leverage,
+liquidation distance, and any zero-equity exposure check unknown; a negative
+adjusted equity or a known MMR can still rate. A failed loan read keeps its LTV
+unknown. History and Activity never show a current level.
 
 USD valuations, flows, and differences in summaries, tree nodes, signed badges,
 and tooltips use `$`, `+$`, or `-$`. Tables put currency in headers such as
@@ -208,10 +209,10 @@ Overview's page-level Issues remain visible when nodes are collapsed; normal
 connection labels and repeated ancestor badges do not occupy the tree. The risk
 level badge is the deliberate exception: its ancestor badges identify a current
 financial risk rather than repeat connection health. Balances always appear in
-details. Futures, earn, dual, and loans sections hide only after a successful empty
-read; loading, failed reads, and stale holdings stay explicit. Account hiding
-follows the [confirmed-empty rule](./domain-rules.md#manual-balances). The
-identity add action stays available when all accounts hide.
+details. Futures, earn, dual, and loans sections hide only after a successful
+empty read; loading, failed reads, and stale holdings stay explicit. Account
+hiding follows the [confirmed-empty rule](./domain-rules.md#manual-balances).
+The identity add action stays available when all accounts hide.
 
 Summary and tree must describe one consistent valuation point; expanded details
 must match the visible account report, apart from explicitly pending manual
@@ -222,13 +223,14 @@ collection finishes. Unavailable or expired details offer recovery without
 substituting another point's holdings.
 
 Holdings has independent balances, futures, earn, dual investment, and loans
-views, with balances as default and no options placeholder. The balance table keeps its
-account-level risk exposure. Ownership totals belong in Overview, while flat
-views support browsing distinct holding kinds. Each Holdings and Risk exposure
-view remembers platform, identity, search, and pagination during the application
-session, scoped by user and portfolio. Internal navigation saves outgoing search
-drafts and restores the target view. Explicit URLs, browser history, and reload
-take precedence; reload preserves only the current URL's view state.
+views, with balances as default and no options placeholder. The balance table
+keeps its account-level risk exposure. Ownership totals belong in Overview,
+while flat views support browsing distinct holding kinds. Each Holdings and Risk
+exposure view remembers platform, identity, search, and pagination during the
+application session, scoped by user and portfolio. Internal navigation saves
+outgoing search drafts and restores the target view. Explicit URLs, browser
+history, and reload take precedence; reload preserves only the current URL's
+view state.
 
 ### Filters
 
@@ -267,13 +269,13 @@ symbol filters and sum every matching row before pagination. Earn symbol matches
 retain all assets of the matching product; dual pair matches value the invested
 principal asset. Their labels are `Total balance`, `Total notional`,
 `Total holdings`, and `Total principal` respectively. Loans shows a position
-count and platform names instead; see [Loans](#loans).
-Futures also splits its total into `Linear` and `Inverse` absolute USD notionals
-under the headline value. The split uses the same filtered scope, and the label
-becomes `Filtered notional` when an applied platform, identity, or symbol filter
-narrows the rows. All show USD amounts, independent completeness and freshness
-badges, and the collected point's evaluation time. Row counts belong in the
-table footer.
+count and platform names instead; see [Loans](#loans). Futures also splits its
+total into `Linear` and `Inverse` absolute USD notionals under the headline
+value. The split uses the same filtered scope, and the label becomes
+`Filtered notional` when an applied platform, identity, or symbol filter narrows
+the rows. All show USD amounts, independent completeness and freshness badges,
+and the collected point's evaluation time. Row counts belong in the table
+footer.
 
 Balance totals sum collected balance values; pending manual additions have no
 valuation and do not enter those totals. This is not Overview's account-equity
@@ -454,15 +456,25 @@ badged. The account detail colors each risk metric's chip, including
 `Adjusted equity` for the adjusted-equity rule, and shows one line naming the
 level and the factors:
 `High risk · Real leverage 3.24x at or above 3x · MMR 0.031 at or above 0.025 (MEDIUM). Add margin or reduce position size.`
-A factor whose displayed value rounds to its threshold names the threshold
-instead of claiming a higher value. A factor below the account level names that
-level. A known empty zero-equity account is `NORMAL`, not a breach, while its
-MMR is unknown or below the medium threshold; zero equity with known positive
-exposure is `HIGH`.
+Liquidation distance and loan LTV have no account figure chip; they appear only
+in that line, which renders even when the account has no reported figures (a
+loans account):
+`Medium risk · Loan LTV 74.2% at or above 70% (USDT/BTC). Watch this account; no action is required yet.`
+A position factor appends the position reference, and a lower level shares the
+parenthesis: `Liquidation distance 30% at or below 50% (BTCUSDT, MEDIUM)`. A
+crossed position — a long whose reported liquidation price is at or above Mark,
+or a short whose is at or below it — shows `0%` and rates `HIGH`, because the
+losing side has no gap left; the position table still reports the raw
+above/below-Mark gap. An unknown position side keeps the absolute gap. A factor
+whose displayed value rounds to its threshold names the threshold instead of
+claiming a higher value. A factor below the account level names that level. A
+known empty zero-equity account is `NORMAL`, not a breach, while no metric
+reaches a threshold; zero equity with known positive exposure is `HIGH`.
 
 An account that could not be rated is named in a quiet notice in the tree, while
-a rating check that failed shows one notice. History keeps the ratio chips and
-shows no current level.
+a rating check that failed shows one notice; a loans account with no reported
+LTV is named for that input. History keeps the ratio chips and shows no current
+level.
 
 ### Risk configuration
 
@@ -477,12 +489,17 @@ other tab switches there and focuses the first error. The policy applies to
 every portfolio.
 
 `Thresholds` is a matrix with one row per metric (`Real leverage`,
-`Maintenance margin ratio (MMR)`) and two columns (`Medium risk at or above`,
-`High risk at or above`). Leverage accepts 0.1 to 100 with at most two decimals;
-MMR accepts 0.0001 to 10 with at most four decimals and is entered as a ratio
-(`0.025 = 2.5%`). The medium value must stay strictly below the high value. The
-level legend names the three levels, their channels, and the adjusted-equity
-rule. `What is rated` lists the covered scopes.
+`Maintenance margin ratio (MMR)`, `Liquidation distance`, `Loan LTV`) and two
+columns (`Medium threshold`, `High threshold`). Each row names its comparison
+direction (`At or above` or, for liquidation distance, `At or below`) because
+the table mixes both directions. Leverage accepts 0.1 to 100 with at most two
+decimals; MMR, distance, and LTV accept 0.0001 to 10 with at most four decimals
+and are entered as ratios (`0.025 = 2.5%`, `0.5 = 50%`, `0.7 = 70%`). Rising
+metrics keep the medium value strictly below the high value; liquidation
+distance keeps it strictly above. The level legend names the three levels and
+their channels without implying a direction, and the adjusted-equity rule sits
+below it. `What is rated` lists the covered scopes, the
+closest-reported-position distance rule, and the highest-reported-loan rule.
 
 `Alert channels` shows one card per level: `Warning channel` (`WARNING`,
 `MEDIUM`) and `Critical channel` (`CRITICAL`, `HIGH`). Each has an enable
@@ -586,11 +603,11 @@ never calculates this price. Cross margin values are estimates that move with
 shared collateral; portfolio margin values are risk-unit or account-level
 estimates, except an actual isolated position. The explanation states that
 limitation. The same disclosure reports `Liquidation price is 12.4% above Mark.`
-or `below Mark.`, using the displayed Mark price; at equality it reads `at
-Mark.` The percentage is a display derivation, not a risk score, and is omitted
-when either price is missing or nonpositive. The visible header is `Liq.
-price`; its accessible name is `Liquidation price`. Missing values do not enter
-Issues and do not make the notional totals incomplete. The compact account
+or `below Mark.`, using the displayed Mark price; at equality it reads
+`at Mark.` The percentage is a display derivation, not a risk score, and is
+omitted when either price is missing or nonpositive. The visible header is
+`Liq. price`; its accessible name is `Liquidation price`. Missing values do not
+enter Issues and do not make the notional totals incomplete. The compact account
 table uses the same column and disclosure.
 
 Symbol disclosures reuse the Catalog futures values in column order: base,
@@ -659,10 +676,10 @@ own source-field interpretation.
 ### Loans
 
 Loans has one summary bar and one table. The summary shows the number of
-positions, `N platforms · <names>`, the evaluated point and timezone, and a small
-`How it works` disclosure. It has no USD total: Binance does not report a loan
-USD value, and platform collateral bases are not comparable. Healthy summaries
-show no badges; incomplete and stale states remain visible.
+positions, `N platforms · <names>`, the evaluated point and timezone, and a
+small `How it works` disclosure. It has no USD total: Binance does not report a
+loan USD value, and platform collateral bases are not comparable. Healthy
+summaries show no badges; incomplete and stale states remain visible.
 
 Columns are `Platform`, `Identity`, `Account`, `Loan asset`, `Loan amount`,
 `Collateral asset`, `Collateral amount`, `LTV`, `Margin call LTV`, `Liq. LTV`,
@@ -672,19 +689,20 @@ and one line per asset in each asset/amount column; lines align across the row.
 Platforms appear as names, without letter marks. There are no row disclosures or
 detail rows.
 
-LTV, margin call LTV, and liquidation LTV are shown as reported percentages.
-LTV is the only current risk value; the other two are platform thresholds. A
-missing value is `—`, never 0%. `How it works` defines LTV as current debt
-divided by platform collateral value, margin call LTV as the warning line, and
-liq. LTV as the forced-liquidation line, and states that Plutus neither
-calculates nor compares them. Values are not colored by risk.
+LTV, margin call LTV, and liquidation LTV are shown as reported percentages. LTV
+is the only current risk value; the other two are platform thresholds. A missing
+value is `—`, never 0%. `How it works` defines LTV as current debt divided by
+platform collateral value, margin call LTV as the warning line, and liq. LTV as
+the forced-liquidation line, and states that Plutus neither calculates them nor
+compares them across platforms. Values are not colored by risk: the account row
+and the account-detail risk line carry the level.
 
 Expanded Loans accounts in Overview and History use the standard account-detail
 Balances table and the same Loans table without the `Platform`, `Identity`, and
-`Account` columns. The section has no custom header, LTV chip, position count, or
-collateral note. Empty, incomplete, and stale states follow the other holding
-sections. The table scrolls horizontally at narrow viewports rather than becoming
-cards.
+`Account` columns. The section has no custom header, LTV chip, position count,
+or collateral note. Empty, incomplete, and stale states follow the other holding
+sections. The table scrolls horizontally at narrow viewports rather than
+becoming cards.
 
 ## Editing and conflicts
 

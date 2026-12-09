@@ -1336,9 +1336,9 @@ export type ValuationSeriesPoint = {
 export type RiskLevel = 'NORMAL' | 'MEDIUM' | 'HIGH';
 
 /**
- * ADJUSTED_EQUITY is the adjusted-equity rule: negative equity, and zero equity with a known positive position notional, is HIGH immediately.
+ * LIQUIDATION_DISTANCE is compared at or below its threshold; every other paired metric is compared at or above. ADJUSTED_EQUITY is the adjusted-equity rule: negative equity, and zero equity with a known positive position notional, is HIGH immediately.
  */
-export type RiskMetric = 'REAL_LEVERAGE' | 'MAINTENANCE_MARGIN_RATIO' | 'ADJUSTED_EQUITY';
+export type RiskMetric = 'REAL_LEVERAGE' | 'MAINTENANCE_MARGIN_RATIO' | 'LIQUIDATION_DISTANCE' | 'LOAN_LTV' | 'ADJUSTED_EQUITY';
 
 export type RiskFactor = {
     metric: RiskMetric;
@@ -1348,6 +1348,10 @@ export type RiskFactor = {
      * The threshold this factor reached, or zero for the adjusted-equity rule.
      */
     threshold: Decimal;
+    /**
+     * The position this factor read, such as a futures symbol or the borrowed assets of a loan position. Omitted for account-level metrics.
+     */
+    reference?: string;
 };
 
 export type LeverageThresholds = {
@@ -1366,9 +1370,27 @@ export type MaintenanceMarginRatioThresholds = {
     highThreshold: string;
 };
 
+export type LiquidationDistanceThresholds = {
+    /**
+     * Distance threshold from 0.0001 to 10 with at most four decimals, strictly above the high threshold. 0.5 means a 50% gap.
+     */
+    mediumThreshold: string;
+    highThreshold: string;
+};
+
+export type LoanLtvThresholds = {
+    /**
+     * LTV threshold from 0.0001 to 10 with at most four decimals, strictly below the high threshold. 0.7 means 70%.
+     */
+    mediumThreshold: string;
+    highThreshold: string;
+};
+
 export type RiskMetrics = {
     realLeverage: LeverageThresholds;
     maintenanceMarginRatio: MaintenanceMarginRatioThresholds;
+    liquidationDistance: LiquidationDistanceThresholds;
+    loanLtv: LoanLtvThresholds;
 };
 
 export type RiskChannelConfig = {

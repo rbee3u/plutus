@@ -97,21 +97,28 @@ collateral and debt. A mapping that adds collateral twice, or omits debt,
 misstates the portfolio and violates the complete-set rule.
 
 LTV is always the platform's reported value. Plutus does not divide debt by
-collateral, does not convert a margin level or debt-to-equity ratio, and does not
-sum, average, rank, or compare LTVs across positions, accounts, or platforms.
-Platforms use different collateral bases, haircuts, and aggregation scopes; the
-field is displayed with its platform meaning. A missing LTV is unknown: the
-position and its balances remain, the row carries a display issue, and the UI
-shows `—`. A present but malformed LTV fails normalization. Missing thresholds
-stay unknown; a present but malformed optional threshold is ignored as unknown
-and does not fail the account.
+collateral, does not convert a margin level or debt-to-equity ratio, and does
+not sum, average, or rank LTVs across accounts or platforms. Platforms use
+different collateral bases, haircuts, and aggregation scopes; the field is
+displayed with its platform meaning. A missing LTV is unknown: the position and
+its balances remain, the row carries a display issue, and the UI shows `—`. A
+present but malformed LTV fails normalization. Missing thresholds stay unknown;
+a present but malformed optional threshold is ignored as unknown and does not
+fail the account.
+
+Loan LTV rates its own loans account under the owner's policy: each reported LTV
+is compared with the same threshold pair, and the highest known value in that
+account supplies the level and names the position. The comparison never combines
+LTVs into a sum, average, or portfolio ratio, and a missing LTV neither lowers
+nor raises the level.
+[ADR 0023](./adr/0023-liquidation-distance-and-loan-ltv.md) owns that rule;
+[ADR 0020](./adr/0020-three-risk-levels.md) owns the levels.
 
 A successful empty loan report establishes that no loan positions remain and
-hides its section. Failure uses the latest compatible successful report as stale,
-retaining its reported LTV, thresholds, and observation time; current prices
-never recompute it. Historical reads use the point's stored values. LTV does not
-enter the account risk-level policy in this scope; [ADR
-0020](./adr/0020-three-risk-levels.md) still excludes borrow-LTV metrics.
+hides its section. It also rates that account `NORMAL`: it owes nothing. Failure
+uses the latest compatible successful report as stale, retaining its reported
+LTV, thresholds, and observation time; current prices never recompute it.
+Historical reads use the point's stored values.
 
 ### Contract quantities and margin
 
@@ -140,6 +147,20 @@ not make position notional, margin, or totals incomplete and never become zero.
 Kraken reports it from its open-positions feed; a failed position feed follows
 the failed position read and compatible stale rules. Source mapping and
 deprecation status belong to the platform mapping.
+
+Liquidation distance is a display and rating derivation from that reported price
+and the position's Mark: the absolute gap divided by Mark. A long whose reported
+liquidation price is at or above Mark, or a short at or below it, is on the
+losing side of that price: the rating treats it as zero distance and `HIGH`
+however far past Mark the price moved. An unknown side keeps the absolute gap.
+The derivation is not a liquidation prediction, never replaces the reported
+price, and stays unknown when either price is unknown or nonpositive. The
+account rating uses the smallest known distance across its positions; a position
+without both prices does not participate. An account whose positions all lack a
+usable price loses only the distance metric: another known metric still rates it
+and the read does not name the missing distance separately. The factor names the
+closest position and shows zero for a crossing.
+[ADR 0023](./adr/0023-liquidation-distance-and-loan-ltv.md) owns the rating use.
 
 A verified platform-specific calculation may supply a missing requirement; there
 is no universal notional/leverage formula. Source interpretation and supported
@@ -239,15 +260,14 @@ net.
 
 Every selected account type participates: unified accounts, spot, funding, earn,
 dual investment, loans, classic cross and isolated margin, classic USDⓈ-M and
-COIN-M futures, Kraken separate and unified wallets, and manual. This is intentionally
-broader than the [account-level rule](#account-level-risk-exposure), which
-remains limited to one supported unified account and does not change. Funding,
-earn, dual investment, and loan balances are already represented by their
-accounts; dual and loan positions are descriptive and never add their assets
-again.
-Unsettled dual principal therefore counts in its purchase coin, never in the
-settlement coin. Balance equity is already net of debt, so liability is not
-subtracted again.
+COIN-M futures, Kraken separate and unified wallets, and manual. This is
+intentionally broader than the
+[account-level rule](#account-level-risk-exposure), which remains limited to one
+supported unified account and does not change. Funding, earn, dual investment,
+and loan balances are already represented by their accounts; dual and loan
+positions are descriptive and never add their assets again. Unsettled dual
+principal therefore counts in its purchase coin, never in the settlement coin.
+Balance equity is already net of debt, so liability is not subtracted again.
 
 Accounts are summed by canonical asset. The same coin on two platforms nets; a
 multiplier-prefixed contract such as 1000PEPE stays distinct from PEPE.
@@ -353,19 +373,22 @@ data.
 The summary reports a signed holding PnL total, so long and short results
 offset. It is a different measure from the gross stablecoin, non-stablecoin, and
 total values, which sum absolute row values and never offset. A missing account
-report or an unattributed position leaves the total partial.
-Filters apply to the total. The read is point-scoped, so a historical read uses
-that point's prices and quantities with the current average cost.
+report or an unattributed position leaves the total partial. Filters apply to
+the total. The read is point-scoped, so a historical read uses that point's
+prices and quantities with the current average cost.
 
 ## Account risk levels
 
 A supported account at a valuation point is rated `NORMAL`, `MEDIUM`, or `HIGH`
 when a risk metric is known, an adjusted-equity rule applies, or a known empty
 position set confirms zero equity and no exposure; otherwise it is unrated. The
-rating uses two risk metrics: real leverage and the maintenance margin ratio.
-Each metric has a medium and a high threshold and is compared at or above: a
-value at or above the high threshold is HIGH, at or above the medium threshold
-is MEDIUM, and otherwise NORMAL. The account level is the worse known metric
+rating uses four metrics. Real leverage and the maintenance margin ratio are
+compared at or above their thresholds; liquidation distance is compared at or
+below, because a small gap to the reported liquidation price is the risky end,
+and a position at or past its reported price on the losing side has zero
+distance and rates `HIGH`; loan LTV is compared at or above. Each metric has a
+medium and a high threshold: reaching the high one is HIGH, reaching the medium
+one is MEDIUM, and otherwise NORMAL. The account level is the worse known metric
 level. Negative adjusted equity is HIGH immediately, with an `ADJUSTED_EQUITY`
 factor at threshold zero, because both ratios are undefined and the account is
 past the liquidation line. A zero-equity account with a known positive position
@@ -373,18 +396,22 @@ notional is HIGH for the same reason. A known empty zero-equity account is
 NORMAL when its maintenance margin ratio is unknown or below the medium
 threshold: it has no exposure and no liability, so it must not send an alert.
 
-The policy is per user and applies to every portfolio: leverage accepts 0.1 to
-100 with two decimals, the maintenance margin ratio accepts 0.0001 to 10 with
-four decimals, and the medium threshold stays strictly below the high one.
-Defaults are 2 and 3 for leverage and 0.025 and 0.1 for the ratio.
+The policy is per user and applies to every portfolio. Leverage accepts 0.1 to
+100 with two decimals. The maintenance margin ratio, liquidation distance, and
+loan LTV accept 0.0001 to 10 with four decimals. A rising metric keeps its
+medium threshold strictly below the high one; liquidation distance keeps it
+strictly above. Defaults are 2 and 3 for leverage, 0.025 and 0.1 for the ratio,
+0.5 and 0.2 for the distance, and 0.7 and 0.8 for the LTV.
 
 A successful or stale source report supplies the inputs, and a stale known value
-still rates. An account in a rated scope with a report but no known metric, no
-adjusted-equity rule, and no confirmed empty zero-equity state is unrated: it
-has no level and never alerts, and the read names it and the missing input.
-Accounts outside the rated scopes are not rated and are not omissions, because
-their risk is outside this measure. The rating never aggregates into a portfolio
-ratio.
+still rates. Loan LTV rates selected `loans` accounts on Binance Flexible Loan
+and OKX Flexible Loan. An account in a rated scope with a report but no known
+metric, no adjusted-equity rule, and no confirmed empty state is unrated: it has
+no level and never alerts, and the read names it and the missing input. A known
+empty loans account with no loan positions is NORMAL. Accounts outside the rated
+scopes are not rated and are not omissions, because their risk is outside this
+measure. The rating never aggregates into a portfolio ratio, and one LTV
+threshold pair is not a cross-platform comparison of collateral bases.
 
 MEDIUM maps to a WARNING alert and HIGH to a CRITICAL alert. Each alert level
 has its own channel: switch, write-only bot token, and chat ID. Channels are
@@ -396,9 +423,10 @@ restart.
 
 Alerts repeat while a level holds; there is no deduplication, delivery state, or
 recovery message. Unknown values and unrated accounts never alert, while a stale
-known value does. A failed position read leaves that account's real leverage and
-any zero-equity exposure check unknown; a known maintenance margin ratio and a
-negative adjusted equity still rate. A failed send is logged, never changes the
+known value does. A failed position read leaves that account's real leverage,
+liquidation distance, and any zero-equity exposure check unknown; a known
+maintenance margin ratio and a negative adjusted equity still rate. A failed
+loan read leaves loan LTV unknown. A failed send is logged, never changes the
 cycle, and creates no delivery record. The alert is not a margin call or a
 liquidation prediction. A test message is not an alert and creates no delivery
 state.

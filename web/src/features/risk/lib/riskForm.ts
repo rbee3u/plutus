@@ -3,6 +3,10 @@ export type RiskField =
   | "leverageHigh"
   | "mmrMedium"
   | "mmrHigh"
+  | "distanceMedium"
+  | "distanceHigh"
+  | "ltvMedium"
+  | "ltvHigh"
   | "warningChatId"
   | "warningToken"
   | "criticalChatId"
@@ -11,13 +15,14 @@ export type RiskField =
 export type RiskFieldErrors = Partial<Record<RiskField, string>>;
 
 export const LEVERAGE_MESSAGE = "Enter 0.1 to 100 with up to 2 decimals.";
-export const MMR_MESSAGE = "Enter 0.0001 to 10 with up to 4 decimals.";
+export const RATE_MESSAGE = "Enter 0.0001 to 10 with up to 4 decimals.";
 export const ORDER_MESSAGE = "Must be below the high threshold.";
+export const INVERTED_ORDER_MESSAGE = "Must be above the high threshold.";
 export const CHAT_ID_MESSAGE = "Enter a numeric chat ID or an @username.";
 export const TOKEN_MESSAGE = "Enter the Telegram bot token from BotFather in the form id:secret.";
 
 const LEVERAGE_PATTERN = /^\d+(?:\.\d{1,2})?$/;
-const MMR_PATTERN = /^\d+(?:\.\d{1,4})?$/;
+const RATE_PATTERN = /^\d+(?:\.\d{1,4})?$/;
 const NUMERIC_CHAT_ID = /^-?\d{1,20}$/;
 const USERNAME_CHAT_ID = /^@[A-Za-z][A-Za-z0-9_]{4,31}$/;
 const TOKEN_PATTERN = /^\d+:[A-Za-z0-9_-]+$/;
@@ -30,12 +35,12 @@ export function leverageThresholdError(value: string): string | null {
   return parsed >= 0.1 && parsed <= 100 ? null : LEVERAGE_MESSAGE;
 }
 
-/** Maintenance margin ratio thresholds accept 0.0001 to 10 with at most four decimals. */
-export function mmrThresholdError(value: string): string | null {
+/** MMR, liquidation distance, and loan LTV accept 0.0001 to 10 with at most four decimals. */
+export function rateThresholdError(value: string): string | null {
   const trimmed = value.trim();
-  if (!MMR_PATTERN.test(trimmed)) return MMR_MESSAGE;
+  if (!RATE_PATTERN.test(trimmed)) return RATE_MESSAGE;
   const parsed = Number(trimmed);
-  return parsed >= 0.0001 && parsed <= 10 ? null : MMR_MESSAGE;
+  return parsed >= 0.0001 && parsed <= 10 ? null : RATE_MESSAGE;
 }
 
 /** The medium threshold must stay strictly below the high threshold. */
@@ -47,6 +52,17 @@ export function thresholdOrderError(medium: string, high: string): string | null
   const highValue = Number(highText);
   if (!Number.isFinite(mediumValue) || !Number.isFinite(highValue)) return null;
   return mediumValue >= highValue ? ORDER_MESSAGE : null;
+}
+
+/** Liquidation distance is rated at or below, so its medium threshold is the larger one. */
+export function invertedThresholdOrderError(medium: string, high: string): string | null {
+  const mediumText = medium.trim();
+  const highText = high.trim();
+  if (mediumText === "" || highText === "") return null;
+  const mediumValue = Number(mediumText);
+  const highValue = Number(highText);
+  if (!Number.isFinite(mediumValue) || !Number.isFinite(highValue)) return null;
+  return mediumValue <= highValue ? INVERTED_ORDER_MESSAGE : null;
 }
 
 /** Empty is allowed while a channel is off; an enabled channel needs a chat id. */

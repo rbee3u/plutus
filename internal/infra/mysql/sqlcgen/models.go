@@ -348,26 +348,30 @@ type PriceObservation struct {
 }
 
 type RiskSetting struct {
-	UserID                          []byte
-	Version                         uint64
-	CreatedAt                       time.Time
-	UpdatedAt                       time.Time
-	LeverageHighThreshold           string
-	CriticalTelegramEnabled         bool
-	CriticalTelegramChatID          sql.NullString
-	CriticalTelegramTokenCiphertext []byte
-	CriticalTelegramTokenNonce      []byte
-	CriticalTelegramTokenKeyVersion sql.NullInt16
-	CriticalTelegramTokenSetAt      sql.NullTime
-	LeverageMediumThreshold         string
-	MmrMediumThreshold              string
-	MmrHighThreshold                string
-	WarningTelegramEnabled          bool
-	WarningTelegramChatID           sql.NullString
-	WarningTelegramTokenCiphertext  []byte
-	WarningTelegramTokenNonce       []byte
-	WarningTelegramTokenKeyVersion  sql.NullInt16
-	WarningTelegramTokenSetAt       sql.NullTime
+	UserID                             []byte
+	Version                            uint64
+	CreatedAt                          time.Time
+	UpdatedAt                          time.Time
+	LeverageHighThreshold              string
+	CriticalTelegramEnabled            bool
+	CriticalTelegramChatID             sql.NullString
+	CriticalTelegramTokenCiphertext    []byte
+	CriticalTelegramTokenNonce         []byte
+	CriticalTelegramTokenKeyVersion    sql.NullInt16
+	CriticalTelegramTokenSetAt         sql.NullTime
+	LeverageMediumThreshold            string
+	MmrMediumThreshold                 string
+	MmrHighThreshold                   string
+	WarningTelegramEnabled             bool
+	WarningTelegramChatID              sql.NullString
+	WarningTelegramTokenCiphertext     []byte
+	WarningTelegramTokenNonce          []byte
+	WarningTelegramTokenKeyVersion     sql.NullInt16
+	WarningTelegramTokenSetAt          sql.NullTime
+	LiquidationDistanceMediumThreshold string
+	LiquidationDistanceHighThreshold   string
+	LtvMediumThreshold                 string
+	LtvHighThreshold                   string
 }
 
 type Session struct {

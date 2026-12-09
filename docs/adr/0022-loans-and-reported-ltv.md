@@ -4,13 +4,14 @@ status: accepted
 
 # Loans and platform-reported LTV
 
-Binance and OKX report a current LTV for their collateralized loan products.
-The portfolio showed the loan debt as an ordinary liability but did not collect
-the loan orders, so it could not show collateral, thresholds, or LTV. Adding LTV
-as a calculated ratio would mix platform collateral bases, and treating margin
+Binance and OKX report a current LTV for their collateralized loan products. The
+portfolio showed the loan debt as an ordinary liability but did not collect the
+loan orders, so it could not show collateral, thresholds, or LTV. Adding LTV as
+a calculated ratio would mix platform collateral bases, and treating margin
 levels or Bybit's deprecated `accountLTV` as LTV would change the measure's
-meaning. [ADR 0020](./0020-three-risk-levels.md) deferred borrow-LTV metrics
-because collection work did not exist yet.
+meaning. [ADR 0020](./0020-three-risk-levels.md) left borrow-LTV metrics outside
+the rating because the data was not collected; this record supplies the data and
+[ADR 0023](./0023-liquidation-distance-and-loan-ltv.md) owns the rating.
 
 ## Decision
 
@@ -19,7 +20,9 @@ default for new identities and added to existing Binance and OKX identities by
 an append-only migration. Each loan position carries the platform's loan and
 collateral assets, current LTV, and optional margin-call and liquidation LTVs.
 LTV is passed through exactly as reported. Plutus does not calculate, convert,
-compare, rank, or aggregate it, and the UI has no USD loan total.
+sum, or average it, and the UI has no USD loan total.
+[ADR 0023](./0023-liquidation-distance-and-loan-ltv.md) owns its threshold
+comparison and the highest-value selection within one loans account.
 
 The platform mapping owns the balance shape. Binance Flexible Loan collateral is
 pledged from Simple Earn, whose flexible position reports it as
@@ -30,18 +33,18 @@ Neither treatment adds value twice. Loan positions never add value; balances do.
 Recorded Flexible Loan responses from 2026-12-09 confirmed both treatments; see
 the [delivery report](../platform/loans-delivery.md).
 
-Only platform-reported loan products are collected: Binance Flexible Loan v2
-and OKX Flexible Loan. Margin and unified-account borrowings stay in their
-existing liability rows without an LTV. Bybit Crypto Loan is deferred because
-its read endpoint requires Spot-trade permission, and Kraken publishes no LTV.
-VIP, institutional, and fixed-term products are outside this scope.
+Only platform-reported loan products are collected: Binance Flexible Loan v2 and
+OKX Flexible Loan. Margin and unified-account borrowings stay in their existing
+liability rows without an LTV. Bybit Crypto Loan is deferred because its read
+endpoint requires Spot-trade permission, and Kraken publishes no LTV. VIP,
+institutional, and fixed-term products are outside this scope.
 
 A missing LTV is unknown, not zero: the position remains, receives a display
 issue, and shows `—`. A malformed present LTV fails normalization. Thresholds
-are optional metadata. Successful empty reports remove positions; failed reads
-retain compatible stale positions and their reported values. Historical reads
-use the point's stored values. LTV does not enter the risk-level policy in this
-decision.
+are optional metadata. Successful empty reports remove positions and rate their
+loans account `NORMAL`; failed reads retain compatible stale positions and their
+reported values. Historical reads use the point's stored values. Loans rating
+belongs to ADR 0023 and never changes another account's level.
 
 ## Consequences
 

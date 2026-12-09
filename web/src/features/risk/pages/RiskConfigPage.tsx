@@ -9,8 +9,9 @@ import {
 import { useRiskConfig } from "@/features/risk/hooks/useRiskConfig";
 import {
   chatIdError,
+  invertedThresholdOrderError,
   leverageThresholdError,
-  mmrThresholdError,
+  rateThresholdError,
   thresholdOrderError,
   tokenError,
   type RiskField,
@@ -61,6 +62,10 @@ const FIELD_ORDER: readonly RiskField[] = [
   "leverageHigh",
   "mmrMedium",
   "mmrHigh",
+  "distanceMedium",
+  "distanceHigh",
+  "ltvMedium",
+  "ltvHigh",
   "warningToken",
   "warningChatId",
   "criticalToken",
@@ -129,6 +134,14 @@ function RiskConfigForm({
     initial.metrics.maintenanceMarginRatio.mediumThreshold,
   );
   const [mmrHigh, setMmrHigh] = useState(initial.metrics.maintenanceMarginRatio.highThreshold);
+  const [distanceMedium, setDistanceMedium] = useState(
+    initial.metrics.liquidationDistance.mediumThreshold,
+  );
+  const [distanceHigh, setDistanceHigh] = useState(
+    initial.metrics.liquidationDistance.highThreshold,
+  );
+  const [ltvMedium, setLtvMedium] = useState(initial.metrics.loanLtv.mediumThreshold);
+  const [ltvHigh, setLtvHigh] = useState(initial.metrics.loanLtv.highThreshold);
   const [warning, setWarning] = useState(() => channelForm(initial.channels.warning));
   const [critical, setCritical] = useState(() => channelForm(initial.channels.critical));
   const [fieldErrors, setFieldErrors] = useState<RiskFieldErrors>({});
@@ -142,12 +155,18 @@ function RiskConfigForm({
 
   const leverageLabelId = useId();
   const mmrLabelId = useId();
+  const distanceLabelId = useId();
+  const ltvLabelId = useId();
   const warningBaseId = useId();
   const criticalBaseId = useId();
   const leverageMediumRef = useRef<HTMLInputElement>(null);
   const leverageHighRef = useRef<HTMLInputElement>(null);
   const mmrMediumRef = useRef<HTMLInputElement>(null);
   const mmrHighRef = useRef<HTMLInputElement>(null);
+  const distanceMediumRef = useRef<HTMLInputElement>(null);
+  const distanceHighRef = useRef<HTMLInputElement>(null);
+  const ltvMediumRef = useRef<HTMLInputElement>(null);
+  const ltvHighRef = useRef<HTMLInputElement>(null);
   const warningChatRef = useRef<HTMLInputElement>(null);
   const warningTokenRef = useRef<HTMLInputElement>(null);
   const criticalChatRef = useRef<HTMLInputElement>(null);
@@ -177,6 +196,18 @@ function RiskConfigForm({
       case "mmrHigh":
         target = mmrHighRef.current;
         break;
+      case "distanceMedium":
+        target = distanceMediumRef.current;
+        break;
+      case "distanceHigh":
+        target = distanceHighRef.current;
+        break;
+      case "ltvMedium":
+        target = ltvMediumRef.current;
+        break;
+      case "ltvHigh":
+        target = ltvHighRef.current;
+        break;
       case "warningChatId":
         target = warningChatRef.current;
         break;
@@ -200,7 +231,11 @@ function RiskConfigForm({
     leverageMedium.trim() !== baseline.metrics.realLeverage.mediumThreshold ||
     leverageHigh.trim() !== baseline.metrics.realLeverage.highThreshold ||
     mmrMedium.trim() !== baseline.metrics.maintenanceMarginRatio.mediumThreshold ||
-    mmrHigh.trim() !== baseline.metrics.maintenanceMarginRatio.highThreshold;
+    mmrHigh.trim() !== baseline.metrics.maintenanceMarginRatio.highThreshold ||
+    distanceMedium.trim() !== baseline.metrics.liquidationDistance.mediumThreshold ||
+    distanceHigh.trim() !== baseline.metrics.liquidationDistance.highThreshold ||
+    ltvMedium.trim() !== baseline.metrics.loanLtv.mediumThreshold ||
+    ltvHigh.trim() !== baseline.metrics.loanLtv.highThreshold;
   const channelsDirty =
     warning.enabled !== baseline.channels.warning.enabled ||
     warning.chatId.trim() !== baseline.channels.warning.chatId ||
@@ -259,7 +294,11 @@ function RiskConfigForm({
     return field === "leverageMedium" ||
       field === "leverageHigh" ||
       field === "mmrMedium" ||
-      field === "mmrHigh"
+      field === "mmrHigh" ||
+      field === "distanceMedium" ||
+      field === "distanceHigh" ||
+      field === "ltvMedium" ||
+      field === "ltvHigh"
       ? "thresholds"
       : "channels";
   }
@@ -294,13 +333,29 @@ function RiskConfigForm({
       const order = thresholdOrderError(leverageMedium, leverageHigh);
       if (order) errors.leverageMedium = order;
     }
-    const mmrMediumMessage = mmrThresholdError(mmrMedium);
+    const mmrMediumMessage = rateThresholdError(mmrMedium);
     if (mmrMediumMessage) errors.mmrMedium = mmrMediumMessage;
-    const mmrHighMessage = mmrThresholdError(mmrHigh);
+    const mmrHighMessage = rateThresholdError(mmrHigh);
     if (mmrHighMessage) errors.mmrHigh = mmrHighMessage;
     if (!mmrMediumMessage && !mmrHighMessage) {
       const order = thresholdOrderError(mmrMedium, mmrHigh);
       if (order) errors.mmrMedium = order;
+    }
+    const distanceMediumMessage = rateThresholdError(distanceMedium);
+    if (distanceMediumMessage) errors.distanceMedium = distanceMediumMessage;
+    const distanceHighMessage = rateThresholdError(distanceHigh);
+    if (distanceHighMessage) errors.distanceHigh = distanceHighMessage;
+    if (!distanceMediumMessage && !distanceHighMessage) {
+      const order = invertedThresholdOrderError(distanceMedium, distanceHigh);
+      if (order) errors.distanceMedium = order;
+    }
+    const ltvMediumMessage = rateThresholdError(ltvMedium);
+    if (ltvMediumMessage) errors.ltvMedium = ltvMediumMessage;
+    const ltvHighMessage = rateThresholdError(ltvHigh);
+    if (ltvHighMessage) errors.ltvHigh = ltvHighMessage;
+    if (!ltvMediumMessage && !ltvHighMessage) {
+      const order = thresholdOrderError(ltvMedium, ltvHigh);
+      if (order) errors.ltvMedium = order;
     }
     return { ...errors, ...channelErrors("warning"), ...channelErrors("critical") };
   }
@@ -321,6 +376,10 @@ function RiskConfigForm({
     setLeverageHigh(config.metrics.realLeverage.highThreshold);
     setMmrMedium(config.metrics.maintenanceMarginRatio.mediumThreshold);
     setMmrHigh(config.metrics.maintenanceMarginRatio.highThreshold);
+    setDistanceMedium(config.metrics.liquidationDistance.mediumThreshold);
+    setDistanceHigh(config.metrics.liquidationDistance.highThreshold);
+    setLtvMedium(config.metrics.loanLtv.mediumThreshold);
+    setLtvHigh(config.metrics.loanLtv.highThreshold);
     setWarning(channelForm(config.channels.warning));
     setCritical(channelForm(config.channels.critical));
     setFieldErrors({});
@@ -362,6 +421,14 @@ function RiskConfigForm({
               maintenanceMarginRatio: {
                 mediumThreshold: mmrMedium.trim(),
                 highThreshold: mmrHigh.trim(),
+              },
+              liquidationDistance: {
+                mediumThreshold: distanceMedium.trim(),
+                highThreshold: distanceHigh.trim(),
+              },
+              loanLtv: {
+                mediumThreshold: ltvMedium.trim(),
+                highThreshold: ltvHigh.trim(),
               },
             },
             channels: {
@@ -705,15 +772,37 @@ function RiskConfigForm({
   }
 
   const leverageHintId = `${leverageLabelId}-hint`;
+  const leverageDirId = `${leverageLabelId}-direction`;
   const mmrHintId = `${mmrLabelId}-hint`;
-  const leverageMediumDescribedBy = `${leverageHintId}${
+  const mmrDirId = `${mmrLabelId}-direction`;
+  const distanceHintId = `${distanceLabelId}-hint`;
+  const distanceDirId = `${distanceLabelId}-direction`;
+  const ltvHintId = `${ltvLabelId}-hint`;
+  const ltvDirId = `${ltvLabelId}-direction`;
+  const leverageMediumDescribedBy = `${leverageDirId} ${leverageHintId}${
     fieldErrors.leverageMedium ? ` ${leverageLabelId}-error` : ""
   }`;
-  const leverageHighDescribedBy = `${leverageHintId}${
+  const leverageHighDescribedBy = `${leverageDirId} ${leverageHintId}${
     fieldErrors.leverageHigh ? ` ${leverageLabelId}-high-error` : ""
   }`;
-  const mmrMediumDescribedBy = `${mmrHintId}${fieldErrors.mmrMedium ? ` ${mmrLabelId}-error` : ""}`;
-  const mmrHighDescribedBy = `${mmrHintId}${fieldErrors.mmrHigh ? ` ${mmrLabelId}-high-error` : ""}`;
+  const mmrMediumDescribedBy = `${mmrDirId} ${mmrHintId}${
+    fieldErrors.mmrMedium ? ` ${mmrLabelId}-error` : ""
+  }`;
+  const mmrHighDescribedBy = `${mmrDirId} ${mmrHintId}${
+    fieldErrors.mmrHigh ? ` ${mmrLabelId}-high-error` : ""
+  }`;
+  const distanceMediumDescribedBy = `${distanceDirId} ${distanceHintId}${
+    fieldErrors.distanceMedium ? ` ${distanceLabelId}-error` : ""
+  }`;
+  const distanceHighDescribedBy = `${distanceDirId} ${distanceHintId}${
+    fieldErrors.distanceHigh ? ` ${distanceLabelId}-high-error` : ""
+  }`;
+  const ltvMediumDescribedBy = `${ltvDirId} ${ltvHintId}${
+    fieldErrors.ltvMedium ? ` ${ltvLabelId}-error` : ""
+  }`;
+  const ltvHighDescribedBy = `${ltvDirId} ${ltvHintId}${
+    fieldErrors.ltvHigh ? ` ${ltvLabelId}-high-error` : ""
+  }`;
 
   return (
     <form className={shared.form} onSubmit={(event) => void onSubmit(event)} noValidate>
@@ -742,21 +831,24 @@ function RiskConfigForm({
               <h2>Thresholds</h2>
               <p className={styles.cardSub}>
                 An account is rated when a metric is known, an adjusted-equity rule applies, or a
-                known empty account confirms zero equity. Values are compared at or above the
-                threshold. MMR is a ratio: 0.025 = 2.5%.
+                known empty account confirms zero exposure. Each row names its comparison direction.
+                MMR, distance, and LTV are ratios: 0.025 = 2.5%.
               </p>
             </div>
 
             <div className={styles.metricTable}>
               <div className={styles.metricHead} aria-hidden="true">
                 <span />
-                <span>Medium risk at or above</span>
-                <span>High risk at or above</span>
+                <span>Medium threshold</span>
+                <span>High threshold</span>
               </div>
               <div className={styles.metricRow}>
                 <div className={styles.metricDesc}>
                   <span id={leverageLabelId} className={styles.metricName}>
                     Real leverage
+                  </span>
+                  <span id={leverageDirId} className={styles.metricDir}>
+                    At or above
                   </span>
                   <p id={leverageHintId} className={styles.metricHint}>
                     Absolute position notional ÷ adjusted equity. Accepts 0.1 to 100 with up to 2
@@ -765,7 +857,7 @@ function RiskConfigForm({
                 </div>
                 <div className={styles.thresholdCell}>
                   <span className={styles.mobileLabel} aria-hidden="true">
-                    Medium risk at or above
+                    Medium risk
                   </span>
                   <div className={styles.inputWithUnit}>
                     <TextInput
@@ -801,7 +893,7 @@ function RiskConfigForm({
                 </div>
                 <div className={styles.thresholdCell}>
                   <span className={styles.mobileLabel} aria-hidden="true">
-                    High risk at or above
+                    High risk
                   </span>
                   <div className={styles.inputWithUnit}>
                     <TextInput
@@ -845,6 +937,9 @@ function RiskConfigForm({
                   <span id={mmrLabelId} className={styles.metricName}>
                     Maintenance margin ratio (MMR)
                   </span>
+                  <span id={mmrDirId} className={styles.metricDir}>
+                    At or above
+                  </span>
                   <p id={mmrHintId} className={styles.metricHint}>
                     Maintenance margin ÷ adjusted equity. Accepts 0.0001 to 10 with up to 4
                     decimals.
@@ -852,7 +947,7 @@ function RiskConfigForm({
                 </div>
                 <div className={styles.thresholdCell}>
                   <span className={styles.mobileLabel} aria-hidden="true">
-                    Medium risk at or above
+                    Medium risk
                   </span>
                   <TextInput
                     ref={mmrMediumRef}
@@ -871,7 +966,7 @@ function RiskConfigForm({
                     onBlur={() =>
                       setFieldErrors((current) => ({
                         ...current,
-                        mmrMedium: mmrThresholdError(mmrMedium) ?? undefined,
+                        mmrMedium: rateThresholdError(mmrMedium) ?? undefined,
                       }))
                     }
                   />
@@ -883,7 +978,7 @@ function RiskConfigForm({
                 </div>
                 <div className={styles.thresholdCell}>
                   <span className={styles.mobileLabel} aria-hidden="true">
-                    High risk at or above
+                    High risk
                   </span>
                   <TextInput
                     ref={mmrHighRef}
@@ -902,7 +997,7 @@ function RiskConfigForm({
                     onBlur={() =>
                       setFieldErrors((current) => ({
                         ...current,
-                        mmrHigh: mmrThresholdError(mmrHigh) ?? undefined,
+                        mmrHigh: rateThresholdError(mmrHigh) ?? undefined,
                       }))
                     }
                   />
@@ -913,25 +1008,181 @@ function RiskConfigForm({
                   ) : null}
                 </div>
               </div>
+              <div className={styles.metricRow}>
+                <div className={styles.metricDesc}>
+                  <span id={distanceLabelId} className={styles.metricName}>
+                    Liquidation distance
+                  </span>
+                  <span id={distanceDirId} className={styles.metricDir}>
+                    At or below
+                  </span>
+                  <p id={distanceHintId} className={styles.metricHint}>
+                    Mark to reported liquidation price gap ÷ Mark. Accepts 0.0001 to 10 with up to 4
+                    decimals. 0.5 = 50%.
+                  </p>
+                </div>
+                <div className={styles.thresholdCell}>
+                  <span className={styles.mobileLabel} aria-hidden="true">
+                    Medium risk
+                  </span>
+                  <TextInput
+                    ref={distanceMediumRef}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={distanceMedium}
+                    disabled={busy}
+                    aria-label="Liquidation distance medium threshold"
+                    aria-invalid={Boolean(fieldErrors.distanceMedium)}
+                    aria-describedby={distanceMediumDescribedBy}
+                    onChange={(event) => {
+                      setDistanceMedium(event.target.value);
+                      clearFieldError("distanceMedium");
+                      edited();
+                    }}
+                    onBlur={() =>
+                      setFieldErrors((current) => ({
+                        ...current,
+                        distanceMedium: rateThresholdError(distanceMedium) ?? undefined,
+                      }))
+                    }
+                  />
+                  {fieldErrors.distanceMedium ? (
+                    <p id={`${distanceLabelId}-error`} className={styles.fieldError} role="alert">
+                      {fieldErrors.distanceMedium}
+                    </p>
+                  ) : null}
+                </div>
+                <div className={styles.thresholdCell}>
+                  <span className={styles.mobileLabel} aria-hidden="true">
+                    High risk
+                  </span>
+                  <TextInput
+                    ref={distanceHighRef}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={distanceHigh}
+                    disabled={busy}
+                    aria-label="Liquidation distance high threshold"
+                    aria-invalid={Boolean(fieldErrors.distanceHigh)}
+                    aria-describedby={distanceHighDescribedBy}
+                    onChange={(event) => {
+                      setDistanceHigh(event.target.value);
+                      clearFieldError("distanceHigh");
+                      edited();
+                    }}
+                    onBlur={() =>
+                      setFieldErrors((current) => ({
+                        ...current,
+                        distanceHigh: rateThresholdError(distanceHigh) ?? undefined,
+                      }))
+                    }
+                  />
+                  {fieldErrors.distanceHigh ? (
+                    <p
+                      id={`${distanceLabelId}-high-error`}
+                      className={styles.fieldError}
+                      role="alert"
+                    >
+                      {fieldErrors.distanceHigh}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <div className={styles.metricRow}>
+                <div className={styles.metricDesc}>
+                  <span id={ltvLabelId} className={styles.metricName}>
+                    Loan LTV
+                  </span>
+                  <span id={ltvDirId} className={styles.metricDir}>
+                    At or above
+                  </span>
+                  <p id={ltvHintId} className={styles.metricHint}>
+                    Platform-reported current LTV. Accepts 0.0001 to 10 with up to 4 decimals. 0.7 =
+                    70%.
+                  </p>
+                </div>
+                <div className={styles.thresholdCell}>
+                  <span className={styles.mobileLabel} aria-hidden="true">
+                    Medium risk
+                  </span>
+                  <TextInput
+                    ref={ltvMediumRef}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={ltvMedium}
+                    disabled={busy}
+                    aria-label="Loan LTV medium threshold"
+                    aria-invalid={Boolean(fieldErrors.ltvMedium)}
+                    aria-describedby={ltvMediumDescribedBy}
+                    onChange={(event) => {
+                      setLtvMedium(event.target.value);
+                      clearFieldError("ltvMedium");
+                      edited();
+                    }}
+                    onBlur={() =>
+                      setFieldErrors((current) => ({
+                        ...current,
+                        ltvMedium: rateThresholdError(ltvMedium) ?? undefined,
+                      }))
+                    }
+                  />
+                  {fieldErrors.ltvMedium ? (
+                    <p id={`${ltvLabelId}-error`} className={styles.fieldError} role="alert">
+                      {fieldErrors.ltvMedium}
+                    </p>
+                  ) : null}
+                </div>
+                <div className={styles.thresholdCell}>
+                  <span className={styles.mobileLabel} aria-hidden="true">
+                    High risk
+                  </span>
+                  <TextInput
+                    ref={ltvHighRef}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={ltvHigh}
+                    disabled={busy}
+                    aria-label="Loan LTV high threshold"
+                    aria-invalid={Boolean(fieldErrors.ltvHigh)}
+                    aria-describedby={ltvHighDescribedBy}
+                    onChange={(event) => {
+                      setLtvHigh(event.target.value);
+                      clearFieldError("ltvHigh");
+                      edited();
+                    }}
+                    onBlur={() =>
+                      setFieldErrors((current) => ({
+                        ...current,
+                        ltvHigh: rateThresholdError(ltvHigh) ?? undefined,
+                      }))
+                    }
+                  />
+                  {fieldErrors.ltvHigh ? (
+                    <p id={`${ltvLabelId}-high-error`} className={styles.fieldError} role="alert">
+                      {fieldErrors.ltvHigh}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
             </div>
 
             <div className={styles.levelLegend} aria-label="Risk levels">
               <div className={styles.levelRow}>
                 <Badge>NORMAL</Badge>
-                <span>Below both thresholds. No alert.</span>
+                <span>No metric reaches a threshold. No alert.</span>
               </div>
               <div className={styles.levelRow}>
                 <Badge tone="warn">MEDIUM</Badge>
                 <span>
-                  At or above the medium threshold. Sends a <strong>WARNING</strong> to the warning
-                  channel.
+                  A metric reaches its medium threshold. Sends a <strong>WARNING</strong> to the
+                  warning channel.
                 </span>
               </div>
               <div className={styles.levelRow}>
                 <Badge tone="bad">HIGH</Badge>
                 <span>
-                  At or above the high threshold. Sends a <strong>CRITICAL</strong> to the critical
-                  channel.
+                  A metric reaches its high threshold. Sends a <strong>CRITICAL</strong> to the
+                  critical channel.
                 </span>
               </div>
               <p className={styles.levelNote}>
@@ -945,13 +1196,17 @@ function RiskConfigForm({
             <details className={styles.disclosure}>
               <summary>What is rated</summary>
               <p>
-                Real leverage and MMR are rated for Binance portfolio margin, Binance classic USDⓈ-M
-                futures, OKX trading, Bybit unified, and Kraken unified main or separate Multi-M.
-                Binance classic COIN-M, spot cross-margin, and isolated-margin wallets expose no
-                account-level maintenance margin and are outside this rating. Other accounts are
-                outside risk monitoring. An account in these scopes with no known metric is named in
-                a notice above the tree and never sends an alert. A stale report still uses its last
-                known values.
+                Real leverage, MMR, and liquidation distance are rated for Binance portfolio margin,
+                Binance classic USDⓈ-M futures, OKX trading, Bybit unified, and Kraken unified main
+                or separate Multi-M. The distance uses the closest position whose report carries a
+                positive liquidation price and Mark; positions without one do not rate it. Loan LTV
+                is rated for selected Loans accounts on Binance Flexible Loan and OKX Flexible Loan
+                and uses the highest LTV the platform reports across that account's loan positions.
+                A loans account with a successful empty report is NORMAL. Binance classic COIN-M,
+                spot cross-margin, and isolated-margin wallets expose no account-level maintenance
+                margin and stay outside this rating. An account in these scopes with a report but no
+                known metric is named in a notice above the tree and never sends an alert. A stale
+                report still uses its last known values.
               </p>
             </details>
           </section>

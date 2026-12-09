@@ -94,12 +94,15 @@ func (p *Point) Completeness() string {
 	return CompletenessComplete
 }
 
-// RiskFactor is one reason an account is above its normal level.
+// RiskFactor is one reason an account is at or beyond a threshold. Reference
+// names the position a position-level metric read; it is empty for
+// account-level metrics.
 type RiskFactor struct {
 	Metric    string
 	Value     string
 	Level     string
 	Threshold string
+	Reference string
 }
 
 // AccountValuation is one account's report and value at a point.

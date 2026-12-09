@@ -82,6 +82,15 @@
   line-height: var(--line-height-sm);
 }
 
+.metricDir {
+  color: var(--faint);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
 .metricHint {
   margin: 0;
   color: var(--muted);
@@ -97,6 +106,7 @@
 
 .mobileLabel {
   display: none;
+  min-width: 0;
 }
 
 .inputWithUnit {

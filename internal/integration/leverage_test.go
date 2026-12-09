@@ -83,11 +83,15 @@ func TestOverviewAndHistoryRateAccounts(t *testing.T) {
 	}
 }
 
-// policyWithLeverage neutralizes MMR so a case isolates the leverage metric.
+// policyWithLeverage neutralizes the other metrics so a case isolates the
+// leverage metric: MMR and LTV sit above any reported value, and distance sits
+// below any gap between Mark and a liquidation price.
 func policyWithLeverage(medium, high *big.Rat) risk.Policy {
 	return risk.Policy{
 		RealLeverage:           risk.Limits{Medium: medium, High: high},
 		MaintenanceMarginRatio: risk.Limits{Medium: big.NewRat(10, 1), High: big.NewRat(100, 1)},
+		LiquidationDistance:    risk.Limits{Medium: big.NewRat(2, 10000), High: big.NewRat(1, 10000)},
+		LoanLTV:                risk.Limits{Medium: big.NewRat(10, 1), High: big.NewRat(100, 1)},
 	}
 }
 

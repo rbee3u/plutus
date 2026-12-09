@@ -152,3 +152,88 @@ func TestFormatMessagesLabelsLowerLevelFactors(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatMessagesDistanceAndLoanLTV(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 12, 9, 6, 5, 0, 0, time.UTC)
+
+	high := formatMessages("Main portfolio", time.UTC, at, risk.High, []riskAlert{{
+		Level: risk.High, Platform: "Binance", IdentityName: "Main", AccountName: "Portfolio margin",
+		AdjustedEquity: value("12400"),
+		Factors: []risk.Factor{
+			{Metric: risk.MetricRealLeverage, Value: "3.24", Level: risk.High, Threshold: "3"},
+			{Metric: risk.MetricLiquidationDistance, Value: "0.184", Level: risk.High, Threshold: "0.2", Reference: "BTCUSDT"},
+		},
+	}})[0]
+	for _, part := range []string{
+		"Real leverage: 3.24x (at or above 3x)",
+		"Liquidation distance: 18.40% (BTCUSDT, at or below 20.00%)",
+		"Adjusted equity: $12,400.00",
+	} {
+		if !strings.Contains(high, part) {
+			t.Fatalf("missing %q in:\n%s", part, high)
+		}
+	}
+
+	medium := formatMessages("Main portfolio", time.UTC, at, risk.Medium, []riskAlert{{
+		Level: risk.Medium, Platform: "Binance", IdentityName: "Main", AccountName: "Loans",
+		Factors: []risk.Factor{
+			{Metric: risk.MetricLoanLTV, Value: "0.742", Level: risk.Medium, Threshold: "0.7", Reference: "USDT/BTC"},
+		},
+	}})[0]
+	for _, part := range []string{
+		"Binance / Main / Loans",
+		"Loan LTV: 74.20% (USDT/BTC, at or above 70.00%)",
+	} {
+		if !strings.Contains(medium, part) {
+			t.Fatalf("missing %q in:\n%s", part, medium)
+		}
+	}
+	if strings.Contains(medium, "Adjusted equity:") {
+		t.Fatalf("a loans account without equity printed an adjusted equity line:\n%s", medium)
+	}
+
+	lower := formatMessages("Main portfolio", time.UTC, at, risk.High, []riskAlert{{
+		Level: risk.High, Platform: "Binance", IdentityName: "Main", AccountName: "Portfolio margin",
+		Factors: []risk.Factor{
+			{Metric: risk.MetricLiquidationDistance, Value: "0.3", Level: risk.Medium, Threshold: "0.5", Reference: "ETHUSDT"},
+		},
+	}})[0]
+	if !strings.Contains(lower, "Liquidation distance: 30.00% (ETHUSDT, MEDIUM, at or below 50.00%)") {
+		t.Fatalf("lower-level reference line:\n%s", lower)
+	}
+}
+
+func TestFormatPercentFactor(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name             string
+		value, threshold string
+		atLeast          bool
+		want             string
+	}{
+		{"distance value", "0.184", "0.2", false, "18.40%"},
+		{"distance just below", "0.19999", "0.2", false, "19.999%"},
+		{"distance at threshold", "0.2", "0.2", false, "20.00%"},
+		{"distance unknown", "n/a", "0.2", false, "unknown"},
+		{"ltv value", "0.742", "0.7", true, "74.20%"},
+		{"ltv just above", "0.70001", "0.7", true, "70.001%"},
+		{"ltv at threshold", "0.7", "0.7", true, "70.00%"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := formatPercentFactor(tc.value, tc.threshold, tc.atLeast); got != tc.want {
+				t.Fatalf("formatPercentFactor(%q, %q, %v) = %q, want %q", tc.value, tc.threshold, tc.atLeast, got, tc.want)
+			}
+		})
+	}
+	if got := formatPercentThreshold("0.5"); got != "50.00%" {
+		t.Fatalf("threshold = %q", got)
+	}
+	if got := formatReference(""); got != "" {
+		t.Fatalf("empty reference = %q", got)
+	}
+	if got := formatReference("BTCUSDT"); got != "BTCUSDT, " {
+		t.Fatalf("reference = %q", got)
+	}
+}

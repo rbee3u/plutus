@@ -284,14 +284,14 @@ the balances are priced in.
 
 `loans` is a selected account. Each Flexible Loan order becomes one position:
 
-| Plutus field     | Source                                                                 |
-| ---------------- | ---------------------------------------------------------------------- |
-| Position key     | `ordId`                                                                |
-| Loan assets      | `loanData[]` with `ccy` and `amt`                                      |
-| Collateral assets| `collateralData[]` with `ccy` and `amt`                                |
-| Current LTV      | `curLTV` as reported                                                   |
-| Margin call LTV  | `marginCallLTV`, when reported                                         |
-| Liquidation LTV  | `liqLTV`, when reported                                                |
+| Plutus field      | Source                                  |
+| ----------------- | --------------------------------------- |
+| Position key      | `ordId`                                 |
+| Loan assets       | `loanData[]` with `ccy` and `amt`       |
+| Collateral assets | `collateralData[]` with `ccy` and `amt` |
+| Current LTV       | `curLTV` as reported                    |
+| Margin call LTV   | `marginCallLTV`, when reported          |
+| Liquidation LTV   | `liqLTV`, when reported                 |
 
 Collateral leaves the funding account when it is pledged, so the Loans account
 carries both collateral and debt. A recording on 2026-12-09 confirmed it: the

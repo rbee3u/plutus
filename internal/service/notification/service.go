@@ -92,10 +92,9 @@ func NewService(opts Options) (*Service, error) {
 }
 
 // NotifyCycle rates every supported account at the point and sends the
-// messages of each alert level that has accounts and an active channel. A failed position
-// read leaves that account's real leverage unknown; a known maintenance margin
-// ratio or negative adjusted equity still rates. A failed send never fails the
-// cycle.
+// messages of each alert level that has accounts and an active channel. A failed
+// position or loan read leaves that metric unknown; the remaining known metrics
+// still rate. A failed send never fails the cycle.
 func (s *Service) NotifyCycle(ctx context.Context, portfolioID, cycleID uuid.UUID) error {
 	item, err := s.portfolios.GetByID(ctx, portfolioID)
 	if err != nil {
@@ -125,27 +124,50 @@ func (s *Service) NotifyCycle(ctx context.Context, portfolioID, cycleID uuid.UUI
 	critical := make([]riskAlert, 0)
 	for i := range accounts {
 		account := &accounts[i]
-		if !risk.Supports(account.Platform, account.AccountStructure, account.AccountType) {
+		positionRated := risk.SupportsPositions(account.Platform, account.AccountStructure, account.AccountType)
+		loanRated := risk.SupportsLoans(account.Platform, account.AccountStructure, account.AccountType)
+		if !positionRated && !loanRated {
 			continue
 		}
 		if account.SourceReportID == nil {
 			continue
 		}
-		view, err := s.financial.AccountPositionsAt(ctx, pctx, account.AccountID, &cycleID)
-		positionsKnown := err == nil
-		if err != nil {
-			s.logger.WarnContext(ctx, "read positions for telegram alert failed",
-				slog.String("account_id", account.AccountID.String()),
-				slog.String("platform", account.Platform),
-				slog.Any("err", err))
+		// A failed position or loan read leaves that metric unknown, but the
+		// maintenance margin ratio, a negative adjusted equity, and the other
+		// metric still rate.
+		var facts risk.Facts
+		if positionRated {
+			view, err := s.financial.AccountPositionsAt(ctx, pctx, account.AccountID, &cycleID)
+			positionsKnown := err == nil
+			if err != nil {
+				s.logger.WarnContext(ctx, "read positions for telegram alert failed",
+					slog.String("account_id", account.AccountID.String()),
+					slog.String("platform", account.Platform),
+					slog.Any("err", err))
+			}
+			var positions []financial.PositionRow
+			if positionsKnown {
+				positions = view.Positions
+			}
+			facts = positionFacts(positions, positionsKnown)
+			facts.AdjustedEquity = account.AdjustedEquity
+			facts.MaintenanceMarginRatio = account.MaintenanceMarginRatio
+		} else {
+			view, err := s.financial.AccountLoanPositionsAt(ctx, pctx, account.AccountID, &cycleID)
+			loansKnown := err == nil
+			if err != nil {
+				s.logger.WarnContext(ctx, "read loan positions for telegram alert failed",
+					slog.String("account_id", account.AccountID.String()),
+					slog.String("platform", account.Platform),
+					slog.Any("err", err))
+			}
+			var loans []financial.LoanPositionRow
+			if loansKnown {
+				loans = view.LoanPositions
+			}
+			facts = loanFacts(loans, loansKnown)
 		}
-		var positions []financial.PositionRow
-		if positionsKnown {
-			positions = view.Positions
-		}
-		// A failed position read leaves real leverage unknown, but the
-		// maintenance margin ratio and a negative adjusted equity still rate.
-		alert := assess(*account, positions, positionsKnown, config.Policy)
+		alert := assess(*account, facts, config.Policy)
 		switch alert.Level {
 		case risk.Medium:
 			warning = append(warning, alert)

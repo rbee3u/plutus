@@ -262,9 +262,9 @@ settings do not limit an interface's applicability.
   [sample](../../../internal/platform/binance/testdata/sapi_v2_loan_flexible_ongoing_orders.json).
 - Recorded:
   [sample](../../../internal/platform/binance/evidence/sapi_v2_loan_flexible_ongoing_orders.json)
-  — One USDT/BNB order: debt 2.0000132, collateral 0.1, `currentLTV`
-  0.04510202. A first attempt with a mismatched secret returned `-1022` and was
-  not promoted.
+  — One USDT/BNB order: debt 2.0000132, collateral 0.1, `currentLTV` 0.04510202.
+  A first attempt with a mismatched secret returned `-1022` and was not
+  promoted.
 
 ### [`spot: GET /sapi/v2/loan/flexible/collateral/data`](https://developers.binance.com/legacy-docs/crypto_loan/flexible-rate/market-data)
 

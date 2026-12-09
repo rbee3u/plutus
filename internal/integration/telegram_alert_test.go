@@ -40,10 +40,11 @@ func TestTelegramNotifierRoutesByStoredRiskLevel(t *testing.T) {
 
 	token := "123456:AAH-integration"
 	const chatID = "@plutus_alerts"
-	// The seeded account is about 4x. MMR thresholds are neutralized so the
-	// cases isolate leverage routing.
+	// The seeded account is about 4x. MMR and distance thresholds are
+	// neutralized so the cases isolate leverage routing.
 	settings, err := h.services.Risk.Put(h.ctx, h.userID, 0, risk.Input{
 		LeverageMedium: "2", LeverageHigh: "5", MMRMedium: "1", MMRHigh: "10",
+		LiquidationDistanceMedium: "0.0002", LiquidationDistanceHigh: "0.0001", LoanLTVMedium: "0.7", LoanLTVHigh: "0.8",
 		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID, Token: &token},
 		Critical: risk.ChannelInput{Enabled: true, ChatID: chatID, Token: &token},
 	})
@@ -97,6 +98,7 @@ func TestTelegramNotifierRoutesByStoredRiskLevel(t *testing.T) {
 
 	settings, err = h.services.Risk.Put(h.ctx, h.userID, settings.Version, risk.Input{
 		LeverageMedium: "2", LeverageHigh: "3", MMRMedium: "1", MMRHigh: "10",
+		LiquidationDistanceMedium: "0.0002", LiquidationDistanceHigh: "0.0001", LoanLTVMedium: "0.7", LoanLTVHigh: "0.8",
 		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID},
 		Critical: risk.ChannelInput{Enabled: true, ChatID: chatID},
 	})
@@ -127,6 +129,7 @@ func TestTelegramNotifierRoutesByStoredRiskLevel(t *testing.T) {
 	// must not receive an account rated HIGH.
 	if _, err := h.services.Risk.Put(h.ctx, h.userID, settings.Version, risk.Input{
 		LeverageMedium: "2", LeverageHigh: "3", MMRMedium: "1", MMRHigh: "10",
+		LiquidationDistanceMedium: "0.0002", LiquidationDistanceHigh: "0.0001", LoanLTVMedium: "0.7", LoanLTVHigh: "0.8",
 		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID},
 		Critical: risk.ChannelInput{Enabled: false, ChatID: chatID},
 	}); err != nil {

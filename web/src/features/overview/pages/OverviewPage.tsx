@@ -326,8 +326,8 @@ export function OverviewPage() {
                 </p>
                 <p className={styles.riskBannerBody}>
                   {riskCounts.high > 0
-                    ? "A risk metric is at or above the high threshold, or an account has negative adjusted equity or zero equity with an open position. High risk needs margin or a smaller position."
-                    : "A risk metric is at or above the medium threshold. Watch the account; no action is required yet."}
+                    ? "A risk metric reached its high threshold, or an account has negative adjusted equity or zero equity with an open position. High risk needs margin or a smaller position."
+                    : "A risk metric reached its medium threshold. Watch the account; no action is required yet."}
                 </p>
               </div>
               <Link className={styles.riskBannerLink} to={`/p/${portfolioId}/risk/config`}>

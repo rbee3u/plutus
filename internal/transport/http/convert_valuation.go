@@ -127,12 +127,16 @@ func toAPIRiskFactors(factors []valuation.RiskFactor) []api.RiskFactor {
 	out := make([]api.RiskFactor, 0, len(factors))
 	for i := range factors {
 		factor := &factors[i]
-		out = append(out, api.RiskFactor{
+		factorOut := api.RiskFactor{
 			Metric:    api.RiskMetric(factor.Metric),
 			Value:     factor.Value,
 			Level:     api.RiskLevel(factor.Level),
 			Threshold: factor.Threshold,
-		})
+		}
+		if factor.Reference != "" {
+			factorOut.Reference = &factor.Reference
+		}
+		out = append(out, factorOut)
 	}
 	return out
 }

@@ -11,6 +11,7 @@ import {
   formatAmount,
   formatDecimal,
   formatLeverage,
+  formatPercent,
   formatRatio,
   formatUsd,
 } from "@/shared/lib/amount";
@@ -279,35 +280,39 @@ function AccountMetrics({ account }: { account: AccountValuation }) {
     },
   ];
   const reported = figures.filter((figure) => figure.value != null);
-  if (reported.length === 0) return null;
   const risk = riskLineFor(account);
+  if (reported.length === 0 && !risk) return null;
   return (
     <>
-      <div className={styles.accountMetricsBar}>
-        {reported.map((figure) => {
-          const level = figure.metric ? riskFactorLevel(account.riskFactors, figure.metric) : null;
-          const danger = level === "HIGH";
-          const warning = level === "MEDIUM";
-          const tone = danger
-            ? ` ${styles.accountMetricChipDanger}`
-            : warning
-              ? ` ${styles.accountMetricChipWarn}`
-              : "";
-          return (
-            <div
-              key={figure.label}
-              className={`${styles.accountMetricChip}${tone}`}
-              data-risk-level={level ?? undefined}
-            >
-              {danger || warning ? <TriangleAlert size={iconSize.xs} aria-hidden="true" /> : null}
-              <span className={styles.accountMetricLabel}>{figure.label}</span>
-              <span className={styles.accountMetricValue}>
-                <NumericText>{figure.format(figure.value)}</NumericText>
-              </span>
-            </div>
-          );
-        })}
-      </div>
+      {reported.length > 0 ? (
+        <div className={styles.accountMetricsBar}>
+          {reported.map((figure) => {
+            const level = figure.metric
+              ? riskFactorLevel(account.riskFactors, figure.metric)
+              : null;
+            const danger = level === "HIGH";
+            const warning = level === "MEDIUM";
+            const tone = danger
+              ? ` ${styles.accountMetricChipDanger}`
+              : warning
+                ? ` ${styles.accountMetricChipWarn}`
+                : "";
+            return (
+              <div
+                key={figure.label}
+                className={`${styles.accountMetricChip}${tone}`}
+                data-risk-level={level ?? undefined}
+              >
+                {danger || warning ? <TriangleAlert size={iconSize.xs} aria-hidden="true" /> : null}
+                <span className={styles.accountMetricLabel}>{figure.label}</span>
+                <span className={styles.accountMetricValue}>
+                  <NumericText>{figure.format(figure.value)}</NumericText>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       {risk ? (
         <p
           className={`${styles.riskLine} ${
@@ -348,9 +353,17 @@ function riskLineFor(
 function riskFactorText(factor: RiskFactor, accountLevel: RiskLevel): string {
   // A factor below the account level names that level, so a MEDIUM reason in a
   // HIGH line is not read as a high threshold.
-  const label = factor.level === accountLevel ? "" : ` (${factor.level})`;
+  const levelNote = factor.level === accountLevel ? "" : factor.level;
+  const label = levelNote ? ` (${levelNote})` : "";
   if (factor.metric === "ADJUSTED_EQUITY") {
     return `Adjusted equity ${formatUsd(factor.value)} is at or below $0${label}`;
+  }
+  if (factor.metric === "LIQUIDATION_DISTANCE" || factor.metric === "LOAN_LTV") {
+    // The reference and a lower level share one trailing parenthesis.
+    const tag = [factor.reference, levelNote].filter(Boolean).join(", ");
+    const suffix = tag ? ` (${tag})` : "";
+    const comparison = factor.metric === "LIQUIDATION_DISTANCE" ? "at or below" : "at or above";
+    return `${riskMetricLabel(factor.metric)} ${formatPercent(factor.value)} ${comparison} ${formatPercent(factor.threshold)}${suffix}`;
   }
   const value =
     factor.metric === "REAL_LEVERAGE" ? formatLeverage(factor.value) : formatRatio(factor.value);
@@ -366,6 +379,8 @@ function riskFactorText(factor: RiskFactor, accountLevel: RiskLevel): string {
 function riskMetricLabel(metric: RiskMetric): string {
   if (metric === "REAL_LEVERAGE") return "Real leverage";
   if (metric === "MAINTENANCE_MARGIN_RATIO") return "MMR";
+  if (metric === "LIQUIDATION_DISTANCE") return "Liquidation distance";
+  if (metric === "LOAN_LTV") return "Loan LTV";
   return "Adjusted equity";
 }
 
