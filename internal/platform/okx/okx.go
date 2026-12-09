@@ -20,6 +20,7 @@ const (
 	TypeTrading        adapter.AccountType = "trading"
 	TypeFunding        adapter.AccountType = "funding"
 	TypeEarn           adapter.AccountType = "earn"
+	TypeLoans          adapter.AccountType = adapter.TypeLoans
 )
 
 // marginModes maps OKX's account level, the acctLv of account/config, to its margin mode. OKX
@@ -183,6 +184,8 @@ func (a *Adapter) Collect(ctx context.Context, creds adapter.Credentials, struct
 			return a.funding(ctx, c)
 		case TypeEarn, TypeDualInvestment:
 			return earnPair(ctx, accountType)
+		case TypeLoans:
+			return a.loans(ctx, c)
 		default:
 			return adapter.AccountReport{}, adapter.UnknownAccountType(adapter.PlatformOKX, structure, accountType)
 		}

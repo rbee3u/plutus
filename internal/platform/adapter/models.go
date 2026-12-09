@@ -43,6 +43,7 @@ type AccountReport struct {
 	Positions                       []Position
 	DualPositions                   []DualPosition
 	EarnPositions                   []EarnPosition
+	LoanPositions                   []LoanPosition
 }
 
 // Balance is one coin line within an account report.

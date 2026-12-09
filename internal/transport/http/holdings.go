@@ -167,6 +167,39 @@ func (a *API) ListDualPositions(ctx context.Context, request api.ListDualPositio
 	}, nil
 }
 
+func (a *API) ListLoans(ctx context.Context, request api.ListLoansRequestObject) (api.ListLoansResponseObject, error) {
+	sc, err := a.scoped(ctx, request.PortfolioId)
+	if err != nil {
+		return nil, err
+	}
+	if a.Financial == nil {
+		return nil, ErrNotImplemented
+	}
+	filter := financial.ListFilter{
+		CycleID:    request.Params.CycleId,
+		Platform:   stringValue(request.Params.Platform),
+		IdentityID: request.Params.IdentityId,
+		Symbol:     stringValue(request.Params.Q),
+		Offset:     intValue(request.Params.Offset),
+		Limit:      intValue(request.Params.Limit),
+	}
+	list, err := a.Financial.FlatLoanPositions(ctx, sc.portfolioContext(), &filter)
+	if err != nil {
+		return nil, err
+	}
+	return api.ListLoans200JSONResponse{
+		Context:                   toAPIContext(&list.Context),
+		Coverage:                  toAPIReportCoverage(list.Coverage),
+		Items:                     toAPILoanPositionRows(list.Items),
+		Page:                      toOffsetPage(list.Offset, list.Limit, list.Total),
+		ValuationCompleteness:     api.Completeness(list.ValuationCompleteness),
+		FilteredTotalCompleteness: api.Completeness(list.TotalCompleteness),
+		FilteredTotalFreshness:    api.Freshness(list.TotalFreshness),
+		FilteredPlatforms:         list.Platforms,
+		Issues:                    toAPIIssues(list.Issues),
+	}, nil
+}
+
 func (a *API) GetAccountReport(ctx context.Context, request api.GetAccountReportRequestObject) (api.GetAccountReportResponseObject, error) {
 	sc, err := a.scoped(ctx, request.PortfolioId)
 	if err != nil {
@@ -180,5 +213,5 @@ func (a *API) GetAccountReport(ctx context.Context, request api.GetAccountReport
 	if err != nil {
 		return nil, err
 	}
-	return api.GetAccountReport200JSONResponse{ManualOverlay: toAPIManualOverlay(view.ManualOverlay), Context: toAPIContext(&view.Context), Account: toAPIAccountValuation(&view.Account), Balances: toAPIBalanceRows(view.Balances), Positions: toAPIPositionRows(view.Positions), EarnPositions: toAPIEarnPositions(view.EarnPositions), DualPositions: toAPIDualPositionRows(view.DualPositions), Issues: toAPIIssues(view.Issues)}, nil
+	return api.GetAccountReport200JSONResponse{ManualOverlay: toAPIManualOverlay(view.ManualOverlay), Context: toAPIContext(&view.Context), Account: toAPIAccountValuation(&view.Account), Balances: toAPIBalanceRows(view.Balances), Positions: toAPIPositionRows(view.Positions), EarnPositions: toAPIEarnPositions(view.EarnPositions), DualPositions: toAPIDualPositionRows(view.DualPositions), Loans: toAPILoanPositionRows(view.LoanPositions), Issues: toAPIIssues(view.Issues)}, nil
 }

@@ -1,0 +1,834 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-09T02:32:58.185986Z",
+  "request": {
+    "service": "spot",
+    "method": "GET",
+    "path": "/sapi/v2/loan/flexible/collateral/data"
+  },
+  "status": 200,
+  "body": {
+    "rows": [
+      {
+        "collateralCoin": "APT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "88000"
+      },
+      {
+        "collateralCoin": "SHIB",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "350000"
+      },
+      {
+        "collateralCoin": "NEAR",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "130000"
+      },
+      {
+        "collateralCoin": "AUDIO",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "24000"
+      },
+      {
+        "collateralCoin": "FLOW",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "19000"
+      },
+      {
+        "collateralCoin": "COMP",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "39000"
+      },
+      {
+        "collateralCoin": "FDUSD",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "1000000"
+      },
+      {
+        "collateralCoin": "SLP",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "27000"
+      },
+      {
+        "collateralCoin": "STX",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "ID",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "RUNE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "45000"
+      },
+      {
+        "collateralCoin": "SANTOS",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "21000"
+      },
+      {
+        "collateralCoin": "IOST",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "50000"
+      },
+      {
+        "collateralCoin": "BCH",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "70000"
+      },
+      {
+        "collateralCoin": "SUI",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "600000"
+      },
+      {
+        "collateralCoin": "CAKE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "456000"
+      },
+      {
+        "collateralCoin": "WBETH",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "4000000"
+      },
+      {
+        "collateralCoin": "DOT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "102000"
+      },
+      {
+        "collateralCoin": "ASTR",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "33000"
+      },
+      {
+        "collateralCoin": "GMT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "69000"
+      },
+      {
+        "collateralCoin": "1INCH",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "54000"
+      },
+      {
+        "collateralCoin": "TWT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "BTC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "15000000"
+      },
+      {
+        "collateralCoin": "IOTA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "39000"
+      },
+      {
+        "collateralCoin": "ARB",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "500000"
+      },
+      {
+        "collateralCoin": "AR",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "51000"
+      },
+      {
+        "collateralCoin": "AVAX",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "250000"
+      },
+      {
+        "collateralCoin": "GMX",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "45000"
+      },
+      {
+        "collateralCoin": "ASTER",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "250000"
+      },
+      {
+        "collateralCoin": "PROM",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "10000"
+      },
+      {
+        "collateralCoin": "RENDER",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "250000"
+      },
+      {
+        "collateralCoin": "RLC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "39000"
+      },
+      {
+        "collateralCoin": "ANKR",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "20000"
+      },
+      {
+        "collateralCoin": "SUSHI",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "ALGO",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "70000"
+      },
+      {
+        "collateralCoin": "ARKM",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "200000"
+      },
+      {
+        "collateralCoin": "ATOM",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "200000"
+      },
+      {
+        "collateralCoin": "SC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "15000"
+      },
+      {
+        "collateralCoin": "CFX",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "SFP",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "27000"
+      },
+      {
+        "collateralCoin": "SNX",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "42000"
+      },
+      {
+        "collateralCoin": "XAUT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "130000"
+      },
+      {
+        "collateralCoin": "BNSOL",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "600000"
+      },
+      {
+        "collateralCoin": "MANA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "ACH",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "51000"
+      },
+      {
+        "collateralCoin": "BEL",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "18000"
+      },
+      {
+        "collateralCoin": "ROSE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "MINA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "48000"
+      },
+      {
+        "collateralCoin": "SOL",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "4000000"
+      },
+      {
+        "collateralCoin": "FET",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "200000"
+      },
+      {
+        "collateralCoin": "ETC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "150000"
+      },
+      {
+        "collateralCoin": "WOO",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "45000"
+      },
+      {
+        "collateralCoin": "BNB",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "1600000"
+      },
+      {
+        "collateralCoin": "ICP",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "800000"
+      },
+      {
+        "collateralCoin": "ETH",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "54624000"
+      },
+      {
+        "collateralCoin": "NEO",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "42000"
+      },
+      {
+        "collateralCoin": "ZEC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "124000"
+      },
+      {
+        "collateralCoin": "AUCTION",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "27000"
+      },
+      {
+        "collateralCoin": "ADA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "4930500"
+      },
+      {
+        "collateralCoin": "ZEN",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "168000"
+      },
+      {
+        "collateralCoin": "VET",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "29000"
+      },
+      {
+        "collateralCoin": "PAXG",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "130000"
+      },
+      {
+        "collateralCoin": "USDT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "10000000"
+      },
+      {
+        "collateralCoin": "DOGE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "3500000"
+      },
+      {
+        "collateralCoin": "HBAR",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "200000"
+      },
+      {
+        "collateralCoin": "RVN",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "27000"
+      },
+      {
+        "collateralCoin": "CHR",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "SPK",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "PEPE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "800000"
+      },
+      {
+        "collateralCoin": "CHZ",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "66000"
+      },
+      {
+        "collateralCoin": "XRP",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "15000000"
+      },
+      {
+        "collateralCoin": "EDU",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "78000"
+      },
+      {
+        "collateralCoin": "CTSI",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "50000"
+      },
+      {
+        "collateralCoin": "JASMY",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "46000"
+      },
+      {
+        "collateralCoin": "TRX",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "1236000"
+      },
+      {
+        "collateralCoin": "JOE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "45000"
+      },
+      {
+        "collateralCoin": "KAVA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "50000"
+      },
+      {
+        "collateralCoin": "SAND",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "90000"
+      },
+      {
+        "collateralCoin": "USTC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "TUSD",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "10000"
+      },
+      {
+        "collateralCoin": "IMX",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "TKO",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "24000"
+      },
+      {
+        "collateralCoin": "LTC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "470000"
+      },
+      {
+        "collateralCoin": "USDC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "10000000"
+      },
+      {
+        "collateralCoin": "EGLD",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "THETA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "48000"
+      },
+      {
+        "collateralCoin": "ENJ",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "39000"
+      },
+      {
+        "collateralCoin": "INJ",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "58000"
+      },
+      {
+        "collateralCoin": "CRV",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "423000"
+      },
+      {
+        "collateralCoin": "GRT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "96000"
+      },
+      {
+        "collateralCoin": "DYDX",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "ENS",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "500000"
+      },
+      {
+        "collateralCoin": "MASK",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "UNI",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "130000"
+      },
+      {
+        "collateralCoin": "AAVE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "781500"
+      },
+      {
+        "collateralCoin": "KERNEL",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "LDO",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "250000"
+      },
+      {
+        "collateralCoin": "MAGIC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "50000"
+      },
+      {
+        "collateralCoin": "QNT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "90000"
+      },
+      {
+        "collateralCoin": "XLM",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "1902000"
+      },
+      {
+        "collateralCoin": "LINK",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "1600000"
+      },
+      {
+        "collateralCoin": "QTUM",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "33000"
+      },
+      {
+        "collateralCoin": "LUNC",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "200000"
+      },
+      {
+        "collateralCoin": "LUNA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "50000"
+      },
+      {
+        "collateralCoin": "OP",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "200000"
+      },
+      {
+        "collateralCoin": "HYPE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "250000"
+      },
+      {
+        "collateralCoin": "FIL",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "140000"
+      },
+      {
+        "collateralCoin": "LQTY",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "26000"
+      },
+      {
+        "collateralCoin": "GALA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "500000"
+      },
+      {
+        "collateralCoin": "RAD",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "50000"
+      },
+      {
+        "collateralCoin": "BAT",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "30000"
+      },
+      {
+        "collateralCoin": "APE",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "SSV",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "54000"
+      },
+      {
+        "collateralCoin": "ARPA",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "10000"
+      },
+      {
+        "collateralCoin": "AXS",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "100000"
+      },
+      {
+        "collateralCoin": "ZIL",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "24000"
+      },
+      {
+        "collateralCoin": "COTI",
+        "initialLTV": "0.78",
+        "liquidationLTV": "0.91",
+        "marginCallLTV": "0.85",
+        "maxLimit": "48000"
+      }
+    ],
+    "total": 117
+  }
+}

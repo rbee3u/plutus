@@ -57,6 +57,9 @@ func demoEarn(r *adapter.AccountReport, d DemoIdentity, anchor, at time.Time) {
 			p.ProductName = adapter.OptionalText(name)
 		}
 		p.Assets = []adapter.EarnAmount{{AssetSymbol: symbol, Amount: amount}}
+		if d.ID == "daily-classic" && symbol == demoLoanCollateral.Symbol {
+			p.AddDetail("Pledged as loan collateral", demoLoanCollateral.Amount)
+		}
 		p.AddRate("0.035", "apr", "estimated", "Estimated APR", nil)
 		p.AddReward(symbol, demoMul(amount, "0.002"), "cumulative")
 		p.Status = adapter.OptionalText("Active")

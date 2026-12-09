@@ -28,6 +28,7 @@ const (
 	TypeIsolatedMargin  adapter.AccountType = "isolated_margin"
 	TypeUMFutures       adapter.AccountType = "um_futures"
 	TypeCMFutures       adapter.AccountType = "cm_futures"
+	TypeLoans           adapter.AccountType = adapter.TypeLoans
 )
 
 // pageSize is the largest page the Simple Earn and dual investment position endpoints accept.
@@ -168,6 +169,8 @@ func (a *Adapter) collectAccount(ctx context.Context, c *client, structure adapt
 			return a.umFutures(ctx, c)
 		}
 		return a.cmFutures(ctx, c)
+	case TypeLoans:
+		return a.loans(ctx, c)
 	default:
 		return adapter.AccountReport{}, adapter.UnknownAccountType(adapter.PlatformBinance, structure, accountType)
 	}

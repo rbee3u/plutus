@@ -1,0 +1,26 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official Flexible Loan v2 response contract for offline tests; values are illustrative.",
+  "request": {
+    "service": "spot",
+    "method": "GET",
+    "path": "/sapi/v2/loan/flexible/ongoing/orders",
+    "query": {
+      "current": "1",
+      "limit": "100"
+    }
+  },
+  "status": 200,
+  "body": {
+    "rows": [
+      {
+        "loanCoin": "USDT",
+        "totalDebt": "12500",
+        "collateralCoin": "BTC",
+        "collateralAmount": "0.5",
+        "currentLTV": "0.5742"
+      }
+    ],
+    "total": 1
+  }
+}

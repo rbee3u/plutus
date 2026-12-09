@@ -73,6 +73,7 @@ var endpoints = []endpoint{
 	epFlexibleEarn, epLockedEarn, epDualInvest, epPMAccount, epPMBalance, epPMUMPositionRisk, epPMCMPositionRisk,
 	epCrossMargin, epIsolatedMargin, epUMAccount, epUMPositionRisk, epUMMultiAssets, epUMSymbolConfig,
 	epCMAccount, epCMPositionRisk, epUMExchangeInfo, epCMExchangeInfo,
+	epFlexibleLoanOrders, epFlexibleLoanCollateral,
 }
 
 func knownEndpoint(name string) (endpoint, bool) {
@@ -795,13 +796,46 @@ func TestCollectMapsWalletsAndEarn(t *testing.T) {
 	}
 }
 
+func TestEarnAddsPledgedLoanCollateralToTheFlexiblePosition(t *testing.T) {
+	t.Parallel()
+
+	r, a := newReplay(t, "")
+	// A recorded Flexible Loan account shows totalAmount 1.91009022 with collateralAmount 0.1:
+	// Binance reports the pledged part separately while the Earn wallet balance includes it.
+	r.always(epFlexibleEarn, status(http.StatusOK, `{"total":1,"rows":[{"asset":"BNB","totalAmount":"1.91","collateralAmount":"0.1","productId":"BNB001","canRedeem":true}]}`))
+	r.always(epLockedEarn, status(http.StatusOK, `{"total":0,"rows":[]}`))
+	r.always(epWalletValue, status(http.StatusOK, `[{"activate":true,"balance":"0","walletName":"Spot"},{"activate":true,"balance":"804","walletName":"Earn"}]`))
+	// The Earn valuation is 2.01 BNB at 400 USD; only the sum of both fields reconciles with it.
+	r.always(epTickerPrice, status(http.StatusOK, `[{"symbol":"BNBUSDT","price":"400"}]`))
+	report := reportOf(t, collect(t, a, adapter.StructureBinancePM, TypeEarn), TypeEarn)
+	if report.Status != adapter.StatusSucceeded || len(report.EarnPositions) != 1 {
+		t.Fatalf("report %+v", report)
+	}
+	if got := balanceOf(t, report, "BNB"); got.Equity != "2.01" {
+		t.Fatalf("BNB balance %+v, want the pledged collateral included once", got)
+	}
+	position := report.EarnPositions[0]
+	if len(position.Assets) != 1 || position.Assets[0].Amount != "2.01" {
+		t.Fatalf("position assets %+v", position.Assets)
+	}
+	var pledged string
+	for _, detail := range position.Details {
+		if detail.Label == "Pledged as loan collateral" && detail.Value != nil {
+			pledged = *detail.Value
+		}
+	}
+	if pledged != "0.1" {
+		t.Fatalf("pledged collateral detail %q in %+v", pledged, position.Details)
+	}
+}
+
 func TestEarnSeparatesSimpleEarnAndDualInvestment(t *testing.T) {
 	t.Parallel()
 
 	r, a := newReplay(t, "")
 	r.then(epFlexibleEarn,
-		status(http.StatusOK, `{"total":3,"rows":[{"asset":"USDT","totalAmount":"1.5"},{"asset":"SOL","totalAmount":"0.2"}]}`),
-		status(http.StatusOK, `{"total":3,"rows":[{"asset":"ETH","totalAmount":"0.01"}]}`))
+		status(http.StatusOK, `{"total":3,"rows":[{"asset":"USDT","totalAmount":"1.5","collateralAmount":"0"},{"asset":"SOL","totalAmount":"0.2","collateralAmount":"0"}]}`),
+		status(http.StatusOK, `{"total":3,"rows":[{"asset":"ETH","totalAmount":"0.01","collateralAmount":"0"}]}`))
 	r.then(epLockedEarn, status(http.StatusOK, `{"total":1,"rows":[{"asset":"USDT","amount":"10","positionId":1}]}`))
 	// PURCHASE_SUCCESS spans two pages, and its ETH position starts settling between that read and
 	// the SETTLING one, so both list it. REFUNDING keeps the synthetic account's empty answer.

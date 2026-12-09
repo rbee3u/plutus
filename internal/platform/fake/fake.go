@@ -388,6 +388,17 @@ func (s ScenarioValues) report(accountType adapter.AccountType, at time.Time, em
 			subscribed := maturity.Add(-72 * time.Hour)
 			report.DualPositions = append(report.DualPositions, adapter.DualPosition{PositionKey: fmt.Sprintf("dual-%d", i+1), ProductRef: adapter.OptionalText(spec.base + "-" + spec.strike), OrderRef: adapter.OptionalText(fmt.Sprintf("order-%d", i+1)), BaseAssetSymbol: adapter.OptionalText(spec.base), QuoteAssetSymbol: adapter.OptionalText("USDT"), PrincipalAssetSymbol: spec.invest, Principal: spec.amount, Direction: adapter.OptionalText(spec.direction), TargetPrice: adapter.OptionalText(spec.strike), ExpiryAt: &maturity, SubscribedAt: &subscribed, AnnualizedRate: adapter.OptionalText("0.18"), RateKind: adapter.OptionalText("apr"), Status: "active"})
 		}
+	case adapter.TypeLoans:
+		debt := round(2, 12500*f)
+		report.Balances = []adapter.Balance{{AssetSymbol: "USDT", Equity: amountString(-debt), Liability: amountPtr(debt)}}
+		report.LoanPositions = []adapter.LoanPosition{{
+			PositionKey:      "USDT/BTC",
+			LoanAssets:       []adapter.LoanAsset{{AssetSymbol: "USDT", Amount: amountString(debt)}},
+			CollateralAssets: []adapter.LoanAsset{{AssetSymbol: "BTC", Amount: amountString(round(6, 0.5*f))}},
+			LTV:              amountPtr(0.5742),
+			MarginCallLTV:    amountPtr(0.75),
+			LiquidationLTV:   amountPtr(0.83),
+		}}
 	case "earn":
 		report.Balances = []adapter.Balance{
 			{AssetSymbol: "ETH", Equity: amountString(round(4, 1.5*f)), AvailableToWithdraw: amountPtr(0), AvailableToTrade: amountPtr(0), Interest: amountPtr(round(6, 0.0031*f))},

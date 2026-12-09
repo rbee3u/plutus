@@ -3,9 +3,15 @@ package mysql_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	mysqldriver "github.com/go-sql-driver/mysql"
+	"github.com/google/uuid"
+	"github.com/pressly/goose/v3"
 
 	"github.com/rbee3u/plutus/db/migrations"
 	"github.com/rbee3u/plutus/internal/infra/mysql"
@@ -37,8 +43,8 @@ func TestMigrateUpAndSeeds(t *testing.T) {
 	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'goose_db_version'").Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
-	if tables != 28 {
-		t.Fatalf("base tables %d, want 28", tables)
+	if tables != 29 {
+		t.Fatalf("base tables %d, want 29", tables)
 	}
 }
 
@@ -68,6 +74,104 @@ func TestMigrateStatusOutput(t *testing.T) {
 	for i, entry := range entries {
 		if !strings.HasSuffix(lines[i+2], " -- "+entry.Name()) {
 			t.Errorf("migration row %d: got %q, want %s", i, lines[i+2], entry.Name())
+		}
+	}
+}
+
+// emptyTestDatabase creates a throwaway database that has not been migrated yet. The package
+// database is created already migrated, so an upgrade test needs its own starting point.
+func emptyTestDatabase(t *testing.T, ctx context.Context) *sql.DB {
+	t.Helper()
+	dsn := mysqltest.GotestDSN(t)
+	cfg, err := mysqldriver.ParseDSN(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "plutus_gotest_" + strconv.FormatInt(time.Now().Unix(), 10) + "_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:8]
+	admin, err := mysql.Open(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+		_, _ = admin.ExecContext(cleanup, "DROP DATABASE IF EXISTS `"+name+"`")
+		_ = admin.Close()
+	})
+	if _, err := admin.ExecContext(ctx, "CREATE DATABASE `"+name+"` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"); err != nil {
+		t.Fatal(err)
+	}
+	cfg.DBName = name
+	db, err := mysql.Open(cfg.FormatDSN())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+// TestLoansBackfillAddsTheSelectedAccountToExistingIdentities exercises the append-only upgrade
+// instead of a fresh install: identities created before the migration must gain one selected
+// loans account, and platforms without a loan product must keep none. A fresh database never
+// reaches this path because it has no identities when the migration runs.
+func TestLoansBackfillAddsTheSelectedAccountToExistingIdentities(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	db := emptyTestDatabase(t, ctx)
+
+	if err := goose.SetDialect("mysql"); err != nil {
+		t.Fatal(err)
+	}
+	goose.SetBaseFS(migrations.FS)
+	if err := goose.UpToContext(ctx, db, ".", 20261208150000); err != nil {
+		t.Fatalf("up to the pre-loans schema: %v", err)
+	}
+
+	now := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
+	userID := uuid.New()
+	portfolioID := uuid.New()
+	if _, err := db.ExecContext(ctx, "INSERT INTO users (id, username, username_key, status, password_hash, created_at, updated_at) VALUES (?, 'owner', 'owner', 'active', 'x', ?, ?)", userID[:], now, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, "INSERT INTO portfolios (id, user_id, name, name_key, timezone, version, created_at, updated_at) VALUES (?, ?, 'Main', 'main', 'UTC', 1, ?, ?)", portfolioID[:], userID[:], now, now); err != nil {
+		t.Fatal(err)
+	}
+	identityIDs := map[string]uuid.UUID{}
+	for platform, structure := range map[string]string{"binance": "binance_classic", "okx": "okx_unified", "bybit": "bybit_uta"} {
+		id := uuid.New()
+		identityIDs[platform] = id
+		if _, err := db.ExecContext(ctx, `INSERT INTO identities (portfolio_id, id, platform, display_name, display_name_key, account_structure, connection_status, version, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, 'unconfigured', 1, ?, ?)`, portfolioID[:], id[:], platform, platform, platform, structure, now, now); err != nil {
+			t.Fatal(err)
+		}
+		accountID := uuid.New()
+		if _, err := db.ExecContext(ctx, "INSERT INTO accounts (portfolio_id, id, identity_id, account_type, selected) VALUES (?, ?, ?, 'spot', TRUE)", portfolioID[:], accountID[:], id[:]); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := mysql.Up(ctx, db); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	version, err := mysql.CurrentVersion(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version != mysql.ExpectedSchemaVersion {
+		t.Fatalf("version %d, want %d", version, mysql.ExpectedSchemaVersion)
+	}
+	for platform, want := range map[string]bool{"binance": true, "okx": true, "bybit": false} {
+		identityID := identityIDs[platform]
+		var count, selected int
+		if err := db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(selected), 0) FROM accounts
+			WHERE portfolio_id = ? AND identity_id = ? AND account_type = 'loans'`, portfolioID[:], identityID[:]).Scan(&count, &selected); err != nil {
+			t.Fatal(err)
+		}
+		if want && (count != 1 || selected != 1) {
+			t.Fatalf("%s loans account count %d selected %d, want one selected account", platform, count, selected)
+		}
+		if !want && count != 0 {
+			t.Fatalf("%s gained %d loans accounts, want none", platform, count)
 		}
 	}
 }

@@ -208,7 +208,7 @@ Overview's page-level Issues remain visible when nodes are collapsed; normal
 connection labels and repeated ancestor badges do not occupy the tree. The risk
 level badge is the deliberate exception: its ancestor badges identify a current
 financial risk rather than repeat connection health. Balances always appear in
-details. Futures, earn, and dual sections hide only after a successful empty
+details. Futures, earn, dual, and loans sections hide only after a successful empty
 read; loading, failed reads, and stale holdings stay explicit. Account hiding
 follows the [confirmed-empty rule](./domain-rules.md#manual-balances). The
 identity add action stays available when all accounts hide.
@@ -221,8 +221,8 @@ account reads request the displayed valuation point even after a newer
 collection finishes. Unavailable or expired details offer recovery without
 substituting another point's holdings.
 
-Holdings has independent balances, futures, earn, and dual investment views,
-with balances as default and no options placeholder. The balance table keeps its
+Holdings has independent balances, futures, earn, dual investment, and loans
+views, with balances as default and no options placeholder. The balance table keeps its
 account-level risk exposure. Ownership totals belong in Overview, while flat
 views support browsing distinct holding kinds. Each Holdings and Risk exposure
 view remembers platform, identity, search, and pagination during the application
@@ -232,7 +232,7 @@ take precedence; reload preserves only the current URL's view state.
 
 ### Filters
 
-Balances, futures, earn, and dual investment filters live in their column
+Balances, futures, earn, dual investment, and loans filters live in their column
 headers. Labels remain visible with their condition; opening one offers a
 single-choice platform or identity list, or a symbol search. Account is
 descriptive, not filterable, because account types differ across platforms and
@@ -252,8 +252,8 @@ whitespace ignored, applied before pagination without ranking or spelling
 correction. Futures searches native contract symbol; balances searches asset and
 canonical asset symbols; dual searches invested, base, and quote asset symbols.
 Earn searches invested asset and canonical asset symbols, retaining a matching
-multi-asset position as one whole row. Balance flat lists have no grouping
-option.
+multi-asset position as one whole row. Loans searches loan and collateral asset
+symbols. Balance flat lists have no grouping option.
 
 Successful candidate reads reconcile invalid URL selections to All. If an
 identity is specified without a platform or conflicts with the selected
@@ -262,11 +262,12 @@ failed candidate reads cannot prove a selection invalid. Configured candidates
 may yield no holdings, but stay stable during searches and collection failures;
 URL correction can deliberately widen results.
 
-All four holdings summaries follow platform, identity, and symbol filters and
-sum every matching row before pagination. Earn symbol matches retain all assets
-of the matching product; dual pair matches value the invested principal asset.
-Summary labels are `Total balance`, `Total notional`, `Total holdings`, and
-`Total principal` for Balances, Futures, Earn, and Dual investment respectively.
+The balances, futures, earn, and dual summaries follow platform, identity, and
+symbol filters and sum every matching row before pagination. Earn symbol matches
+retain all assets of the matching product; dual pair matches value the invested
+principal asset. Their labels are `Total balance`, `Total notional`,
+`Total holdings`, and `Total principal` respectively. Loans shows a position
+count and platform names instead; see [Loans](#loans).
 Futures also splits its total into `Linear` and `Inverse` absolute USD notionals
 under the headline value. The split uses the same filtered scope, and the label
 becomes `Filtered notional` when an applied platform, identity, or symbol filter
@@ -651,7 +652,39 @@ Amount, rewards, rate, and maturity follow the
 Show their reported basis and qualifiers; minimum lending preferences, rewards
 with unverified scope, and delivery/redemption details belong in disclosures.
 Source-unavailable fields remain quiet; metadata faults and stale reports stay
-discoverable. Platform mappings own source-field interpretation.
+discoverable. A flexible position pledged as loan collateral states the pledged
+amount in details, within an amount that already includes it. Platform mappings
+own source-field interpretation.
+
+### Loans
+
+Loans has one summary bar and one table. The summary shows the number of
+positions, `N platforms · <names>`, the evaluated point and timezone, and a small
+`How it works` disclosure. It has no USD total: Binance does not report a loan
+USD value, and platform collateral bases are not comparable. Healthy summaries
+show no badges; incomplete and stale states remain visible.
+
+Columns are `Platform`, `Identity`, `Account`, `Loan asset`, `Loan amount`,
+`Collateral asset`, `Collateral amount`, `LTV`, `Margin call LTV`, `Liq. LTV`,
+and `Issues`. Asset and amount are separate columns, with assets left aligned
+and amounts and percentages right aligned. A multi-asset position keeps one row
+and one line per asset in each asset/amount column; lines align across the row.
+Platforms appear as names, without letter marks. There are no row disclosures or
+detail rows.
+
+LTV, margin call LTV, and liquidation LTV are shown as reported percentages.
+LTV is the only current risk value; the other two are platform thresholds. A
+missing value is `—`, never 0%. `How it works` defines LTV as current debt
+divided by platform collateral value, margin call LTV as the warning line, and
+liq. LTV as the forced-liquidation line, and states that Plutus neither
+calculates nor compares them. Values are not colored by risk.
+
+Expanded Loans accounts in Overview and History use the standard account-detail
+Balances table and the same Loans table without the `Platform`, `Identity`, and
+`Account` columns. The section has no custom header, LTV chip, position count, or
+collateral note. Empty, incomplete, and stale states follow the other holding
+sections. The table scrolls horizontally at narrow viewports rather than becoming
+cards.
 
 ## Editing and conflicts
 

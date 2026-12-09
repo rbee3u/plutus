@@ -1256,6 +1256,65 @@ paths:
         cycleId fixes collected financial data; omit it to resolve the
         latest point once. Current manual edits in balances remain current. Filtering
         and pagination never change the portfolio boundary.
+  /api/v1/portfolios/{portfolioId}/loans:
+    get:
+      operationId: listLoans
+      tags:
+        - holdings
+      summary: Flat loan position list across the boundary at a selected valuation point
+      parameters:
+        - $ref: "#/components/parameters/PortfolioID"
+        - name: platform
+          in: query
+          schema:
+            type: string
+        - name: identityId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          description: Case-insensitive literal substring of a loan or collateral asset symbol.
+          schema:
+            type: string
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+        - $ref: "#/components/parameters/ReadCycleID"
+      responses:
+        "200":
+          description: Loan positions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoanPositionList"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
+        "410":
+          $ref: "#/components/responses/Problem"
+      description:
+        cycleId fixes collected financial data; omit it to resolve the
+        latest point once. Filtering and pagination never change the portfolio
+        boundary.
   /api/v1/portfolios/{portfolioId}/earn-positions:
     get:
       operationId: listEarnPositions
@@ -4400,6 +4459,111 @@ components:
         filteredInverseNotionalUsd:
           $ref: "#/components/schemas/NullableDecimal"
           description: Known absolute USD notional of matching inverse contracts before pagination. Uses the quote face amount, includes perpetual and delivery contracts, and sums both sides without netting. Null when no value is known and the filtered total is incomplete; a confirmed zero is 0.
+    LoanAsset:
+      type: object
+      additionalProperties: false
+      required: [assetSymbol, amount]
+      properties:
+        assetSymbol:
+          type: string
+        amount:
+          $ref: "#/components/schemas/Decimal"
+    LoanPositionRow:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          accountId,
+          accountName,
+          accountType,
+          identityId,
+          identityName,
+          platform,
+          positionKey,
+          loanAssets,
+          collateralAssets,
+          freshness,
+        ]
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/Issue"
+        accountId:
+          $ref: "#/components/schemas/UUID"
+        accountName:
+          type: string
+        accountType:
+          type: string
+        identityId:
+          $ref: "#/components/schemas/UUID"
+        identityName:
+          type: string
+        platform:
+          type: string
+        positionKey:
+          type: string
+        loanAssets:
+          type: array
+          items:
+            $ref: "#/components/schemas/LoanAsset"
+        collateralAssets:
+          type: array
+          items:
+            $ref: "#/components/schemas/LoanAsset"
+        ltv:
+          $ref: "#/components/schemas/NullableDecimal"
+        marginCallLtv:
+          $ref: "#/components/schemas/NullableDecimal"
+        liquidationLtv:
+          $ref: "#/components/schemas/NullableDecimal"
+        freshness:
+          $ref: "#/components/schemas/Freshness"
+        reportObservedAt:
+          type: [string, "null"]
+          format: date-time
+    LoanPositionList:
+      type: object
+      additionalProperties: false
+      required:
+        - coverage
+        - context
+        - items
+        - page
+        - valuationCompleteness
+        - filteredTotalCompleteness
+        - filteredTotalFreshness
+        - filteredPlatforms
+        - issues
+      properties:
+        coverage:
+          $ref: "#/components/schemas/ReportCoverage"
+        context:
+          $ref: "#/components/schemas/ReadContext"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/LoanPositionRow"
+        page:
+          $ref: "#/components/schemas/OffsetPage"
+        valuationCompleteness:
+          $ref: "#/components/schemas/Completeness"
+          description: Completeness of the entire valuation point, independent of row filters and pagination.
+        filteredTotalCompleteness:
+          $ref: "#/components/schemas/Completeness"
+          description: Completeness of the filtered position count. Complete when every matching loans account has a successful or stale report and every position has a reported LTV.
+        filteredTotalFreshness:
+          $ref: "#/components/schemas/Freshness"
+          description: Stale when a report in the filtered loans scope is carried forward.
+        filteredPlatforms:
+          type: array
+          items:
+            type: string
+          description: Distinct platforms of matching rows, in account order.
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/Issue"
     DualPositionList:
       type: object
       additionalProperties: false
@@ -5218,6 +5382,7 @@ components:
         - positions
         - dualPositions
         - earnPositions
+        - loans
         - issues
       properties:
         manualOverlay:
@@ -5244,6 +5409,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/EarnPositionRow"
+        loans:
+          type: array
+          items:
+            $ref: "#/components/schemas/LoanPositionRow"
         issues:
           type: array
           items:

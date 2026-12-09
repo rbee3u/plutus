@@ -29,6 +29,7 @@ import { useAccountReport } from "../hooks/useAccountReport";
 import { BalancesTable } from "./BalancesTable";
 import { DualPositionsTable } from "./DualPositionsTable";
 import { EarnPositionsTable } from "./EarnPositionsTable";
+import { LoanPositionsTable } from "./LoanPositionsTable";
 import { POSITION_COLUMNS, positionRow } from "./PositionsTable";
 import styles from "@/features/holdings/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
@@ -53,7 +54,7 @@ export function AccountDetail({
    */
   historical?: boolean;
 }) {
-  const { report, isManual, isDual, isEarn } = useAccountReport(
+  const { report, isManual, isDual, isEarn, isLoans } = useAccountReport(
     portfolioId,
     account,
     cycleId,
@@ -68,7 +69,7 @@ export function AccountDetail({
       issue.code === "outside_boundary",
   );
   const productIssues =
-    isEarn || isDual
+    isEarn || isDual || isLoans
       ? report.data?.issues
       : report.data?.issues.filter((issue) => !issue.omittedBalance);
   const showEarn =
@@ -83,9 +84,16 @@ export function AccountDetail({
       (report.data?.dualPositions.length ?? 0) > 0 ||
       (productIssues?.length ?? 0) > 0 ||
       report.isError);
+  const showLoans =
+    isLoans &&
+    (!report.isSuccess ||
+      (report.data?.loans.length ?? 0) > 0 ||
+      (productIssues?.length ?? 0) > 0 ||
+      report.isError);
   const showFutures =
     !isDual &&
     !isEarn &&
+    !isLoans &&
     !isManual &&
     (!report.isSuccess ||
       (report.data?.positions.length ?? 0) > 0 ||
@@ -116,6 +124,24 @@ export function AccountDetail({
         />
         <HoldingIssues issues={balanceIssues} timezone={timezone} />
       </section>
+      {showLoans ? (
+        <section className={styles.accountDetail} aria-label="Loans">
+          <h3 className={styles.accountSectionTitle}>Loans</h3>
+          <LoanPositionsTable
+            items={report.data?.loans ?? []}
+            timezone={timezone}
+            loading={report.isPending}
+            empty={
+              missingReport
+                ? NO_ACCOUNT_REPORT
+                : report.isError
+                  ? "Loans could not be loaded. Retry above."
+                  : "No open loans in this account report."
+            }
+          />
+          <HoldingIssues issues={productIssues} timezone={timezone} />
+        </section>
+      ) : null}
       {showEarn ? (
         <section className={styles.accountDetail} aria-label="Earn">
           <h3 className={styles.accountSectionTitle}>Earn</h3>

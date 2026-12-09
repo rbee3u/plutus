@@ -65,7 +65,7 @@ with its platform observation time. _Avoid_: raw response, derived value.
 
 **account report**: One account's aligned collection facts: outcome, reported
 equity and account measures when available, balances, positions, earn positions,
-and dual positions. _Avoid_: equity, snapshot.
+dual positions, and loan positions. _Avoid_: equity, snapshot.
 
 **balance**: An asset's equity in an account report, accompanied by
 availability, liability, interest, and unrealized-profit measures where known.
@@ -83,6 +83,33 @@ amount to add to the liability.
 loss, displayed as `Equity` minus `Unrealized PnL`. Debt a platform already
 deducts from equity stays deducted, so a borrowed coin shows the net amount.
 _Avoid_: available balance, withdrawable or tradable amount, wallet balance.
+
+**loans account**: A selected product account for outstanding collateralized
+loans. It carries loan positions and the balances that represent their value.
+_Avoid_: margin account, borrow balance.
+
+**loan position**: One outstanding platform loan order or one platform-reported
+aggregate, with its loan assets, collateral assets, current LTV, and optional
+margin-call and liquidation LTVs. It is descriptive; its money is represented by
+balances and never added again. _Avoid_: margin position, liability.
+
+**loan collateral**: Assets pledged to a loan position, reported as coin
+amounts. Depending on the platform they stay in another selected account or are
+held outside it; the platform mapping owns that treatment. _Avoid_: margin
+collateral, available balance.
+
+**loan-to-value (LTV)**: A platform-reported ratio of a loan's current debt to
+its collateral value. Its collateral basis is platform-specific; Plutus neither
+calculates nor compares it across positions or platforms. _Avoid_: margin level,
+margin ratio, health factor, debt-to-equity.
+
+**margin call LTV**: A platform-reported warning threshold for a loan position.
+At or above it the platform may ask for more collateral or repayment; it is not
+forced liquidation. _Avoid_: margin call, liquidation LTV.
+
+**liquidation LTV**: A platform-reported forced-liquidation threshold for a loan
+position. At or above it the platform may sell collateral to repay the loan.
+_Avoid_: liquidation price, margin level.
 
 **price observation**: One stored market quote, retaining the requested
 canonical asset, actual source market, retrieval time, and optional source time.
@@ -132,8 +159,8 @@ options excluded. _Avoid_: net delta, unhedged value, USD exposure.
 
 **portfolio exposure**: The signed quantity of one canonical asset summed across
 every selected account in a portfolio, across platforms, after netting each
-account's balance equity and open contracts. Funding, earn, dual investment, and
-manual balances are included; excluded assets and pending manual edits are
+account's balance equity and open contracts. Funding, earn, dual investment,
+loans, and manual balances are included; excluded assets and pending manual edits are
 omitted. _Avoid_: risk exposure as a synonym for the account-level measure, net
 delta, USD exposure, liquidation measure.
 

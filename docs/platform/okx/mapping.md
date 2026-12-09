@@ -55,6 +55,7 @@ checks are in [OKX verification](./verification.md).
 | `funding`                                                           | `GET /api/v5/asset/balances`                                                                                                                 | Yes    | 6 / s                    |
 | `earn`                                                              | `GET /api/v5/finance/savings/balance` (6 / s), `GET /api/v5/finance/staking-defi/orders-active` (3 / s)                                      | Yes    | As listed, per user ID   |
 | `dual_investment`                                                   | `GET /api/v5/finance/sfp/dcd/order-history?limit=100` and its next pages `?endId=<ordId>&limit=100`                                          | Yes    | 1 / s per user ID        |
+| `loans`                                                             | `GET /api/v5/finance/flexible-loan/loan-info`                                                                                                | Yes    | 5 / 2 s per user ID      |
 | Combined earn/dual completeness                                     | `GET /api/v5/asset/asset-valuation?ccy=USDT`                                                                                                 | Yes    | 1 / s per user ID        |
 | Prices                                                              | `GET /api/v5/market/tickers?instType=SPOT` (every spot pair in one call, fetched before the account calls so its time precedes every report) | No     | 20 / 2 s per IP          |
 
@@ -278,6 +279,41 @@ batch's prices
 counts as USD
 ([valuation policy](../../adr/0003-valuation-and-asset-policy.md)), the quote
 the balances are priced in.
+
+## Loans
+
+`loans` is a selected account. Each Flexible Loan order becomes one position:
+
+| Plutus field     | Source                                                                 |
+| ---------------- | ---------------------------------------------------------------------- |
+| Position key     | `ordId`                                                                |
+| Loan assets      | `loanData[]` with `ccy` and `amt`                                      |
+| Collateral assets| `collateralData[]` with `ccy` and `amt`                                |
+| Current LTV      | `curLTV` as reported                                                   |
+| Margin call LTV  | `marginCallLTV`, when reported                                         |
+| Liquidation LTV  | `liqLTV`, when reported                                                |
+
+Collateral leaves the funding account when it is pledged, so the Loans account
+carries both collateral and debt. A recording on 2026-12-09 confirmed it: the
+pledged BTC was absent from
+[`/api/v5/asset/balances`](../../../internal/platform/okx/evidence/api_v5_asset_balances.json)
+(`bal` excluded it and `frozenBal` stayed zero), and
+[`/api/v5/asset/asset-valuation`](../../../internal/platform/okx/evidence/api_v5_asset_asset_valuation.json)
+matched the unpledged funding balance, so carrying the collateral here counts it
+once
+([loan order](../../../internal/platform/okx/evidence/api_v5_finance_flexible_loan_loan_info.json)).
+Balances net per coin: collateral is positive equity, debt is negative equity
+with a positive liability. A coin on both sides nets in equity while retaining
+both position sides. The adapter never derives LTV from `loanNotionalUsd` or
+`collateralNotionalUsd`; the recorded `curLTV` equalled the order's own
+`loanNotionalUsd` over `collateralNotionalUsd`, so the value is order-scoped.
+
+`curLTV` is optional in the mapping: an absent value stays unknown and the
+position still reports its balances. A present non-decimal or negative value
+fails normalization. Thresholds are optional. Missing collateral or loan rows
+fail normalization because the position would lose a side. Duplicate `ordId`
+values, or a repeated coin on one side, fail normalization rather than silently
+combining orders.
 
 ## Position
 

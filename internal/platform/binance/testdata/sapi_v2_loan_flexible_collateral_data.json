@@ -1,0 +1,22 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official Flexible Loan collateral-data contract for offline tests; thresholds are illustrative.",
+  "request": {
+    "service": "spot",
+    "method": "GET",
+    "path": "/sapi/v2/loan/flexible/collateral/data"
+  },
+  "status": 200,
+  "body": {
+    "rows": [
+      {
+        "collateralCoin": "BTC",
+        "initialLTV": "0.65",
+        "marginCallLTV": "0.75",
+        "liquidationLTV": "0.83",
+        "maxLimit": "1000000"
+      }
+    ],
+    "total": 1
+  }
+}

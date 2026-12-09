@@ -7,6 +7,7 @@ import type {
   Issue,
   EarnPositionRow,
   DualPositionRow,
+  LoanPositionRow,
 } from "../src/api/generated/types.gen";
 
 test.use({ hasTouch: true });
@@ -108,6 +109,112 @@ test("Earn remembers its own asset search", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Filter asset: eth" })).toBeVisible();
 });
 
+test("Loans keeps multiasset positions and reported LTV on mobile", async ({ page }) => {
+  const state = await fixture(page);
+  state.total = 2;
+  state.loans = [
+    {
+      accountId: "loans-binance",
+      accountName: "Loans",
+      accountType: "loans",
+      identityId: bn,
+      identityName: "main",
+      platform: "binance",
+      positionKey: "USDT/BTC",
+      loanAssets: [{ assetSymbol: "USDT", amount: "16250" }],
+      collateralAssets: [{ assetSymbol: "BTC", amount: "0.5" }],
+      ltv: "0.5",
+      marginCallLtv: "0.75",
+      liquidationLtv: "0.83",
+      freshness: "fresh",
+      reportObservedAt: "2026-12-09T02:36:13Z",
+      issues: [],
+    },
+    {
+      accountId: "loans-okx",
+      accountName: "Loans",
+      accountType: "loans",
+      identityId: ok,
+      identityName: "main",
+      platform: "okx",
+      positionKey: "ord-demo-1",
+      loanAssets: [
+        { assetSymbol: "USDT", amount: "8000" },
+        { assetSymbol: "USDC", amount: "2000" },
+      ],
+      collateralAssets: [
+        { assetSymbol: "BTC", amount: "0.3" },
+        { assetSymbol: "ETH", amount: "1.84" },
+      ],
+      ltv: null,
+      marginCallLtv: "0.7374",
+      liquidationLtv: "0.8374",
+      freshness: "fresh",
+      reportObservedAt: "2026-12-09T02:37:57Z",
+      issues: [{ code: "loan_ltv_missing", detail: "The platform did not report an LTV." }],
+    },
+  ];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/p/${portfolioId}/holdings/loans`);
+  await expect(page.getByRole("columnheader")).toHaveText([
+    /Platform/,
+    "Identity",
+    "Account",
+    /Loan asset/,
+    "Loan amount",
+    "Collateral asset",
+    "Collateral amount",
+    "LTV",
+    "Margin call LTV",
+    "Liq. LTV",
+    "Issues",
+  ]);
+  await expect(page.getByRole("row")).toHaveCount(3);
+  await expect(page.getByText("2 platforms · Binance, OKX", { exact: true })).toBeVisible();
+  const table = page.getByRole("table", { name: "Loan positions", exact: true });
+  for (const text of ["16,250", "0.5", "50%", "75%", "83%", "8,000", "2,000", "0.3", "1.84"]) {
+    await expect(table.getByText(text, { exact: true }).first()).toBeVisible();
+  }
+  await expect(table.getByText("—", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("1 issue", { exact: true })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
+  expect(state.mutations).toHaveLength(0);
+});
+
+test("Loans remembers its own asset search", async ({ page }) => {
+  const state = await fixture(page);
+  state.total = 1;
+  state.loans = [
+    {
+      accountId: "loans-binance",
+      accountName: "Loans",
+      accountType: "loans",
+      identityId: bn,
+      identityName: "main",
+      platform: "binance",
+      positionKey: "USDT/BTC",
+      loanAssets: [{ assetSymbol: "USDT", amount: "16250" }],
+      collateralAssets: [{ assetSymbol: "BTC", amount: "0.5" }],
+      ltv: "0.5",
+      marginCallLtv: null,
+      liquidationLtv: null,
+      freshness: "fresh",
+      reportObservedAt: "2026-12-09T02:36:13Z",
+      issues: [],
+    },
+  ];
+  await page.goto(`/p/${portfolioId}/holdings/loans?symbol=btc`);
+  await expect(page.getByRole("button", { name: "Filter loan asset: btc" })).toBeVisible();
+  await page.getByRole("link", { name: "Futures", exact: true }).click();
+  await expect(page).toHaveURL(`/p/${portfolioId}/holdings/futures`);
+  await page.getByRole("link", { name: "Loans", exact: true }).click();
+  await expect(page).toHaveURL(`/p/${portfolioId}/holdings/loans?symbol=btc`);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Filter loan asset: btc" })).toBeVisible();
+});
+
 async function fixture(page: Page) {
   const state = {
     requests: [] as URL[],
@@ -123,6 +230,7 @@ async function fixture(page: Page) {
     balanceIssues: [] as Issue[],
     earns: [] as EarnPositionRow[],
     duals: [] as DualPositionRow[],
+    loans: [] as LoanPositionRow[],
   };
   await mockApi(
     page,
@@ -177,7 +285,7 @@ async function fixture(page: Page) {
           },
         });
       }
-      if (/\/(balances|positions|earn-positions|dual-positions)$/.test(path)) {
+      if (/\/(balances|positions|earn-positions|dual-positions|loans)$/.test(path)) {
         state.requests.push(url);
         if (url.searchParams.get("q")) await state.searchResponse;
         if (state.failRows)
@@ -196,7 +304,9 @@ async function fixture(page: Page) {
                 ? state.earns
                 : path.endsWith("/dual-positions")
                   ? state.duals
-                  : [],
+                  : path.endsWith("/loans")
+                    ? state.loans
+                    : [],
             page: {
               offset: Number(url.searchParams.get("offset") ?? 0),
               limit: 50,
@@ -205,6 +315,7 @@ async function fixture(page: Page) {
             filteredTotalCompleteness: "complete",
             filteredTotalFreshness: "fresh",
             filteredTotalIssues: [],
+            filteredPlatforms: [...new Set(state.loans.map((row) => row.platform))],
             manualOverlay: null,
             coverage: { complete: true, missingAccountIds: [] },
             filteredTotalUsd: "0",
@@ -639,6 +750,7 @@ test("Pending search stays with its own top-level tab and reset cancels it", asy
     "Futures",
     "Earn",
     "Dual investment",
+    "Loans",
   ]);
   await expect(page.getByRole("tablist")).toHaveCount(0);
   await page.getByRole("button", { name: "Search symbol" }).click();

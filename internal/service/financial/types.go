@@ -133,6 +133,7 @@ type AccountView struct {
 	Positions     []PositionRow
 	DualPositions []DualPositionRow
 	EarnPositions []EarnPositionRow
+	LoanPositions []LoanPositionRow
 	Issues        []valuation.Issue
 	ManualOverlay *ManualOverlay
 }

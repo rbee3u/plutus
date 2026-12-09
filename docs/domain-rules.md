@@ -80,6 +80,39 @@ fresh report can lack prices. Platform reads are not atomic snapshots; accounts
 and interfaces can observe different instants, including settlement gaps or
 double counts.
 
+### Loans and reported LTV
+
+A `loans` account is a selected product account for outstanding collateralized
+loan orders. Each loan position carries its loan assets, collateral assets, and
+the platform-reported current LTV and optional margin-call and liquidation LTVs.
+The position is descriptive: its values are represented by balances, possibly in
+another selected account, and it never adds value again.
+
+The platform mapping owns the balance shape. Binance Flexible Loan collateral is
+pledged from Simple Earn, whose flexible position reports it as
+`collateralAmount` separately from `totalAmount`; the Earn account therefore
+carries the sum and the Loans account carries only the debt. OKX collateral
+leaves the funding account for the loan order, so the Loans account carries both
+collateral and debt. A mapping that adds collateral twice, or omits debt,
+misstates the portfolio and violates the complete-set rule.
+
+LTV is always the platform's reported value. Plutus does not divide debt by
+collateral, does not convert a margin level or debt-to-equity ratio, and does not
+sum, average, rank, or compare LTVs across positions, accounts, or platforms.
+Platforms use different collateral bases, haircuts, and aggregation scopes; the
+field is displayed with its platform meaning. A missing LTV is unknown: the
+position and its balances remain, the row carries a display issue, and the UI
+shows `—`. A present but malformed LTV fails normalization. Missing thresholds
+stay unknown; a present but malformed optional threshold is ignored as unknown
+and does not fail the account.
+
+A successful empty loan report establishes that no loan positions remain and
+hides its section. Failure uses the latest compatible successful report as stale,
+retaining its reported LTV, thresholds, and observation time; current prices
+never recompute it. Historical reads use the point's stored values. LTV does not
+enter the account risk-level policy in this scope; [ADR
+0020](./adr/0020-three-risk-levels.md) still excludes borrow-LTV metrics.
+
 ### Contract quantities and margin
 
 Opposing long and short positions remain separate. A position never adds a
@@ -205,12 +238,13 @@ isolated margin, one-way and hedged sides, and perpetual and delivery contracts
 net.
 
 Every selected account type participates: unified accounts, spot, funding, earn,
-dual investment, classic cross and isolated margin, classic USDⓈ-M and COIN-M
-futures, Kraken separate and unified wallets, and manual. This is intentionally
+dual investment, loans, classic cross and isolated margin, classic USDⓈ-M and
+COIN-M futures, Kraken separate and unified wallets, and manual. This is intentionally
 broader than the [account-level rule](#account-level-risk-exposure), which
 remains limited to one supported unified account and does not change. Funding,
-earn, and dual investment principal are already represented by their account
-balances; dual positions are descriptive and never add principal again.
+earn, dual investment, and loan balances are already represented by their
+accounts; dual and loan positions are descriptive and never add their assets
+again.
 Unsettled dual principal therefore counts in its purchase coin, never in the
 settlement coin. Balance equity is already net of debt, so liability is not
 subtracted again.

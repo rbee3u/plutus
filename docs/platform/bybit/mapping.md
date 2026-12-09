@@ -111,6 +111,10 @@ hold, which fails only its own account. `ExternalRef` is `userID` from
 - Not stored: `totalWalletBalance`, `totalMarginBalance`, `totalPerpUPL`,
   `totalMaintenanceMargin`, the `…ByMp` duplicates, and the deprecated
   `accountLTV`.
+- Crypto Loan positions are not collected. The public read endpoint
+  (`GET /v5/crypto-loan-common/position`) requires Spot-trade permission, and
+  `accountLTV` on the Unified Trading Account is deprecated. No loan LTV is
+  shown for Bybit.
 
 ## Balance
 

@@ -50,7 +50,11 @@ Market lists retain representative contracts; configuration responses were not
 pruned by a new selection rule. Multi-Assets and PM Hedge responses retain all
 returned business rows.
 
-No accepted evidence was replaced. Four corrected classic candidates closed
+Three accepted response files were replaced on 2026-12-09 to close a pledged
+collateral coverage gap: `sapi_v1_simple_earn_flexible_position`,
+`sapi_v1_asset_wallet_balance`, and the Loans additions. The earlier flexible
+position predates any Flexible Loan and could not show `collateralAmount`
+interacting with `totalAmount`. Four corrected classic candidates closed
 funded-isolated-pair and isolated-delivery preparation gaps before promotion;
 the earlier candidates were never accepted evidence. Future accepted
 replacements follow the
@@ -64,11 +68,21 @@ replacements follow the
   rows. Observed positions do not imply complete runtime metadata coverage;
   exact CM futures contracts are present.
 - Difficult transient, pagination, and refusal states remain synthetic or
-  documented coverage. Ed25519 signed live access remains unverified.
+  documented coverage. Ed25519 signed live access is now observed (the
+  2026-12-09 recordings used an Ed25519 PKCS#8 key); pagination was not
+  exercised because the account holds one loan.
 - The optional `/sapi/v1/dci/product/accounts` diagnostic was not requested.
   Metadata alone does not prove nonempty positions.
 - Exchange-app comparison and complete asset-total reconciliation remain
   pending.
+- Loans have recorded evidence from 2026-12-09: one Flexible Loan order with
+  `currentLTV` `0.04510202` and `collateralAmount` `0.1` BNB, the collateral
+  thresholds for that coin, and a Simple Earn flexible position reporting the
+  same pledged amount. The recording confirmed that `totalAmount` excludes the
+  pledged collateral while the Earn wallet valuation includes it, which is why
+  the Earn mapping adds `collateralAmount`. Missing-order-ID keys, pagination,
+  and exchange-app reconciliation of debt, collateral, LTV, and thresholds
+  remain unvalidated.
 
 Unobserved settings require separately agreed preparation; do not rerecord
 unrelated accepted interfaces to manufacture a test scene.
@@ -238,7 +252,28 @@ settings do not limit an interface's applicability.
   [sample](../../../internal/platform/binance/testdata/sapi_v1_simple_earn_flexible_position.json).
 - Recorded:
   [sample](../../../internal/platform/binance/evidence/sapi_v1_simple_earn_flexible_position.json)
-  — One USDT position; total 1.
+  — Seven flexible products; BNB carries `collateralAmount` 0.1 with
+  `totalAmount` 1.91009022, which shows pledged loan collateral reported
+  separately. Re-recorded on 2026-12-09 for that coverage gap.
+
+### [`spot: GET /sapi/v2/loan/flexible/ongoing/orders`](https://developers.binance.com/legacy-docs/crypto_loan/flexible-rate/user-information/Get-Flexible-Loan-Ongoing-Orders)
+
+- Synthetic:
+  [sample](../../../internal/platform/binance/testdata/sapi_v2_loan_flexible_ongoing_orders.json).
+- Recorded:
+  [sample](../../../internal/platform/binance/evidence/sapi_v2_loan_flexible_ongoing_orders.json)
+  — One USDT/BNB order: debt 2.0000132, collateral 0.1, `currentLTV`
+  0.04510202. A first attempt with a mismatched secret returned `-1022` and was
+  not promoted.
+
+### [`spot: GET /sapi/v2/loan/flexible/collateral/data`](https://developers.binance.com/legacy-docs/crypto_loan/flexible-rate/market-data)
+
+- Synthetic:
+  [sample](../../../internal/platform/binance/testdata/sapi_v2_loan_flexible_collateral_data.json).
+- Recorded:
+  [sample](../../../internal/platform/binance/evidence/sapi_v2_loan_flexible_collateral_data.json)
+  — 117 collateral coins retained in full; BNB `marginCallLTV` 0.85 and
+  `liquidationLTV` 0.91.
 
 ### [`spot: GET /sapi/v1/simple-earn/locked/position`](https://developers.binance.com/en/docs/catalog/investment-and-services-simple-earn/api/rest-api/flexible-locked#get-locked-product-position)
 

@@ -32,6 +32,7 @@ own setup, validation, and deployment procedures.
 | [0019](./0019-owner-risk-configuration.md)         | Owner risk configuration (superseded by 0020)           |
 | [0020](./0020-three-risk-levels.md)                | Three risk levels and two alert channels                |
 | [0021](./0021-exposure-average-cost.md)            | Exposure average cost and holding PnL                   |
+| [0022](./0022-loans-and-reported-ltv.md)           | Loans and platform-reported LTV                         |
 
 ## Maintenance
 

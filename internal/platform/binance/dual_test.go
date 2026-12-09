@@ -125,7 +125,7 @@ func selectionName(types []adapter.AccountType) string {
 func TestDualOnlyDependsOnAuxiliarySavings(t *testing.T) {
 	t.Parallel()
 	r, a := newReplay(t, dualOnlySamples)
-	r.always(epFlexibleEarn, status(http.StatusOK, `{"total":1,"rows":[{"asset":"USDT","totalAmount":""}]}`))
+	r.always(epFlexibleEarn, status(http.StatusOK, `{"total":1,"rows":[{"asset":"USDT","totalAmount":"","collateralAmount":"0"}]}`))
 	batch := collect(t, a, adapter.StructureBinancePM, TypeDualInvestment, TypeSpot)
 	if reportOf(t, batch, TypeDualInvestment).ErrorClass != adapter.ClassNormalization || reportOf(t, batch, TypeSpot).Status != adapter.StatusSucceeded {
 		t.Fatalf("auxiliary failure: %+v", batch)

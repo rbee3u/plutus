@@ -898,6 +898,53 @@ export type PositionList = {
     filteredInverseNotionalUsd: NullableDecimal;
 };
 
+export type LoanAsset = {
+    assetSymbol: string;
+    amount: Decimal;
+};
+
+export type LoanPositionRow = {
+    issues?: Array<Issue>;
+    accountId: Uuid;
+    accountName: string;
+    accountType: string;
+    identityId: Uuid;
+    identityName: string;
+    platform: string;
+    positionKey: string;
+    loanAssets: Array<LoanAsset>;
+    collateralAssets: Array<LoanAsset>;
+    ltv?: NullableDecimal;
+    marginCallLtv?: NullableDecimal;
+    liquidationLtv?: NullableDecimal;
+    freshness: Freshness;
+    reportObservedAt?: string | null;
+};
+
+export type LoanPositionList = {
+    coverage: ReportCoverage;
+    context: ReadContext;
+    items: Array<LoanPositionRow>;
+    page: OffsetPage;
+    /**
+     * Completeness of the entire valuation point, independent of row filters and pagination.
+     */
+    valuationCompleteness: Completeness;
+    /**
+     * Completeness of the filtered position count. Complete when every matching loans account has a successful or stale report and every position has a reported LTV.
+     */
+    filteredTotalCompleteness: Completeness;
+    /**
+     * Stale when a report in the filtered loans scope is carried forward.
+     */
+    filteredTotalFreshness: Freshness;
+    /**
+     * Distinct platforms of matching rows, in account order.
+     */
+    filteredPlatforms: Array<string>;
+    issues: Array<Issue>;
+};
+
 export type DualPositionList = {
     coverage: ReportCoverage;
     context: ReadContext;
@@ -1270,6 +1317,7 @@ export type AccountReport = {
     positions: Array<PositionRow>;
     dualPositions: Array<DualPositionRow>;
     earnPositions: Array<EarnPositionRow>;
+    loans: Array<LoanPositionRow>;
     issues: Array<Issue>;
 };
 
@@ -3334,6 +3382,66 @@ export type ListDualPositionsResponses = {
 };
 
 export type ListDualPositionsResponse = ListDualPositionsResponses[keyof ListDualPositionsResponses];
+
+export type ListLoansData = {
+    body?: never;
+    path: {
+        portfolioId: Uuid;
+    };
+    query?: {
+        platform?: string;
+        identityId?: string;
+        /**
+         * Case-insensitive literal substring of a loan or collateral asset symbol.
+         */
+        q?: string;
+        offset?: number;
+        limit?: number;
+        /**
+         * Immutable valuation point to read; omitted to resolve the latest point once per request. The current point remains readable after the public history cutoff. Unknown points return 404; expired detail returns 410 without substituting another point.
+         */
+        cycleId?: Uuid;
+    };
+    url: '/api/v1/portfolios/{portfolioId}/loans';
+};
+
+export type ListLoansErrors = {
+    /**
+     * Problem details.
+     */
+    400: Problem;
+    /**
+     * Problem details.
+     */
+    401: Problem;
+    /**
+     * Problem details.
+     */
+    403: Problem;
+    /**
+     * Problem details.
+     */
+    404: Problem;
+    /**
+     * Problem details.
+     */
+    410: Problem;
+    /**
+     * Problem details.
+     */
+    500: Problem;
+};
+
+export type ListLoansError = ListLoansErrors[keyof ListLoansErrors];
+
+export type ListLoansResponses = {
+    /**
+     * Loan positions.
+     */
+    200: LoanPositionList;
+};
+
+export type ListLoansResponse = ListLoansResponses[keyof ListLoansResponses];
 
 export type ListEarnPositionsData = {
     body?: never;

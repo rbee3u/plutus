@@ -58,7 +58,7 @@ func TestCatalogOffersEachPlatformsStructures(t *testing.T) {
 			t.Fatalf("%s has %d margin modes, want %d", structure, modes[structure], want)
 		}
 	}
-	if got := AccountTypeIDs(StructureBinanceClassic); len(got) != 8 || got[0] != "spot" || got[6] != "earn" || got[7] != TypeDualInvestment {
+	if got := AccountTypeIDs(StructureBinanceClassic); len(got) != 9 || got[0] != "spot" || got[6] != "earn" || got[7] != TypeDualInvestment || got[8] != TypeLoans {
 		t.Fatalf("Binance classic account types = %v", got)
 	}
 }

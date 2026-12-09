@@ -9,6 +9,9 @@ describe("portfolioViewStateKey", () => {
     expect(portfolioViewStateKey("user", "/p/p1/holdings/dual-investment")).toBe(
       JSON.stringify(["user", "p1", "dual-investment"]),
     );
+    expect(portfolioViewStateKey("user", "/p/p1/holdings/loans")).toBe(
+      JSON.stringify(["user", "p1", "loans"]),
+    );
   });
 
   it("adds the risk exposure list view", () => {

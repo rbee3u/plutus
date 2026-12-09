@@ -202,6 +202,7 @@ async function fixture(page: Page) {
             positions: dual || a.accountType === "earn" ? [] : state.positions,
             dualPositions: dual ? state.dual : [],
             earnPositions: a.accountType === "earn" ? state.earns : [],
+            loans: [],
             issues: [],
           },
         });

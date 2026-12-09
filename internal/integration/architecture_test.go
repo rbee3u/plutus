@@ -21,7 +21,7 @@ import (
 // Keep this inventory independent of the implementation. A new scoped table
 // needs an explicit lifecycle decision and a populated deletion scenario.
 var portfolioTables = []string{
-	"account_reports", "account_valuations", "accounts", "asset_exclusion_versions", "assets", "audit_events", "balance_valuations", "balances", "boundary_events", "calculated_asset_changes", "capital_flows", "collection_cycles", "dual_positions", "earn_positions", "exposure_average_costs", "futures_contracts", "futures_positions", "identities", "manual_balance_changes", "manual_revision_balances", "manual_revisions", "price_observations", "valuation_points",
+	"account_reports", "account_valuations", "accounts", "asset_exclusion_versions", "assets", "audit_events", "balance_valuations", "balances", "boundary_events", "calculated_asset_changes", "capital_flows", "collection_cycles", "dual_positions", "earn_positions", "exposure_average_costs", "futures_contracts", "futures_positions", "identities", "loan_positions", "manual_balance_changes", "manual_revision_balances", "manual_revisions", "price_observations", "valuation_points",
 }
 
 // Exercise the complete owned graph in a dedicated temporary database.
@@ -39,7 +39,7 @@ func populatedPortfolio(t *testing.T, base *harness, name string) (*harness, por
 	copyHarness := *base
 	h := &copyHarness
 	h.portfolioID = p.ID
-	item := h.createIdentity(name, adapter.PlatformBinance, adapter.StructureBinancePM, "spot", "portfolio_margin", "earn", "dual_investment")
+	item := h.createIdentity(name, adapter.PlatformBinance, adapter.StructureBinancePM, "spot", "portfolio_margin", "earn", "dual_investment", adapter.TypeLoans)
 	item = h.storeCredentials(item, name)
 	item, _, err = h.identities.Enable(h.ctx, p.ID, item.ID, item.Version, identity.ActionInput{ActorUserID: h.userID})
 	if err != nil {

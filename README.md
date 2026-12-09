@@ -21,8 +21,8 @@ Implemented capabilities:
   read-only connections.
 - Scheduled and on-demand collection, USD valuation, compatible stale history,
   and explicit incomplete totals.
-- Overview ownership tree; balances, futures, earn, and dual investment tables;
-  manual balances for API-uncovered quantities. Overview rates a supported
+- Overview ownership tree; balances, futures, earn, dual investment, and loans
+  tables; manual balances for API-uncovered quantities. Overview rates a supported
   account as normal, medium, or high risk from real leverage and the maintenance
   margin ratio when a metric is known, and names accounts it cannot rate; the
   level shows on the account and its visible identity and platform rows.
@@ -37,7 +37,7 @@ Implemented capabilities:
   contract-only coins appear as zero-spot rows.
 - Risk > Exposure shows portfolio exposure by canonical asset across every
   selected account and platform, including funding, earn, dual investment,
-  classic margin and futures, Kraken wallets, and manual; partial, unknown,
+  loans, classic margin and futures, Kraken wallets, and manual; partial, unknown,
   stale, missing, and excluded coverage is disclosed. Values are reference coin
   quantities, and a gross USD composition reports stablecoin, non-stablecoin,
   and total exposure value. A hand-entered average cost per canonical asset
@@ -63,6 +63,14 @@ recordings are separate evidence. Coverage:
 Kraken dual investment remains unsupported; manual can record API-uncovered
 principal. See the
 [contract review and observed omission](./docs/platform/kraken/verification.md#dual-investment-contract-review).
+
+Loans show platform-reported LTV for Binance Flexible Loan and OKX Flexible
+Loan. Recorded responses from 2026-12-09 cover the pledged collateral, the debt,
+the reported LTV, and the thresholds; exchange-app reconciliation is still
+pending. Binance counts pledged Simple Earn collateral in the Earn account, and
+OKX carries it in the Loans account, so neither side is counted twice. Bybit
+Crypto Loan is deferred because its read endpoint requires Spot-trade
+permission, and Kraken reports no LTV.
 
 The prelaunch database baseline separates immutable observations from derived
 valuations. Summaries retain ten years at the default 30-minute collection
@@ -139,5 +147,6 @@ Feature delivery reports:
 [Positions](./docs/platform/position-presentation-delivery.md),
 [Margin](./docs/platform/margin-presentation-delivery.md),
 [Earn](./docs/platform/earn-presentation-delivery.md),
+[Loans](./docs/platform/loans-delivery.md),
 [manual balances](./docs/platform/manual-balances-delivery.md), and
 [Proxy](./docs/platform/proxy-verification.md).

@@ -284,6 +284,16 @@ type Identity struct {
 	UpdatedAt                 time.Time
 }
 
+type LoanPosition struct {
+	PortfolioID    []byte
+	ReportID       []byte
+	PositionKey    string
+	Ltv            sql.NullString
+	MarginCallLtv  sql.NullString
+	LiquidationLtv sql.NullString
+	AssetsJson     sqljson.Column
+}
+
 type ManualBalanceChange struct {
 	PortfolioID []byte
 	CycleID     []byte

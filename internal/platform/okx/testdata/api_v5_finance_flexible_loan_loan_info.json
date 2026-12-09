@@ -1,0 +1,33 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official Flexible Loan loan-info contract for offline tests; values are illustrative.",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/finance/flexible-loan/loan-info"
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "msg": "",
+    "data": [
+      {
+        "ordId": "12345",
+        "loanNotionalUsd": "10000",
+        "loanData": [
+          { "ccy": "USDT", "amt": "8000" },
+          { "ccy": "USDC", "amt": "2000" }
+        ],
+        "collateralNotionalUsd": "19000",
+        "collateralData": [
+          { "ccy": "BTC", "amt": "0.3" },
+          { "ccy": "ETH", "amt": "1.84" }
+        ],
+        "curLTV": "0.5243",
+        "marginCallLTV": "0.7374",
+        "liqLTV": "0.8374",
+        "riskWarningData": { "instId": "", "liqPx": "" }
+      }
+    ]
+  }
+}

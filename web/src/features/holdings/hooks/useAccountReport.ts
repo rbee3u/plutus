@@ -44,5 +44,6 @@ export function useAccountReport(
     isManual: account.accountType === "manual",
     isDual: account.accountType === "dual_investment",
     isEarn: account.accountType === "earn",
+    isLoans: account.accountType === "loans",
   };
 }

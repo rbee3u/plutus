@@ -56,8 +56,8 @@ are empty. Optional measures stay unknown where the simulated platform does not
 supply them.
 
 Expand identities and accounts in Overview, then inspect balances, futures,
-earn, and dual investment. Risk > Exposure in `edge-cases` demonstrates partial
-account coverage, stale contributions, an excluded asset, and a value without a
+earn, dual investment, and loans. Risk > Exposure in `edge-cases`
+demonstrates partial account coverage, stale contributions, an excluded asset, and a value without a
 reference price. Create a new portfolio to inspect empty state.
 
 `leverage-warning` exists only to exercise the Overview risk level warning. Its

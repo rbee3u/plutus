@@ -100,12 +100,37 @@ func TestBinanceClassicScenarioStoresAndValues(t *testing.T) {
 		"funding":         {valuation.MethodCalculated, "16"},
 		"earn":            {valuation.MethodCalculated, "22"},
 		"dual_investment": {valuation.MethodCalculated, "12"},
+		"loans":           {valuation.MethodCalculated, "-12500"},
 		"manual":          {valuation.MethodCalculated, "0"},
 	})
-	if summary.Point.TotalUSD != "6503.325" {
-		t.Fatalf("Portfolio total = %s, want 6503.325", summary.Point.TotalUSD)
+	if summary.Point.TotalUSD != "-5996.675" {
+		t.Fatalf("Portfolio total = %s, want -5996.675", summary.Point.TotalUSD)
 	}
 	assertSyntheticDualPositions(t, h, accounts[string(binance.TypeDualInvestment)])
+
+	loans, err := h.financial.FlatLoanPositions(h.ctx, financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}, &financial.ListFilter{CycleID: &cycleID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loans.Items) != 1 || loans.Items[0].LTV == nil || decimal.Compact(*loans.Items[0].LTV) != "0.5742" ||
+		loans.TotalCompleteness != valuation.CompletenessComplete || len(loans.Platforms) != 1 || loans.Platforms[0] != "binance" {
+		t.Fatalf("loan list %+v", loans)
+	}
+	pctx := financial.PortfolioContext{ID: h.portfolioID, Timezone: "UTC"}
+	accountLoans, err := h.financial.AccountLoanPositionsAt(h.ctx, pctx, accounts[string(binance.TypeLoans)].AccountID, &cycleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(accountLoans.LoanPositions) != 1 || len(accountLoans.LoanPositions[0].LoanAssets) != 1 || accountLoans.LoanPositions[0].MarginCallLTV == nil {
+		t.Fatalf("account loans %+v", accountLoans.LoanPositions)
+	}
+	latestLoans, err := h.financial.AccountLoanPositions(h.ctx, pctx, accounts[string(binance.TypeLoans)].AccountID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(latestLoans.LoanPositions) != 1 || latestLoans.LoanPositions[0].LTV == nil {
+		t.Fatalf("latest account loans %+v", latestLoans.LoanPositions)
+	}
 }
 
 // registerBinanceReplay registers the live Binance adapter against a server that replays the

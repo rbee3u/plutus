@@ -33,7 +33,7 @@ type LiveIdentity struct {
 	Status      string
 }
 
-var tableOrder = []string{"users", "portfolios", "identities", "accounts", "assets", "futures_contracts", "collection_cycles", "manual_revisions", "account_reports", "balances", "futures_positions", "earn_positions", "dual_positions", "price_observations", "capital_flows", "asset_exclusion_versions", "audit_events"}
+var tableOrder = []string{"users", "portfolios", "identities", "accounts", "assets", "futures_contracts", "collection_cycles", "manual_revisions", "account_reports", "balances", "futures_positions", "earn_positions", "dual_positions", "loan_positions", "price_observations", "capital_flows", "asset_exclusion_versions", "audit_events"}
 
 var tableColumns = map[string]string{
 	"users":                    "id, username, username_key, status, password_hash, created_at, updated_at",
@@ -48,6 +48,7 @@ var tableColumns = map[string]string{
 	"futures_positions":        "report_id, portfolio_id, position_key, futures_contract_id, side, source_quantity, source_quantity_unit, entry_price, mark_price, liquidation_price, unrealized_pnl, leverage, margin, position_mode, margin_setting, margin_asset_symbol, margin_basis",
 	"earn_positions":           "report_id, portfolio_id, position_key, product_ref, product_name, product_type, granularity, amount_basis, status, subscribed_at, maturity_at, details_json",
 	"dual_positions":           "report_id, portfolio_id, position_key, product_ref, order_ref, base_asset_symbol, quote_asset_symbol, principal_asset_symbol, principal, direction, target_price, expiry_at, annualized_rate, rate_kind, status, subscribed_at",
+	"loan_positions":           "report_id, portfolio_id, position_key, ltv, margin_call_ltv, liquidation_ltv, assets_json",
 	"price_observations":       "id, portfolio_id, platform, requested_canonical_asset_symbol, source_market_ref, quote_canonical_asset_symbol, price, retrieved_at",
 	"manual_revisions":         "portfolio_id, account_id, revision_number, changed_at",
 	"capital_flows":            "id, portfolio_id, direction, canonical_asset_symbol, quantity, value_usd, effective_at, account_id, note, version, created_at, updated_at, pricing_method, pricing_attempted_at, calculation_version",
@@ -135,7 +136,7 @@ func (b *builder) add(table string, row ...string) {
 	}
 	key := table + "|" + row[0]
 	switch table {
-	case "balances", "futures_positions", "earn_positions", "dual_positions":
+	case "balances", "futures_positions", "earn_positions", "dual_positions", "loan_positions":
 		key += "|" + row[2]
 	case "asset_exclusion_versions", "manual_revisions":
 		key += "|" + row[1] + "|" + row[2]
@@ -509,6 +510,9 @@ func (b *builder) cycle(portfolioID uuid.UUID, at time.Time, reports []reportSpe
 		}
 		for _, pos := range rep.EarnPositions {
 			b.add("earn_positions", bin(reportID), bin(portfolioID), q(pos.PositionKey), qp(pos.ProductRef), qp(pos.ProductName), q(pos.Type), q(pos.Granularity), q(pos.AmountBasis), qp(pos.Status), tsp(pos.SubscribedAt), tsp(pos.MaturityAt), b.jsonLiteral(adapter.EarnDetails{Assets: pos.Assets, Rates: pos.Rates, Rewards: pos.Rewards, Details: pos.Details, Issues: pos.Problems}))
+		}
+		for _, pos := range rep.LoanPositions {
+			b.add("loan_positions", bin(reportID), bin(portfolioID), q(pos.PositionKey), decp(pos.LTV), decp(pos.MarginCallLTV), decp(pos.LiquidationLTV), b.jsonLiteral(adapter.LoanPositionAssets{LoanAssets: pos.LoanAssets, CollateralAssets: pos.CollateralAssets}))
 		}
 		for j := range rep.Positions {
 			pos := &rep.Positions[j]

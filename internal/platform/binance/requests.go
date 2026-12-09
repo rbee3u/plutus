@@ -26,6 +26,8 @@ func recordingCalls() []recordCall {
 		{epFundingAsset, nil},
 		{epFlexibleEarn, simpleEarnQuery(1)},
 		{epLockedEarn, simpleEarnQuery(1)},
+		{epFlexibleLoanOrders, flexibleLoanOrdersQuery(1)},
+		{epFlexibleLoanCollateral, nil},
 		{epWalletValue, walletValueQuery()},
 		{epPMAccount, nil},
 		{epPMBalance, nil},

@@ -342,7 +342,7 @@ coverage, and performance evidence.
 ## Persistence and retention
 
 The [baseline](../db/migrations/20261010160000_schema.sql) is the authoritative
-field, key, and constraint definition for 26 tables:
+field, key, and constraint definition for 27 tables:
 
 | Responsibility                   | Tables                                                                                 |
 | -------------------------------- | -------------------------------------------------------------------------------------- |
@@ -350,7 +350,7 @@ field, key, and constraint definition for 26 tables:
 | Ownership and configuration      | `portfolios`, `identities`, `accounts`                                                 |
 | Portfolio market catalog         | `assets`, `futures_contracts`, `price_observations`                                    |
 | Collection and execution         | `collection_cycles`                                                                    |
-| Immutable account facts          | `account_reports`, `balances`, `futures_positions`, `earn_positions`, `dual_positions` |
+| Immutable account facts          | `account_reports`, `balances`, `futures_positions`, `earn_positions`, `dual_positions`, `loan_positions` |
 | Derived financial results        | `valuation_points`, `account_valuations`, `balance_valuations`, `boundary_events`      |
 | Durable comparison evidence      | `manual_balance_changes`, `calculated_asset_changes`                                   |
 | Manual and policy versions       | `manual_revisions`, `manual_revision_balances`, `asset_exclusion_versions`             |
@@ -638,7 +638,7 @@ issues before filtering, then compute optional margin and leverage only for the
 displayed page. [Domain rules](./domain-rules.md#contract-quantities-and-margin)
 own common semantics; platform mappings own source interpretation and formulas.
 
-All four account holdings reads resolve an optional `cycleId` within the same
+All account holdings reads resolve an optional `cycleId` within the same
 portfolio and account, then load only its adopted report and balance evidence.
 Unknown points return 404 and expired detail returns 410 without substitution.
 The protected current point remains readable outside public history. Pending

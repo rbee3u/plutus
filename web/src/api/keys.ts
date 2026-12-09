@@ -39,6 +39,9 @@ const registry = {
   earnPositions: family<
     [platform?: string, identityId?: string, symbol?: string, offset?: number, readId?: string]
   >("earn-positions", true),
+  loans: family<
+    [platform?: string, identityId?: string, symbol?: string, offset?: number, readId?: string]
+  >("loans", true),
   accountReport: family<
     [
       accountId?: string,

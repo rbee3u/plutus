@@ -66,6 +66,7 @@ export const MODULE_DEFINITIONS: readonly ModuleDefinition[] = [
       { label: "Futures", pathSuffix: "/holdings/futures" },
       { label: "Earn", pathSuffix: "/holdings/earn" },
       { label: "Dual investment", pathSuffix: "/holdings/dual-investment" },
+      { label: "Loans", pathSuffix: "/holdings/loans" },
     ],
   },
   {

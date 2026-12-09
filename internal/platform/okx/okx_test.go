@@ -37,7 +37,7 @@ const (
 
 var testCreds = adapter.Credentials{APIKey: testKey, APISecret: testSecret, Passphrase: testPassphrase}
 
-var allTypes = []adapter.AccountType{TypeTrading, TypeFunding, TypeEarn, TypeDualInvestment}
+var allTypes = []adapter.AccountType{TypeTrading, TypeFunding, TypeEarn, TypeDualInvestment, TypeLoans}
 
 // replay serves explicitly selected flat interface samples and verifies native authentication.
 type replay struct {
@@ -55,7 +55,7 @@ type replay struct {
 // signedPaths are the paths whose requests must carry valid OK-ACCESS-* headers.
 var signedPaths = func() map[string]bool {
 	out := map[string]bool{}
-	for _, ep := range []endpoint{epConfig, epBalance, epPositions, epFunding, epSavings, epStaking, epDCD, epValuation} {
+	for _, ep := range []endpoint{epConfig, epBalance, epPositions, epFunding, epSavings, epStaking, epDCD, epFlexibleLoan, epValuation} {
 		out[ep.path] = true
 	}
 	return out

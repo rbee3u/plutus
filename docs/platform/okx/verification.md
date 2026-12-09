@@ -56,6 +56,12 @@ aggregate proof.
 - Futures mode's perpetual samples do not imply observed delivery positions in
   that mode. Exchange-app comparison and complete asset-total reconciliation
   remain pending.
+- Loans have recorded evidence from 2026-12-09: one Flexible Loan order with
+  `curLTV` `0.7768`, `marginCallLTV` `0.8795`, `liqLTV` `0.9795`, multi-asset
+  loan and collateral lists, and `riskWarningData`. The recording confirmed the
+  pledged BTC was not in the funding balances, which is why the Loans account
+  carries both sides. Exchange-app reconciliation of debt, collateral, LTV, and
+  thresholds, and multi-order accounts, remain unvalidated.
 
 ## Interface references
 
@@ -129,7 +135,9 @@ settings do not limit an interface's applicability.
   [sample](../../../internal/platform/okx/testdata/api_v5_asset_asset_valuation.json).
 - Recorded:
   [sample](../../../internal/platform/okx/evidence/api_v5_asset_asset_valuation.json);
-  ccy=USDT; earn/funding/trading totals, no aggregate reconciliation
+  ccy=USDT; earn/funding/trading totals, no aggregate reconciliation. The
+  2026-12-09 re-record shows a funding total that matches the unpledged balance
+  and not the pledged loan collateral.
 
 ### [`v5: GET /api/v5/asset/balances`](https://www.okx.com/docs-v5/en/#funding-account-rest-api-get-balance)
 
@@ -137,7 +145,18 @@ settings do not limit an interface's applicability.
   [sample](../../../internal/platform/okx/testdata/api_v5_asset_balances.json).
 - Recorded:
   [sample](../../../internal/platform/okx/evidence/api_v5_asset_balances.json);
-  Five nonzero balances including BETH; small ENS/NIGHT retained
+  two nonzero balances after the 2026-12-09 re-record; BTC `bal` excludes the
+  pledged loan collateral and `frozenBal` stays zero
+
+### [`v5: GET /api/v5/finance/flexible-loan/loan-info`](https://www.okx.com/docs-v5/en/#financial-product-flexible-loan-get-loan-information)
+
+- Synthetic:
+  [sample](../../../internal/platform/okx/testdata/api_v5_finance_flexible_loan_loan_info.json).
+- Recorded:
+  [sample](../../../internal/platform/okx/evidence/api_v5_finance_flexible_loan_loan_info.json)
+  — One order `2612090854216717`: USDT debt 2.00000732 against 0.00005545 BTC,
+  `curLTV` 0.7768, `marginCallLTV` 0.8795, `liqLTV` 0.9795, plus
+  `riskWarningData`.
 
 ### [`v5: GET /api/v5/finance/savings/balance`](https://www.okx.com/docs-v5/en/#financial-product-simple-earn-flexible-get-saving-balance)
 

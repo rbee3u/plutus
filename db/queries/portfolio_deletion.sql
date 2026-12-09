@@ -13,6 +13,9 @@ DELETE FROM earn_positions WHERE portfolio_id = ? LIMIT 1000;
 -- name: DeletePortfolioDualPositions :execrows
 DELETE FROM dual_positions WHERE portfolio_id = ? LIMIT 1000;
 
+-- name: DeletePortfolioLoanPositions :execrows
+DELETE FROM loan_positions WHERE portfolio_id = ? LIMIT 1000;
+
 -- name: DeletePortfolioManualRevisions :execrows
 DELETE FROM manual_revisions WHERE portfolio_id = ? LIMIT 1000;
 

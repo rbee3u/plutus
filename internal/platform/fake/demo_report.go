@@ -21,7 +21,7 @@ var demoWallets = map[string]map[adapter.AccountType][]demoHolding{
 		"funding":    {{"USDT", "1800"}, {"USDC", "3000"}},
 		"um_futures": {{"USDT", "2800"}, {"ETH", "0.4"}},
 		"cm_futures": {{"BTC", "0.035"}},
-		"earn":       {{"USDT", "800"}, {"ETH", "0.12"}},
+		"earn":       {{"USDT", "800"}, {"ETH", "0.12"}, {"BTC", "0.5"}},
 	},
 	"daily-pm": {
 		"portfolio_margin": {{"USDT", "-1200"}, {"BTC", "0.62"}, {"ETH", "6.4"}, {"BNB", "8"}},
@@ -219,6 +219,8 @@ func demoReport(d DemoIdentity, anchor, at time.Time, kind adapter.AccountType) 
 		return r
 	}
 	switch kind {
+	case adapter.TypeLoans:
+		demoLoans(&r, d)
 	case "earn":
 		demoEarn(&r, d, anchor, at)
 	case adapter.TypeDualInvestment:
@@ -303,6 +305,47 @@ func demoReport(d DemoIdentity, anchor, at time.Time, kind adapter.AccountType) 
 		}
 	}
 	return r
+}
+
+// demoLoanCollateral is the walkthrough Binance loan's pledged collateral. The
+// same holding is a flexible Simple Earn position, so the demo counts it once.
+var demoLoanCollateral = demoHolding{Symbol: "BTC", Amount: "0.5"}
+
+// demoLoans mirrors the platform mapping: Binance keeps collateral in Simple
+// Earn, so its Loans account carries only debt; OKX collateral leaves the
+// funding account, so its Loans account carries both sides. Only the two
+// walkthrough identities model a loan; the other demo identities keep a
+// selected Loans account with a successful empty report.
+func demoLoans(r *adapter.AccountReport, d DemoIdentity) {
+	switch d.ID {
+	case "daily-classic":
+		// 0.5 BTC at the offline 65,000 USD scale, reported at half of it.
+		debt := demoMul(demoLoanCollateral.Amount, "32500")
+		r.LoanPositions = []adapter.LoanPosition{{
+			PositionKey:      "USDT/" + demoLoanCollateral.Symbol,
+			LoanAssets:       []adapter.LoanAsset{{AssetSymbol: "USDT", Amount: debt}},
+			CollateralAssets: []adapter.LoanAsset{{AssetSymbol: demoLoanCollateral.Symbol, Amount: demoLoanCollateral.Amount}},
+			LTV:              adapter.OptionalText("0.5"),
+			MarginCallLTV:    adapter.OptionalText("0.75"),
+			LiquidationLTV:   adapter.OptionalText("0.83"),
+		}}
+		r.Balances = []adapter.Balance{{AssetSymbol: "USDT", Equity: "-" + debt, Liability: adapter.OptionalText(debt)}}
+	case "daily-okx":
+		r.LoanPositions = []adapter.LoanPosition{{
+			PositionKey:      "ord-demo-1",
+			LoanAssets:       []adapter.LoanAsset{{AssetSymbol: "USDT", Amount: "8000"}, {AssetSymbol: "USDC", Amount: "2000"}},
+			CollateralAssets: []adapter.LoanAsset{{AssetSymbol: "BTC", Amount: "0.3"}, {AssetSymbol: "ETH", Amount: "1.84"}},
+			LTV:              adapter.OptionalText("0.5243"),
+			MarginCallLTV:    adapter.OptionalText("0.7374"),
+			LiquidationLTV:   adapter.OptionalText("0.8374"),
+		}}
+		r.Balances = []adapter.Balance{
+			{AssetSymbol: "BTC", Equity: "0.3"},
+			{AssetSymbol: "ETH", Equity: "1.84"},
+			{AssetSymbol: "USDC", Equity: "-2000", Liability: adapter.OptionalText("2000")},
+			{AssetSymbol: "USDT", Equity: "-8000", Liability: adapter.OptionalText("8000")},
+		}
+	}
 }
 
 // demoLeverageWarning is a local demo of the Overview real-leverage warning:

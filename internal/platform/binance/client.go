@@ -70,6 +70,10 @@ var (
 	epLockedEarn   = endpoint{http.MethodGet, hostAPI, "/sapi/v1/simple-earn/locked/position", true}
 	epDualInvest   = endpoint{http.MethodGet, hostAPI, "/sapi/v1/dci/product/positions", true}
 
+	// Crypto Loans (Flexible Rate v2).
+	epFlexibleLoanOrders     = endpoint{http.MethodGet, hostAPI, "/sapi/v2/loan/flexible/ongoing/orders", true}
+	epFlexibleLoanCollateral = endpoint{http.MethodGet, hostAPI, "/sapi/v2/loan/flexible/collateral/data", true}
+
 	// Portfolio margin.
 	epPMAccount        = endpoint{http.MethodGet, hostPAPI, "/papi/v1/account", true}
 	epPMBalance        = endpoint{http.MethodGet, hostPAPI, "/papi/v1/balance", true}

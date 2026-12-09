@@ -16,6 +16,7 @@ import { ValueChangesPage } from "@/features/history/pages/ValueChangesPage";
 import { BalancesPage } from "@/features/holdings/pages/BalancesPage";
 import { EarnPositionsPage } from "@/features/holdings/pages/EarnPositionsPage";
 import { DualPositionsPage } from "@/features/holdings/pages/DualPositionsPage";
+import { LoansPage } from "@/features/holdings/pages/LoansPage";
 import { PositionsPage } from "@/features/holdings/pages/PositionsPage";
 import { OverviewPage } from "@/features/overview/pages/OverviewPage";
 import { ExposurePage } from "@/features/risk/pages/ExposurePage";
@@ -62,6 +63,7 @@ export function App() {
                 <Route path="holdings/futures" element={<PositionsPage />} />
                 <Route path="holdings/earn" element={<EarnPositionsPage />} />
                 <Route path="holdings/dual-investment" element={<DualPositionsPage />} />
+                <Route path="holdings/loans" element={<LoansPage />} />
                 <Route path="history" element={<ValuationPointsPage />} />
                 <Route path="history/value-changes" element={<ValueChangesPage />} />
                 <Route path="capital" element={<CapitalPage />} />

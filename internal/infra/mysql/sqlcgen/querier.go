@@ -58,6 +58,7 @@ type Querier interface {
 	DeletePortfolioExposureAverageCosts(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioFuturesContracts(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioIdentities(ctx context.Context, portfolioID []byte) (int64, error)
+	DeletePortfolioLoanPositions(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioManualBalanceChanges(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioManualRevisionBalances(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioManualRevisions(ctx context.Context, portfolioID []byte) (int64, error)
@@ -148,6 +149,7 @@ type Querier interface {
 	InsertEarnPosition(ctx context.Context, arg InsertEarnPositionParams) error
 	InsertIdempotencyRecord(ctx context.Context, arg InsertIdempotencyRecordParams) error
 	InsertIdentity(ctx context.Context, arg InsertIdentityParams) error
+	InsertLoanPosition(ctx context.Context, arg InsertLoanPositionParams) error
 	InsertManualBalanceChange(ctx context.Context, arg InsertManualBalanceChangeParams) error
 	InsertManualRevision(ctx context.Context, arg InsertManualRevisionParams) error
 	InsertManualRevisionBalance(ctx context.Context, arg InsertManualRevisionBalanceParams) error
@@ -240,6 +242,8 @@ type Querier interface {
 	// Bulk imports can leave stale statistics favoring a portfolio-only scan, so
 	// the window scan forces the selection index.
 	ListLatestPricesByPlatformAt(ctx context.Context, arg ListLatestPricesByPlatformAtParams) ([]PriceObservation, error)
+	ListLoanPositionsByCycle(ctx context.Context, arg ListLoanPositionsByCycleParams) ([]ListLoanPositionsByCycleRow, error)
+	ListLoanPositionsByReport(ctx context.Context, arg ListLoanPositionsByReportParams) ([]LoanPosition, error)
 	ListManualBalanceChangesByCycles(ctx context.Context, arg ListManualBalanceChangesByCyclesParams) ([]ListManualBalanceChangesByCyclesRow, error)
 	ListManualBoundary(ctx context.Context, portfolioID []byte) ([]ListManualBoundaryRow, error)
 	// Account reports establish identity membership even before its first manual
@@ -321,6 +325,7 @@ type Querier interface {
 	PruneReportDualPositions(ctx context.Context, arg PruneReportDualPositionsParams) (int64, error)
 	PruneReportEarnPositions(ctx context.Context, arg PruneReportEarnPositionsParams) (int64, error)
 	PruneReportFuturesPositions(ctx context.Context, arg PruneReportFuturesPositionsParams) (int64, error)
+	PruneReportLoanPositions(ctx context.Context, arg PruneReportLoanPositionsParams) (int64, error)
 	RecordIdentityCollection(ctx context.Context, arg RecordIdentityCollectionParams) error
 	RenewCollectionCycleLease(ctx context.Context, arg RenewCollectionCycleLeaseParams) (int64, error)
 	RequestPortfolioDeletion(ctx context.Context, arg RequestPortfolioDeletionParams) (int64, error)

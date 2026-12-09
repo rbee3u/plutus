@@ -107,7 +107,7 @@ func DemoAccounts(d DemoIdentity, anchor, at time.Time) []adapter.AccountType {
 		return []adapter.AccountType{"portfolio_margin"}
 	case "daily", "large":
 		if d.Profile == "daily" && d.Structure == adapter.StructureBinanceClassic {
-			return []adapter.AccountType{"spot", "funding", "um_futures", "cm_futures", "earn", adapter.TypeDualInvestment}
+			return []adapter.AccountType{"spot", "funding", "um_futures", "cm_futures", "earn", adapter.TypeDualInvestment, adapter.TypeLoans}
 		}
 		return adapter.AccountTypeIDs(d.Structure)
 	case "archived":

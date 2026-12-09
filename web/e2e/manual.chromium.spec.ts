@@ -231,6 +231,7 @@ async function fixture(page: Page, initialPoint = true) {
               balances: items,
               positions: [],
               earnPositions: [],
+              loans: [],
               dualPositions: [],
               issues: [],
             },

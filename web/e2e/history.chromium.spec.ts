@@ -285,6 +285,7 @@ async function fixture(page: Page) {
           positions: [position],
           dualPositions: [],
           earnPositions: [],
+          loans: [],
           issues: [],
         },
       });

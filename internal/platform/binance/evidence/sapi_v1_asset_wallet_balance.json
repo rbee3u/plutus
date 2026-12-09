@@ -1,6 +1,6 @@
 {
   "source": "recorded",
-  "recordedAt": "2026-09-30T17:02:30.782555Z",
+  "recordedAt": "2026-12-09T02:36:15.010021Z",
   "request": {
     "service": "spot",
     "method": "GET",
@@ -13,17 +13,17 @@
   "body": [
     {
       "activate": true,
-      "balance": "25.00131525",
+      "balance": "12.8830382",
       "walletName": "Spot"
     },
     {
       "activate": true,
-      "balance": "0.1",
+      "balance": "0.1325452",
       "walletName": "Funding"
     },
     {
       "activate": true,
-      "balance": "5493.01835856",
+      "balance": "3865.32645442",
       "walletName": "Cross Margin (PM)"
     },
     {
@@ -33,17 +33,17 @@
     },
     {
       "activate": true,
-      "balance": "12.00659782",
+      "balance": "0",
       "walletName": "USDⓈ-M Futures (PM)"
     },
     {
       "activate": true,
-      "balance": "-0.66886122",
+      "balance": "0",
       "walletName": "COIN-M Futures (PM)"
     },
     {
       "activate": true,
-      "balance": "50.97930024",
+      "balance": "16032.01208993",
       "walletName": "Earn"
     },
     {
@@ -52,7 +52,7 @@
       "walletName": "Options"
     },
     {
-      "activate": false,
+      "activate": true,
       "balance": "0",
       "walletName": "Trading Bots"
     },

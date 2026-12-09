@@ -390,3 +390,45 @@ func TestDemoDualStagesAndRollover(t *testing.T) {
 func largeDemoIdentity() DemoIdentity {
 	return DemoIdentity{ID: "pagination-fixture", Portfolio: "default", Name: "Pagination fixture", Platform: adapter.PlatformBinance, Structure: adapter.StructureBinanceClassic, Profile: "large", Connection: "enabled"}
 }
+
+// TestDemoWalkthroughLoanPledgeIsCoherent keeps the demo's loan story true: the
+// pledged collateral is a flexible Earn holding that discloses the pledge, so the
+// Loans account carries only the debt and the demo counts the collateral once.
+func TestDemoWalkthroughLoanPledgeIsCoherent(t *testing.T) {
+	anchor := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+	d := demoByID(t, "daily-classic")
+	loans := demoReport(d, anchor, anchor, adapter.TypeLoans)
+	earn := demoReport(d, anchor, anchor, "earn")
+	if len(loans.LoanPositions) != 1 || len(loans.LoanPositions[0].CollateralAssets) != 1 {
+		t.Fatalf("loans %+v", loans.LoanPositions)
+	}
+	position := loans.LoanPositions[0]
+	if position.CollateralAssets[0].AssetSymbol != demoLoanCollateral.Symbol || position.CollateralAssets[0].Amount != demoLoanCollateral.Amount {
+		t.Fatalf("collateral %+v, want %+v", position.CollateralAssets[0], demoLoanCollateral)
+	}
+	for _, balance := range loans.Balances {
+		if balance.AssetSymbol == demoLoanCollateral.Symbol {
+			t.Fatalf("loans balances %+v must not carry the collateral", loans.Balances)
+		}
+	}
+	held := false
+	for _, balance := range earn.Balances {
+		if balance.AssetSymbol == demoLoanCollateral.Symbol && balance.Equity == demoLoanCollateral.Amount {
+			held = true
+		}
+	}
+	if !held {
+		t.Fatalf("earn balances %+v do not hold the pledge", earn.Balances)
+	}
+	disclosed := false
+	for _, p := range earn.EarnPositions {
+		for _, detail := range p.Details {
+			if detail.Label == "Pledged as loan collateral" && detail.Value != nil && *detail.Value == demoLoanCollateral.Amount {
+				disclosed = true
+			}
+		}
+	}
+	if !disclosed {
+		t.Fatalf("pledge detail missing from %+v", earn.EarnPositions)
+	}
+}

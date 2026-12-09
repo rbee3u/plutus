@@ -49,6 +49,7 @@ var platformCatalog = []platformDescriptor{
 			{ID: "funding", Name: "Funding"},
 			{ID: "earn", Name: "Earn"},
 			{ID: TypeDualInvestment, Name: "Dual investment"},
+			{ID: TypeLoans, Name: "Loans"},
 		}},
 		{ID: StructureBinancePM, Name: "Portfolio margin", AccountTypes: []AccountTypeInfo{
 			{ID: "spot", Name: "Spot"},
@@ -56,6 +57,7 @@ var platformCatalog = []platformDescriptor{
 			{ID: "funding", Name: "Funding"},
 			{ID: "earn", Name: "Earn"},
 			{ID: TypeDualInvestment, Name: "Dual investment"},
+			{ID: TypeLoans, Name: "Loans"},
 		}},
 	}},
 	{id: PlatformOKX, name: "OKX", credentialForm: okxCredentialForm(), structures: []StructureInfo{
@@ -67,6 +69,7 @@ var platformCatalog = []platformDescriptor{
 				{ID: "funding", Name: "Funding"},
 				{ID: "earn", Name: "Earn"},
 				{ID: TypeDualInvestment, Name: "Dual investment"},
+				{ID: TypeLoans, Name: "Loans"},
 			},
 			MarginModes: []MarginModeInfo{
 				{ID: MarginOKXSpot, Name: "Spot mode"},

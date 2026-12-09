@@ -36,6 +36,7 @@ WHERE account_reports.portfolio_id = ? AND account_reports.id IN (/*SLICE:ids*/?
   AND NOT EXISTS(SELECT 1 FROM futures_positions f WHERE f.portfolio_id = account_reports.portfolio_id AND f.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM earn_positions e WHERE e.portfolio_id = account_reports.portfolio_id AND e.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM dual_positions d WHERE d.portfolio_id = account_reports.portfolio_id AND d.report_id = account_reports.id)
+  AND NOT EXISTS(SELECT 1 FROM loan_positions l WHERE l.portfolio_id = account_reports.portfolio_id AND l.report_id = account_reports.id)
 `
 
 type DeleteEmptyAccountReportsParams struct {
@@ -1323,6 +1324,34 @@ type PruneReportFuturesPositionsParams struct {
 
 func (q *Queries) PruneReportFuturesPositions(ctx context.Context, arg PruneReportFuturesPositionsParams) (int64, error) {
 	query := pruneReportFuturesPositions
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.PortfolioID)
+	if len(arg.Ids) > 0 {
+		for _, v := range arg.Ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(arg.Ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	result, err := q.db.ExecContext(ctx, query, queryParams...)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const pruneReportLoanPositions = `-- name: PruneReportLoanPositions :execrows
+DELETE FROM loan_positions WHERE portfolio_id = ? AND report_id IN (/*SLICE:ids*/?) LIMIT 1000
+`
+
+type PruneReportLoanPositionsParams struct {
+	PortfolioID []byte
+	Ids         [][]byte
+}
+
+func (q *Queries) PruneReportLoanPositions(ctx context.Context, arg PruneReportLoanPositionsParams) (int64, error) {
+	query := pruneReportLoanPositions
 	var queryParams []interface{}
 	queryParams = append(queryParams, arg.PortfolioID)
 	if len(arg.Ids) > 0 {

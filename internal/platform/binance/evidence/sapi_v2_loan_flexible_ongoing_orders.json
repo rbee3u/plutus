@@ -1,0 +1,26 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-09T02:32:56.76928Z",
+  "request": {
+    "service": "spot",
+    "method": "GET",
+    "path": "/sapi/v2/loan/flexible/ongoing/orders",
+    "query": {
+      "current": "1",
+      "limit": "100"
+    }
+  },
+  "status": 200,
+  "body": {
+    "rows": [
+      {
+        "collateralAmount": "0.1",
+        "collateralCoin": "BNB",
+        "currentLTV": "0.04510202",
+        "loanCoin": "USDT",
+        "totalDebt": "2.0000132"
+      }
+    ],
+    "total": 1
+  }
+}

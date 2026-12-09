@@ -12,6 +12,7 @@ import (
 type earnHolding struct {
 	Asset              string            `json:"asset"`
 	TotalAmount        string            `json:"totalAmount"`
+	CollateralAmount   string            `json:"collateralAmount"`
 	Amount             string            `json:"amount"`
 	ProductID          string            `json:"productId"`
 	ProjectID          string            `json:"projectId"`

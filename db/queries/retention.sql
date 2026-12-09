@@ -76,6 +76,9 @@ DELETE FROM earn_positions WHERE portfolio_id = sqlc.arg(portfolio_id) AND repor
 -- name: PruneReportDualPositions :execrows
 DELETE FROM dual_positions WHERE portfolio_id = sqlc.arg(portfolio_id) AND report_id IN (sqlc.slice('ids')) LIMIT 1000;
 
+-- name: PruneReportLoanPositions :execrows
+DELETE FROM loan_positions WHERE portfolio_id = sqlc.arg(portfolio_id) AND report_id IN (sqlc.slice('ids')) LIMIT 1000;
+
 -- The page is already pin-checked under the portfolio lock. A large report can
 -- need several visits, so remove only parents whose children are all gone.
 -- name: DeleteEmptyAccountReports :exec
@@ -84,7 +87,8 @@ WHERE account_reports.portfolio_id = sqlc.arg(portfolio_id) AND account_reports.
   AND NOT EXISTS(SELECT 1 FROM balances b WHERE b.portfolio_id = account_reports.portfolio_id AND b.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM futures_positions f WHERE f.portfolio_id = account_reports.portfolio_id AND f.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM earn_positions e WHERE e.portfolio_id = account_reports.portfolio_id AND e.report_id = account_reports.id)
-  AND NOT EXISTS(SELECT 1 FROM dual_positions d WHERE d.portfolio_id = account_reports.portfolio_id AND d.report_id = account_reports.id);
+  AND NOT EXISTS(SELECT 1 FROM dual_positions d WHERE d.portfolio_id = account_reports.portfolio_id AND d.report_id = account_reports.id)
+  AND NOT EXISTS(SELECT 1 FROM loan_positions l WHERE l.portfolio_id = account_reports.portfolio_id AND l.report_id = account_reports.id);
 
 -- name: ListRemainingReportIDs :many
 SELECT id FROM account_reports WHERE portfolio_id = sqlc.arg(portfolio_id) AND id IN (sqlc.slice('ids'));

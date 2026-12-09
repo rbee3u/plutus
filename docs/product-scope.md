@@ -32,11 +32,13 @@ completed collection cycle, delivering `MEDIUM` to the warning channel and
 `HIGH` to the critical channel. They are a best-effort convenience, not a
 monitoring service, margin call, or durable notification history.
 
-Holdings has independent balances, futures, earn, and dual investment views,
-with balances as the default. Earn preserves source product granularity and
+Holdings has independent balances, futures, earn, dual investment, and loans
+views, with balances as the default. Earn preserves source product granularity and
 qualifies rates, amounts, rewards, and lifecycle stages. Options is not offered.
 Balances show a per-asset risk exposure for supported unified accounts;
-contract-only assets appear as zero-spot rows. Risk has Exposure and Config
+contract-only assets appear as zero-spot rows. Loans show platform-reported loan
+positions and LTV; LTV is never calculated, compared, or aggregated, and is not
+a risk level. Risk has Exposure and Config
 views, with Exposure as the default. Exposure shows the signed coin quantity by
 canonical asset summed across every selected account and platform, with account
 contributions, partial and unknown rows, and stale or missing coverage
@@ -61,9 +63,9 @@ and account types. Offered scope is distinct from exchange-app validation; see
 
 | Platform | Account structure (declared)  | Margin modes (observed)                                                  | Account types                                                                                                       |
 | -------- | ----------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Binance  | `Classic trading`             | None                                                                     | `Spot`, `Cross margin`, `Isolated margin`, `USDⓈ-M futures`, `COIN-M futures`, `Funding`, `Earn`, `Dual investment` |
-| Binance  | `Portfolio margin`            | None                                                                     | `Spot`, `Portfolio margin`, `Funding`, `Earn`, `Dual investment`                                                    |
-| OKX      | `Unified account`             | `Spot mode`, `Futures mode`, `Multi-currency margin`, `Portfolio margin` | `Trading`, `Funding`, `Earn`, `Dual investment`                                                                     |
+| Binance  | `Classic trading`             | None                                                                     | `Spot`, `Cross margin`, `Isolated margin`, `USDⓈ-M futures`, `COIN-M futures`, `Funding`, `Earn`, `Dual investment`, `Loans` |
+| Binance  | `Portfolio margin`            | None                                                                     | `Spot`, `Portfolio margin`, `Funding`, `Earn`, `Dual investment`, `Loans`                                            |
+| OKX      | `Unified account`             | `Spot mode`, `Futures mode`, `Multi-currency margin`, `Portfolio margin` | `Trading`, `Funding`, `Earn`, `Dual investment`, `Loans`                                                             |
 | Bybit    | `Unified Trading Account 2.0` | `Isolated margin`, `Cross margin`, `Portfolio margin`                    | `Unified`, `Funding`, `Earn`, `Dual investment`                                                                     |
 | Kraken   | `Separate wallets`            | None                                                                     | `Main`, `Multi-M`, `Coin-M`, `Derivatives holding`, `Earn`                                                          |
 | Kraken   | `Unified wallet`              | None                                                                     | `Main`, `Coin-M`, `Derivatives holding`, `Earn`                                                                     |
@@ -87,6 +89,11 @@ platform prices. Pending edits are separate from collected values. See
   totals are out of scope. Exposure history is not presented yet. Options,
   unlisted products and structures, shared portfolios, public registration, and
   manually tracked non-exchange assets are not offered.
+- Loans include only platform-reported collateralized loan products. Margin and
+  unified-account borrowings stay in their existing liability rows without an
+  LTV. Bybit Crypto Loan is not collected because its read endpoint requires
+  Spot-trade permission; Kraken reports no LTV. VIP and institutional loans are
+  not offered.
 
 Collection success, stale fallback, unknown value, report scopes, earn/dual
 completeness, exclusions, and history calculations are defined in

@@ -12,7 +12,7 @@ import (
 )
 
 func commonSamples() []string {
-	return []string{"api_v3_time", "api_v3_account", "api_v3_ticker_price", "sapi_v3_asset_getUserAsset", "sapi_v1_asset_get_funding_asset", "fapi_v1_exchangeInfo", "sapi_v1_dci_product_positions.pending", "sapi_v1_dci_product_positions.settling", "sapi_v1_dci_product_positions.refunding"}
+	return []string{"api_v3_time", "api_v3_account", "api_v3_ticker_price", "sapi_v3_asset_getUserAsset", "sapi_v1_asset_get_funding_asset", "fapi_v1_exchangeInfo", "sapi_v1_dci_product_positions.pending", "sapi_v1_dci_product_positions.settling", "sapi_v1_dci_product_positions.refunding", "sapi_v2_loan_flexible_ongoing_orders", "sapi_v2_loan_flexible_collateral_data"}
 }
 
 const (

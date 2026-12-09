@@ -1,6 +1,6 @@
 {
   "source": "recorded",
-  "recordedAt": "2026-09-30T17:02:17.362927Z",
+  "recordedAt": "2026-12-09T02:36:13.709976Z",
   "request": {
     "service": "spot",
     "method": "GET",
@@ -14,22 +14,106 @@
   "body": {
     "rows": [
       {
-        "asset": "USDT",
-        "autoSubscribe": false,
+        "asset": "ASTER",
+        "autoSubscribe": true,
         "canRedeem": true,
         "collateralAmount": "0",
-        "cumulativeBonusRewards": "6.89400775",
-        "cumulativeRealTimeRewards": "145.36961789",
-        "cumulativeTotalRewards": "153.19569468",
-        "latestAnnualPercentageRate": "0.0283661",
+        "cumulativeBonusRewards": "0",
+        "cumulativeRealTimeRewards": "0.37372505",
+        "cumulativeTotalRewards": "0.37372505",
+        "latestAnnualPercentageRate": "0.00081455",
+        "productId": "ASTER001",
+        "totalAmount": "200.26372505",
+        "yesterdayRealTimeRewards": "0.00044609"
+      },
+      {
+        "asset": "BNB",
+        "autoSubscribe": false,
+        "canRedeem": true,
+        "collateralAmount": "0.1",
+        "cumulativeBonusRewards": "0.00119947",
+        "cumulativeRealTimeRewards": "0.00076147",
+        "cumulativeTotalRewards": "0.00196094",
+        "latestAnnualPercentageRate": "0.00048779",
+        "productId": "BNB001",
+        "tierAnnualPercentageRate": {
+          "0-1BNB": "0.00120000"
+        },
+        "totalAmount": "1.91009023",
+        "yesterdayRealTimeRewards": "0.00000269"
+      },
+      {
+        "asset": "PEPE",
+        "autoSubscribe": true,
+        "canRedeem": true,
+        "collateralAmount": "0",
+        "cumulativeBonusRewards": "6039.68",
+        "cumulativeRealTimeRewards": "637.11",
+        "cumulativeTotalRewards": "6676.79",
+        "latestAnnualPercentageRate": "0.00427869",
+        "productId": "PEPE001",
+        "totalAmount": "193820.46",
+        "yesterdayRealTimeRewards": "2.36"
+      },
+      {
+        "asset": "RLUSD",
+        "autoSubscribe": true,
+        "canRedeem": true,
+        "collateralAmount": "0",
+        "cumulativeBonusRewards": "16.43773",
+        "cumulativeRealTimeRewards": "0.01653924",
+        "cumulativeTotalRewards": "16.45426924",
+        "latestAnnualPercentageRate": "0.00003676",
+        "productId": "RLUSD001",
+        "totalAmount": "8992.01125796",
+        "yesterdayRealTimeRewards": "0.00090333"
+      },
+      {
+        "asset": "U",
+        "autoSubscribe": true,
+        "canRedeem": true,
+        "collateralAmount": "0",
+        "cumulativeBonusRewards": "375.23153601",
+        "cumulativeRealTimeRewards": "34.5859987",
+        "cumulativeTotalRewards": "409.81753471",
+        "latestAnnualPercentageRate": "0.00802915",
+        "productId": "U001",
+        "totalAmount": "5983.7603506",
+        "yesterdayRealTimeRewards": "0.11961609"
+      },
+      {
+        "asset": "USDC",
+        "autoSubscribe": true,
+        "canRedeem": true,
+        "collateralAmount": "0",
+        "cumulativeBonusRewards": "210.46065689",
+        "cumulativeRealTimeRewards": "50.0463176",
+        "cumulativeTotalRewards": "260.50697449",
+        "latestAnnualPercentageRate": "0.01624517",
+        "productId": "USDC001",
+        "tierAnnualPercentageRate": {
+          "0-5000USDC": "0.03000000"
+        },
+        "totalAmount": "41.75198284",
+        "yesterdayRealTimeRewards": "0.00192559"
+      },
+      {
+        "asset": "USDT",
+        "autoSubscribe": true,
+        "canRedeem": true,
+        "collateralAmount": "0",
+        "cumulativeBonusRewards": "25.48838994",
+        "cumulativeRealTimeRewards": "45.29903269",
+        "cumulativeTotalRewards": "70.78742263",
+        "latestAnnualPercentageRate": "0.01217546",
         "productId": "USDT001",
         "tierAnnualPercentageRate": {
-          "0-1000USDT": "0.04000000"
+          "0-800USDT": "0.03000000"
         },
-        "totalAmount": "2.00110013",
-        "yesterdayRealTimeRewards": "0.00014888"
+        "totalAmount": "35.62956841",
+        "yesterdayRealTimeRewards": "0.00120748"
       }
     ],
-    "total": 1
+    "total": 7
   }
 }

@@ -3,6 +3,7 @@ package httpserver
 import (
 	"github.com/google/uuid"
 
+	"github.com/rbee3u/plutus/internal/platform/adapter"
 	"github.com/rbee3u/plutus/internal/service/financial"
 	"github.com/rbee3u/plutus/internal/service/valuation"
 	"github.com/rbee3u/plutus/internal/transport/http/api"
@@ -322,6 +323,30 @@ func toAPIDualPositionRows(rows []financial.DualPositionRow) []api.DualPositionR
 			ReportObservedAt:     r.ReportObservedAt,
 			SubscribedAt:         r.SubscribedAt,
 			Issues:               new(toAPIIssues(r.Issues)),
+		})
+	}
+	return out
+}
+
+func toAPILoanAssets(assets []adapter.LoanAsset) []api.LoanAsset {
+	out := make([]api.LoanAsset, 0, len(assets))
+	for i := range assets {
+		out = append(out, api.LoanAsset{AssetSymbol: assets[i].AssetSymbol, Amount: assets[i].Amount})
+	}
+	return out
+}
+
+func toAPILoanPositionRows(rows []financial.LoanPositionRow) []api.LoanPositionRow {
+	out := make([]api.LoanPositionRow, 0, len(rows))
+	for i := range rows {
+		r := &rows[i]
+		out = append(out, api.LoanPositionRow{
+			AccountId: r.AccountID, AccountName: r.AccountName, AccountType: r.AccountType,
+			IdentityId: r.IdentityID, IdentityName: r.IdentityName, Platform: r.Platform,
+			PositionKey: r.PositionKey, LoanAssets: toAPILoanAssets(r.LoanAssets), CollateralAssets: toAPILoanAssets(r.CollateralAssets),
+			Ltv: r.LTV, MarginCallLtv: r.MarginCallLTV, LiquidationLtv: r.LiquidationLTV,
+			Freshness: api.Freshness(r.Freshness), ReportObservedAt: r.ReportObservedAt,
+			Issues: new(toAPIIssues(r.Issues)),
 		})
 	}
 	return out

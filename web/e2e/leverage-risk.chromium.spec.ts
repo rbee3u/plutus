@@ -352,6 +352,7 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
             positions: [position(item)],
             dualPositions: [],
             earnPositions: [],
+            loans: [],
             issues: [],
           };
           return route.fulfill({ json: report });

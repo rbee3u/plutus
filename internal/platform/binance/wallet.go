@@ -159,7 +159,10 @@ func (a *Adapter) earn(ctx context.Context, c *client, prices lastPrices) (adapt
 	return adapter.AccountReport{AccountType: TypeEarn, Status: adapter.StatusSucceeded, CollectedAt: a.now(), Balances: balances, EarnPositions: earnPositions}, adapter.AccountReport{AccountType: TypeDualInvestment, Status: adapter.StatusSucceeded, CollectedAt: a.now(), Balances: dualBalances, DualPositions: positions}, nil
 }
 
-// simpleEarn adds flexible (totalAmount) and locked (amount) positions, paged by 100.
+// simpleEarn adds flexible (totalAmount plus pledged collateralAmount) and locked (amount)
+// positions, paged by 100. Binance reports a flexible position's pledged loan collateral
+// separately: the Earn wallet balance includes it while totalAmount excludes it, so the
+// position and its balance carry both parts and are never counted twice.
 func simpleEarn(ctx context.Context, c *client, totals adapter.Totals) ([]adapter.EarnPosition, error) {
 	out := []adapter.EarnPosition{}
 	for _, product := range []struct {
@@ -181,6 +184,13 @@ func simpleEarn(ctx context.Context, c *client, totals adapter.Totals) ([]adapte
 				if err != nil {
 					return nil, err
 				}
+				collateral := decimal.Zero()
+				if product.ep == epFlexibleEarn {
+					if collateral, err = adapter.Decimal(where, "collateralAmount of "+row.Asset, row.CollateralAmount); err != nil {
+						return nil, err
+					}
+					amount = decimal.Add(amount, collateral)
+				}
 				if amount.Sign() == 0 {
 					continue
 				}
@@ -190,6 +200,9 @@ func simpleEarn(ctx context.Context, c *client, totals adapter.Totals) ([]adapte
 				p, err := row.position(product.field, decimal.Format(amount))
 				if err != nil {
 					return nil, err
+				}
+				if collateral.Sign() > 0 {
+					p.AddDetail("Pledged as loan collateral", decimal.Format(collateral))
 				}
 				out = append(out, p)
 			}

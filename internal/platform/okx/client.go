@@ -44,18 +44,19 @@ func (e endpoint) String() string { return e.method + " " + e.request() }
 // Every endpoint the adapter and the recorder call. All are read-only. epDCD is the first page of
 // the dual investment order history; dcdPage builds the next ones.
 var (
-	epTime      = endpoint{http.MethodGet, "/api/v5/public/time", "", false}
-	epConfig    = endpoint{http.MethodGet, "/api/v5/account/config", "", true}
-	epBalance   = endpoint{http.MethodGet, "/api/v5/account/balance", "", true}
-	epPositions = endpoint{http.MethodGet, "/api/v5/account/positions", "", true}
-	epFunding   = endpoint{http.MethodGet, "/api/v5/asset/balances", "", true}
-	epSavings   = endpoint{http.MethodGet, "/api/v5/finance/savings/balance", "", true}
-	epStaking   = endpoint{http.MethodGet, "/api/v5/finance/staking-defi/orders-active", "", true}
-	epDCD       = endpoint{http.MethodGet, "/api/v5/finance/sfp/dcd/order-history", "limit=" + strconv.Itoa(dcdPageSize), true}
-	epValuation = endpoint{http.MethodGet, "/api/v5/asset/asset-valuation", "ccy=USDT", true}
-	epSwaps     = endpoint{http.MethodGet, "/api/v5/public/instruments", "instType=SWAP", false}
-	epFutures   = endpoint{http.MethodGet, "/api/v5/public/instruments", "instType=FUTURES", false}
-	epTickers   = endpoint{http.MethodGet, "/api/v5/market/tickers", "instType=SPOT", false}
+	epTime         = endpoint{http.MethodGet, "/api/v5/public/time", "", false}
+	epConfig       = endpoint{http.MethodGet, "/api/v5/account/config", "", true}
+	epBalance      = endpoint{http.MethodGet, "/api/v5/account/balance", "", true}
+	epPositions    = endpoint{http.MethodGet, "/api/v5/account/positions", "", true}
+	epFunding      = endpoint{http.MethodGet, "/api/v5/asset/balances", "", true}
+	epSavings      = endpoint{http.MethodGet, "/api/v5/finance/savings/balance", "", true}
+	epStaking      = endpoint{http.MethodGet, "/api/v5/finance/staking-defi/orders-active", "", true}
+	epDCD          = endpoint{http.MethodGet, "/api/v5/finance/sfp/dcd/order-history", "limit=" + strconv.Itoa(dcdPageSize), true}
+	epFlexibleLoan = endpoint{http.MethodGet, "/api/v5/finance/flexible-loan/loan-info", "", true}
+	epValuation    = endpoint{http.MethodGet, "/api/v5/asset/asset-valuation", "ccy=USDT", true}
+	epSwaps        = endpoint{http.MethodGet, "/api/v5/public/instruments", "instType=SWAP", false}
+	epFutures      = endpoint{http.MethodGet, "/api/v5/public/instruments", "instType=FUTURES", false}
+	epTickers      = endpoint{http.MethodGet, "/api/v5/market/tickers", "instType=SPOT", false}
 )
 
 const (

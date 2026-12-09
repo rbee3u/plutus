@@ -159,6 +159,8 @@ func (s *Service) AccountReport(ctx context.Context, p PortfolioContext, account
 			return s.readAccountEarn(ctx, p, view)
 		case "dual_investment":
 			return s.readAccountDual(ctx, p, view, source)
+		case "loans":
+			return s.readAccountLoans(ctx, p, view, source)
 		case "manual":
 			return view, nil
 		default:

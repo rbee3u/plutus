@@ -335,6 +335,16 @@ func assertWalkthroughReads(ctx context.Context, t *testing.T, db *sql.DB, ancho
 	if len(earn.Items) == 0 {
 		t.Fatal("Earn details lost")
 	}
+	loans, err := v.FlatLoanPositions(ctx, main, &financial.ListFilter{Limit: 200})
+	if err != nil || loans.Total == 0 {
+		t.Fatalf("Loan positions lost: %d %v", loans.Total, err)
+	}
+	if loans.Items[0].LTV == nil || loans.TotalFreshness != valuation.FreshnessFresh {
+		t.Fatalf("Loan position lost its reported LTV or freshness: %+v", loans.Items[0])
+	}
+	if len(loans.Platforms) < 2 || loans.Platforms[0] != "binance" || loans.Platforms[1] != "okx" {
+		t.Fatalf("Loan platform order: %v", loans.Platforms)
+	}
 	dual, err := v.FlatDualPositions(ctx, main, &financial.ListFilter{Limit: 200})
 	if err != nil || dual.Total != 2 {
 		t.Fatalf("healthy dual concentration: %d %v", dual.Total, err)

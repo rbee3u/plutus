@@ -37,8 +37,8 @@ export function ExposureHowItWorks({
         assets are named in the coverage notice.
       </p>
       <p>
-        Funding, earn, and dual investment principal are already in balances and are counted once.
-        Manual balances are included; pending manual edits and excluded assets are not.
+        Funding, earn, dual investment, and loan balances are already in balances and are counted
+        once. Manual balances are included; pending manual edits and excluded assets are not.
       </p>
       <p>
         A partial row sums the accounts it knows and names the rest. An unknown row is shown as —,

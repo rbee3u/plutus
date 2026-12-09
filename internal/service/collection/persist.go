@@ -232,6 +232,27 @@ func (s *Service) insertSuccessfulReport(ctx context.Context, q *sqlcgen.Queries
 		}
 	}
 
+	for i := range report.LoanPositions {
+		position := &report.LoanPositions[i]
+		if report.AccountType != adapter.TypeLoans {
+			return fmt.Errorf("%w: loan positions outside a loans account", catalog.ErrInvalid)
+		}
+		if position.PositionKey == "" || len(position.PositionKey) > 255 {
+			return fmt.Errorf("%w: loan position %q", catalog.ErrInvalid, position.PositionKey)
+		}
+		payload, err := json.Marshal(adapter.LoanPositionAssets{LoanAssets: position.LoanAssets, CollateralAssets: position.CollateralAssets})
+		if err != nil {
+			return err
+		}
+		if err := q.InsertLoanPosition(ctx, sqlcgen.InsertLoanPositionParams{
+			PortfolioID: portfolioID[:], ReportID: id[:], PositionKey: position.PositionKey,
+			Ltv: decimalColumn(position.LTV), MarginCallLtv: decimalColumn(position.MarginCallLTV), LiquidationLtv: decimalColumn(position.LiquidationLTV),
+			AssetsJson: sqljson.Column(payload),
+		}); err != nil {
+			return err
+		}
+	}
+
 	for i := range report.EarnPositions {
 		p := &report.EarnPositions[i]
 		payload, err := json.Marshal(adapter.EarnDetails{Assets: p.Assets, Rates: p.Rates, Rewards: p.Rewards, Details: p.Details, Issues: p.Problems})
