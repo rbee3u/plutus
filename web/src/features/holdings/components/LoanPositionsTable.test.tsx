@@ -32,22 +32,26 @@ function render(value: React.ReactNode) {
 }
 
 describe("Loan presentation", () => {
-  it("keeps asset and amount as separate aligned columns", () => {
+  it("puts each amount before its asset as separate columns", () => {
     const html = render(<LoanPositionsTable items={[item]} showAccount />);
-    const headers = [...html.matchAll(/<th\b[^>]*>(.*?)<\/th>/g)].map((m) => m[1]);
+    const headers = [...html.matchAll(/<th\b[^>]*>(.*?)<\/th>/g)].map((m) =>
+      m[1].replace(/<[^>]+>/g, ""),
+    );
     expect(headers).toEqual([
       "Platform",
       "Identity",
       "Account",
-      "Loan asset",
       "Loan amount",
-      "Collateral asset",
+      "Loan asset",
       "Collateral amount",
+      "Collateral asset",
       "LTV",
       "Margin call LTV",
       "Liq. LTV",
       "Issues",
     ]);
+    expect(html.indexOf("12,500")).toBeLessThan(html.indexOf("USDT"));
+    expect(html.indexOf("0.5<")).toBeLessThan(html.indexOf("BTC"));
     expect(html).toContain("USDT");
     expect(html).toContain("12,500");
     expect(html).toContain("BTC");

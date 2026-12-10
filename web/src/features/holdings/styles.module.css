@@ -470,8 +470,18 @@
 }
 
 .loanAmountLines {
-  justify-items: end;
+  justify-items: start;
   font-variant-numeric: tabular-nums;
+}
+
+/* Two-line column label; the space between the words keeps the accessible text. */
+.loanStackedHeader {
+  display: inline-block;
+  line-height: 15px;
+}
+
+.loanStackedHeader > span {
+  display: block;
 }
 
 .loanSummaryPlatforms {

@@ -681,13 +681,17 @@ small `How it works` disclosure. It has no USD total: Binance does not report a
 loan USD value, and platform collateral bases are not comparable. Healthy
 summaries show no badges; incomplete and stale states remain visible.
 
-Columns are `Platform`, `Identity`, `Account`, `Loan asset`, `Loan amount`,
-`Collateral asset`, `Collateral amount`, `LTV`, `Margin call LTV`, `Liq. LTV`,
-and `Issues`. Asset and amount are separate columns, with assets left aligned
-and amounts and percentages right aligned. A multi-asset position keeps one row
-and one line per asset in each asset/amount column; lines align across the row.
-Platforms appear as names, without letter marks. There are no row disclosures or
-detail rows.
+Columns are `Platform`, `Identity`, `Account`, `Loan amount`, `Loan asset`,
+`Collateral amount`, `Collateral asset`, `LTV`, `Margin call LTV`, `Liq. LTV`,
+and `Issues`. Each amount sits immediately left of its asset and both start at
+the column's left edge, so the leading amount lines up with the identity column
+of the tables above it and one row reads as a phrase (`16,250 USDT`). An amount
+column is only as wide as its own label allows, so the two amount labels stack
+onto two lines rather than push a pair apart; the other gaps share one width. A
+multi-asset position keeps one row and one line per asset in each amount/asset
+pair; lines align across the row. `Issues` starts where the balances table
+starts it rather than against the trailing edge. Platforms appear as names,
+without letter marks. There are no row disclosures or detail rows.
 
 LTV, margin call LTV, and liquidation LTV are shown as reported percentages. LTV
 is the only current risk value; the other two are platform thresholds. A missing
