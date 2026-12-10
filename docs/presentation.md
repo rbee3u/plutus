@@ -681,21 +681,29 @@ small `How it works` disclosure. It has no USD total: Binance does not report a
 loan USD value, and platform collateral bases are not comparable. Healthy
 summaries show no badges; incomplete and stale states remain visible.
 
-Columns are `Platform`, `Identity`, `Account`, `Loan asset`, `Loan amount`,
-`Collateral asset`, `Collateral amount`, `LTV`, `Margin call LTV`, `Liq. LTV`,
-and `Issues`. Asset and amount are separate columns, with assets left aligned
-and amounts and percentages right aligned. A multi-asset position keeps one row
-and one line per asset in each asset/amount column; lines align across the row.
-Platforms appear as names, without letter marks. There are no row disclosures or
-detail rows.
+Columns are `Platform`, `Identity`, `Account`, `Loan amount`, `Loan asset`,
+`Collateral amount`, `Collateral asset`, `LTV`, `Margin call LTV`,
+`Liquidation LTV`, and `Issues`. Amounts and the three LTV percentages are right
+aligned like the other numeric columns; asset symbols, ownership columns, and
+`Issues` are left aligned. Headers follow their data. Columns are sized in
+pixels to their labels and values: each amount ends at its column's right edge
+and its asset begins after the asset column's inset, 62 pixels later in account
+details and 52 in Holdings, so one row reads as a phrase (`16,250 USDT`).
+`Loan asset`, `Collateral asset`, and `Issues` add a left inset (50 pixels in
+account details, 40 pixels in Holdings) so their text clears the last column;
+`Issues` takes the remaining width. Holdings narrows `Identity` and `Account`
+below the other Holdings tables so every column keeps its stated width. Header
+labels stay on one line. A multi-asset position keeps one row and one line per
+asset in each amount/asset pair; lines align across the row. Platforms appear as
+names, without letter marks. There are no row disclosures or detail rows.
 
 LTV, margin call LTV, and liquidation LTV are shown as reported percentages. LTV
 is the only current risk value; the other two are platform thresholds. A missing
 value is `—`, never 0%. `How it works` defines LTV as current debt divided by
-platform collateral value, margin call LTV as the warning line, and liq. LTV as
-the forced-liquidation line, and states that Plutus neither calculates them nor
-compares them across platforms. Values are not colored by risk: the account row
-and the account-detail risk line carry the level.
+platform collateral value, margin call LTV as the warning line, and liquidation
+LTV as the forced-liquidation line, and states that Plutus neither calculates
+them nor compares them across platforms. Values are not colored by risk: the
+account row and the account-detail risk line carry the level.
 
 Expanded Loans accounts in Overview and History use the standard account-detail
 Balances table and the same Loans table without the `Platform`, `Identity`, and

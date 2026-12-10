@@ -324,6 +324,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A column takes one edge; `start` outranks the numeric column's end edge. */
+.tableWrap .alignStart {
+  text-align: start;
+}
+
+/* A text column takes the numeric edge without the numeric font. */
+.tableWrap .alignEnd {
+  text-align: end;
+}
+
 .nowrap {
   white-space: nowrap;
 }

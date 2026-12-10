@@ -63,8 +63,8 @@ export function LoansSummary({
             to add collateral or repay; it is not forced liquidation yet.
           </p>
           <p>
-            Liq. LTV is the platform’s forced-liquidation line. At or above it, the platform may
-            sell collateral to repay the loan.
+            Liquidation LTV is the platform’s forced-liquidation line. At or above it, the platform
+            may sell collateral to repay the loan.
           </p>
           <p>
             These are reported values. Plutus never calculates them or compares them across

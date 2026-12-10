@@ -32,22 +32,26 @@ function render(value: React.ReactNode) {
 }
 
 describe("Loan presentation", () => {
-  it("keeps asset and amount as separate aligned columns", () => {
+  it("puts each amount before its asset as separate columns", () => {
     const html = render(<LoanPositionsTable items={[item]} showAccount />);
-    const headers = [...html.matchAll(/<th\b[^>]*>(.*?)<\/th>/g)].map((m) => m[1]);
+    const headers = [...html.matchAll(/<th\b[^>]*>(.*?)<\/th>/g)].map((m) =>
+      m[1].replace(/<[^>]+>/g, ""),
+    );
     expect(headers).toEqual([
       "Platform",
       "Identity",
       "Account",
-      "Loan asset",
       "Loan amount",
-      "Collateral asset",
+      "Loan asset",
       "Collateral amount",
+      "Collateral asset",
       "LTV",
       "Margin call LTV",
-      "Liq. LTV",
+      "Liquidation LTV",
       "Issues",
     ]);
+    expect(html.indexOf("12,500")).toBeLessThan(html.indexOf("USDT"));
+    expect(html.indexOf("0.5<")).toBeLessThan(html.indexOf("BTC"));
     expect(html).toContain("USDT");
     expect(html).toContain("12,500");
     expect(html).toContain("BTC");
@@ -76,8 +80,60 @@ describe("Loan presentation", () => {
     expect(html).not.toContain(">Identity</th>");
     expect(html).not.toContain(">Account</th>");
     expect(html).toContain("—");
-    expect(html).not.toContain("0%");
+    expect(html).not.toContain(">0%<");
     expect(html).toContain("1 issue");
+  });
+
+  it.each([true, false])(
+    "keeps every loan header single-line and aligns numbers right, text left (%s)",
+    (showAccount) => {
+      const html = render(<LoanPositionsTable items={[item]} showAccount={showAccount} />);
+      const headerCells = [...html.matchAll(/<th\b[^>]*>(.*?)<\/th>/g)];
+      const headerTags = [...html.matchAll(/<th\b[^>]*>/g)].map((match) => match[0]);
+      const cellTags = [...html.matchAll(/<td\b[^>]*>/g)].map((match) => match[0]);
+      const headers = headerCells.map((match) => match[1].replace(/<[^>]+>/g, ""));
+      expect(headerCells[headers.indexOf("Loan amount")][1]).toBe("Loan amount");
+      expect(headerCells[headers.indexOf("Collateral amount")][1]).toBe("Collateral amount");
+      expect(headerTags).toHaveLength(showAccount ? 11 : 8);
+      expect(cellTags).toHaveLength(showAccount ? 11 : 8);
+      const numericColumns = showAccount
+        ? [false, false, false, true, false, true, false, true, true, true, false]
+        : [true, false, true, false, true, true, true, false];
+      const numericTag = (tag: string) => /numeric/.test(tag);
+      expect(headerTags.map(numericTag)).toEqual(numericColumns);
+      expect(cellTags.map(numericTag)).toEqual(numericColumns);
+      expect([...headerTags, ...cellTags].some((tag) => /alignStart|alignEnd/.test(tag))).toBe(
+        false,
+      );
+      const pad = showAccount ? "padding-inline-start:40px" : "padding-inline-start:50px";
+      expect(html.split(pad)).toHaveLength(7);
+    },
+  );
+
+  it("sizes both layouts from content in pixels", () => {
+    const columns = (html: string) =>
+      [...html.matchAll(/<col style="width:([^"]+)"/g)].map((match) => match[1]);
+    expect(columns(render(<LoanPositionsTable items={[item]} showAccount />))).toEqual([
+      "97px",
+      "85px",
+      "82px",
+      "99px",
+      "138px",
+      "127px",
+      "142px",
+      "48px",
+      "114px",
+      "114px",
+    ]);
+    expect(columns(render(<LoanPositionsTable items={[item]} />))).toEqual([
+      "100px",
+      "136px",
+      "130px",
+      "152px",
+      "104px",
+      "140px",
+      "138px",
+    ]);
   });
 
   it("keeps a multi-asset position on one row with aligned asset and amount lines", () => {

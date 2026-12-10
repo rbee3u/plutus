@@ -7,6 +7,7 @@ import type {
   BalanceRow,
   DualPositionRow,
   EarnPositionRow,
+  LoanPositionRow,
   Overview,
   PositionRow,
   IdentityList,
@@ -34,6 +35,8 @@ async function fixture(page: Page) {
     dual: [] as DualPositionRow[],
     earns: [] as EarnPositionRow[],
     includeEarn: false,
+    includeLoans: false,
+    loans: [] as LoanPositionRow[],
     chartPoints: [] as ValuationPointSummary[],
     failChartWindow: false,
     failChartPoints: false,
@@ -70,6 +73,13 @@ async function fixture(page: Page) {
     valueUsd: dual ? "0" : state.unknown ? null : state.value,
     reportedEquityUsd: dual ? "0" : state.unknown ? null : state.value,
     omitted: [],
+  });
+  const loansAccount = (): AccountValuation => ({
+    ...account(),
+    accountId: "loans",
+    accountName: "Loans",
+    accountType: "loans",
+    reportId: `${state.point}-loans`,
   });
   const overview = (): Overview => ({
     context: context(),
@@ -130,6 +140,7 @@ async function fixture(page: Page) {
                         },
                       ]
                     : []),
+                  ...(state.includeLoans ? [loansAccount()] : []),
                 ],
               },
             ],
@@ -159,15 +170,18 @@ async function fixture(page: Page) {
         );
       if (path.includes("/accounts/")) {
         const dual = path.includes("/accounts/dual/");
-        const a = path.includes("/accounts/earn/")
-          ? {
-              ...account(),
-              accountId: "earn",
-              accountName: "Earn",
-              accountType: "earn",
-              reportId: `${state.point}-earn`,
-            }
-          : account(dual);
+        const loans = path.includes("/accounts/loans/");
+        const a = loans
+          ? loansAccount()
+          : path.includes("/accounts/earn/")
+            ? {
+                ...account(),
+                accountId: "earn",
+                accountName: "Earn",
+                accountType: "earn",
+                reportId: `${state.point}-earn`,
+              }
+            : account(dual);
         if (state.detailReport) a.reportId = state.detailReport;
         await state.positionsReady;
         if (state.failPositions)
@@ -199,10 +213,10 @@ async function fixture(page: Page) {
             context: context(),
             account: a,
             balances: [balance],
-            positions: dual || a.accountType === "earn" ? [] : state.positions,
+            positions: dual || loans || a.accountType === "earn" ? [] : state.positions,
             dualPositions: dual ? state.dual : [],
             earnPositions: a.accountType === "earn" ? state.earns : [],
-            loans: [],
+            loans: loans ? state.loans : [],
             issues: [],
           },
         });
@@ -841,4 +855,83 @@ test("Overview shares earn columns without ownership and rejects mismatched repo
       .first(),
   ).toBeVisible();
   await expect(table).not.toContainText("1 ETH");
+});
+
+test("Overview Loans account uses the single-line desktop table with right-aligned numbers", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  state.includeLoans = true;
+  state.loans = [
+    {
+      accountId: "loans",
+      accountName: "Loans",
+      accountType: "loans",
+      identityId: "owner",
+      identityName: "Owner",
+      platform: "binance",
+      positionKey: "USDT/BTC",
+      loanAssets: [{ assetSymbol: "USDT", amount: "12500" }],
+      collateralAssets: [{ assetSymbol: "BTC", amount: "0.5" }],
+      ltv: "0.5742",
+      marginCallLtv: "0.75",
+      liquidationLtv: "0.83",
+      freshness: "fresh",
+      reportObservedAt: observed,
+      issues: [],
+    },
+  ];
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/p/${portfolioId}/overview`);
+  await page.getByRole("button", { name: "Expand Owner", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Expand balances and positions for Loans", exact: true })
+    .click();
+  const table = page.getByRole("table", { name: "Loan positions", exact: true });
+  await expect(table.getByText("12,500", { exact: true })).toBeVisible();
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Loan amount",
+    "Loan asset",
+    "Collateral amount",
+    "Collateral asset",
+    "LTV",
+    "Margin call LTV",
+    "Liquidation LTV",
+    "Issues",
+  ]);
+  const layout = await table.evaluate((node) => {
+    const wrap = node.parentElement!;
+    const headers = [...node.querySelectorAll("thead th")];
+    const cells = [...node.querySelectorAll("tbody td")];
+    return {
+      tableWidth: node.getBoundingClientRect().width,
+      wrapWidth: wrap.clientWidth,
+      wrapScrollWidth: wrap.scrollWidth,
+      headers: headers.map((header) => ({
+        text: (header as HTMLElement).innerText,
+        width: header.getBoundingClientRect().width,
+        scrollWidth: header.scrollWidth,
+        clientWidth: header.clientWidth,
+        align: getComputedStyle(header).textAlign,
+        paddingLeft: getComputedStyle(header).paddingLeft,
+      })),
+      cellAligns: cells.map((cell) => getComputedStyle(cell).textAlign),
+      cellPaddingLefts: cells.map((cell) => getComputedStyle(cell).paddingLeft),
+    };
+  });
+  expect(layout.tableWidth).toBe(layout.wrapWidth);
+  expect(layout.wrapScrollWidth).toBe(layout.wrapWidth);
+  const expectedWidths = [100, 136, 130, 152, 104, 140, 138, 121];
+  const aligns = ["end", "start", "end", "start", "end", "end", "end", "start"];
+  const headerPads = ["12px", "50px", "12px", "50px", "12px", "12px", "12px", "50px"];
+  expect(layout.headers).toHaveLength(expectedWidths.length);
+  layout.headers.forEach((header, index) => {
+    expect(header.text).not.toContain("\n");
+    expect(header.align).toBe(aligns[index]);
+    expect(header.paddingLeft).toBe(headerPads[index]);
+    expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+    expect(Math.abs(header.width - expectedWidths[index])).toBeLessThanOrEqual(1);
+  });
+  expect(layout.cellAligns).toEqual(aligns);
+  expect(layout.cellPaddingLefts).toEqual(headerPads);
 });

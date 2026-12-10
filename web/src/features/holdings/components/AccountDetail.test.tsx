@@ -163,38 +163,46 @@ describe("Account holding issues", () => {
     },
   );
 
-  it("renders the same loan table inside a loans account without ownership columns", () => {
-    report.kind = "loans";
-    report.loans = [
-      {
-        accountId: "account",
-        accountName: "Loans",
-        accountType: "loans",
-        identityId: "identity",
-        identityName: "Owner",
-        platform: "binance",
-        positionKey: "USDT/BTC",
-        loanAssets: [{ assetSymbol: "USDT", amount: "12500" }],
-        collateralAssets: [{ assetSymbol: "BTC", amount: "0.50000000" }],
-        ltv: "0.5742",
-        marginCallLtv: "0.75",
-        liquidationLtv: "0.83",
-        freshness: "fresh",
-        reportObservedAt: "2026-12-08T06:30:00Z",
-        issues: [],
-      },
-    ];
-    const text = render({ ...account, accountName: "Loans", accountType: "loans" });
-    expect(text).toContain("Loans");
-    expect(text).toContain("USDT");
-    expect(text).toContain("12,500");
-    expect(text).toContain("0.5");
-    expect(text).toContain("57.42%");
-    expect(text).toContain("75%");
-    expect(text).toContain("83%");
-    expect(text).not.toContain("Platform");
-    expect(text).not.toContain("Identity");
-  });
+  it.each([false, true])(
+    "renders the same loan table inside a loans account (historical=%s)",
+    (historical) => {
+      report.kind = "loans";
+      report.loans = [
+        {
+          accountId: "account",
+          accountName: "Loans",
+          accountType: "loans",
+          identityId: "identity",
+          identityName: "Owner",
+          platform: "binance",
+          positionKey: "USDT/BTC",
+          loanAssets: [{ assetSymbol: "USDT", amount: "12500" }],
+          collateralAssets: [{ assetSymbol: "BTC", amount: "0.50000000" }],
+          ltv: "0.5742",
+          marginCallLtv: "0.75",
+          liquidationLtv: "0.83",
+          freshness: "fresh",
+          reportObservedAt: "2026-12-08T06:30:00Z",
+          issues: [],
+        },
+      ];
+      const loansAccount = { ...account, accountName: "Loans", accountType: "loans" };
+      const text = render(loansAccount, historical);
+      expect(text).toContain("Loans");
+      expect(text).toContain("USDT");
+      expect(text).toContain("12,500");
+      expect(text).toContain("0.5");
+      expect(text).toContain("57.42%");
+      expect(text).toContain("75%");
+      expect(text).toContain("83%");
+      expect(text).not.toContain("Platform");
+      expect(text).not.toContain("Identity");
+      const source = markup(loansAccount, historical);
+      expect(source).toContain(">Loan amount</th>");
+      expect(source).toContain(">Collateral amount</th>");
+      expect(source).toContain("padding-inline-start:50px");
+    },
+  );
 
   it("defaults historical reads to the point's manual state", () => {
     render({ ...account });

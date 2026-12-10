@@ -456,7 +456,7 @@
   }
 }
 
-/* Loan asset and amount are separate columns: one line per asset, aligned. */
+/* Loan amount and asset are separate columns: one line per asset, amounts end on the right. */
 .loanAssetLines,
 .loanAmountLines {
   display: grid;

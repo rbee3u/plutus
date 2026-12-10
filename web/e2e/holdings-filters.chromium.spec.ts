@@ -57,6 +57,49 @@ const earn: EarnPositionRow = {
   ],
 };
 
+const loans: LoanPositionRow[] = [
+  {
+    accountId: "loans-binance",
+    accountName: "Loans",
+    accountType: "loans",
+    identityId: bn,
+    identityName: "main",
+    platform: "binance",
+    positionKey: "USDT/BTC",
+    loanAssets: [{ assetSymbol: "USDT", amount: "16250" }],
+    collateralAssets: [{ assetSymbol: "BTC", amount: "0.5" }],
+    ltv: "0.5",
+    marginCallLtv: "0.75",
+    liquidationLtv: "0.83",
+    freshness: "fresh",
+    reportObservedAt: "2026-12-09T02:36:13Z",
+    issues: [],
+  },
+  {
+    accountId: "loans-okx",
+    accountName: "Loans",
+    accountType: "loans",
+    identityId: ok,
+    identityName: "main",
+    platform: "okx",
+    positionKey: "ord-demo-1",
+    loanAssets: [
+      { assetSymbol: "USDT", amount: "8000" },
+      { assetSymbol: "USDC", amount: "2000" },
+    ],
+    collateralAssets: [
+      { assetSymbol: "BTC", amount: "0.3" },
+      { assetSymbol: "ETH", amount: "1.84" },
+    ],
+    ltv: null,
+    marginCallLtv: "0.7374",
+    liquidationLtv: "0.8374",
+    freshness: "fresh",
+    reportObservedAt: "2026-12-09T02:37:57Z",
+    issues: [{ code: "loan_ltv_missing", detail: "The platform did not report an LTV." }],
+  },
+];
+
 test("Earn keeps multiasset products and accessible details on mobile", async ({ page }) => {
   const state = await fixture(page);
   state.earns = [earn];
@@ -112,61 +155,20 @@ test("Earn remembers its own asset search", async ({ page }) => {
 test("Loans keeps multiasset positions and reported LTV on mobile", async ({ page }) => {
   const state = await fixture(page);
   state.total = 2;
-  state.loans = [
-    {
-      accountId: "loans-binance",
-      accountName: "Loans",
-      accountType: "loans",
-      identityId: bn,
-      identityName: "main",
-      platform: "binance",
-      positionKey: "USDT/BTC",
-      loanAssets: [{ assetSymbol: "USDT", amount: "16250" }],
-      collateralAssets: [{ assetSymbol: "BTC", amount: "0.5" }],
-      ltv: "0.5",
-      marginCallLtv: "0.75",
-      liquidationLtv: "0.83",
-      freshness: "fresh",
-      reportObservedAt: "2026-12-09T02:36:13Z",
-      issues: [],
-    },
-    {
-      accountId: "loans-okx",
-      accountName: "Loans",
-      accountType: "loans",
-      identityId: ok,
-      identityName: "main",
-      platform: "okx",
-      positionKey: "ord-demo-1",
-      loanAssets: [
-        { assetSymbol: "USDT", amount: "8000" },
-        { assetSymbol: "USDC", amount: "2000" },
-      ],
-      collateralAssets: [
-        { assetSymbol: "BTC", amount: "0.3" },
-        { assetSymbol: "ETH", amount: "1.84" },
-      ],
-      ltv: null,
-      marginCallLtv: "0.7374",
-      liquidationLtv: "0.8374",
-      freshness: "fresh",
-      reportObservedAt: "2026-12-09T02:37:57Z",
-      issues: [{ code: "loan_ltv_missing", detail: "The platform did not report an LTV." }],
-    },
-  ];
+  state.loans = loans;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/p/${portfolioId}/holdings/loans`);
   await expect(page.getByRole("columnheader")).toHaveText([
     /Platform/,
     "Identity",
     "Account",
-    /Loan asset/,
     "Loan amount",
-    "Collateral asset",
+    /Loan asset/,
     "Collateral amount",
+    "Collateral asset",
     "LTV",
     "Margin call LTV",
-    "Liq. LTV",
+    "Liquidation LTV",
     "Issues",
   ]);
   await expect(page.getByRole("row")).toHaveCount(3);
@@ -180,6 +182,89 @@ test("Loans keeps multiasset positions and reported LTV on mobile", async ({ pag
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
+  expect(state.mutations).toHaveLength(0);
+});
+
+test("Loans uses single-line headers and content-sized desktop columns", async ({ page }) => {
+  const state = await fixture(page);
+  state.total = 2;
+  state.loans = loans;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/p/${portfolioId}/holdings/loans`);
+  const table = page.getByRole("table", { name: "Loan positions", exact: true });
+  await expect(table.getByText("16,250", { exact: true })).toBeVisible();
+  await expect(table.getByRole("columnheader")).toHaveText([
+    /Platform/,
+    "Identity",
+    "Account",
+    "Loan amount",
+    /Loan asset/,
+    "Collateral amount",
+    "Collateral asset",
+    "LTV",
+    "Margin call LTV",
+    "Liquidation LTV",
+    "Issues",
+  ]);
+  const layout = await table.evaluate((node) => {
+    const wrap = node.parentElement!;
+    const headers = [...node.querySelectorAll("thead th")];
+    const cells = [...node.querySelectorAll("tbody td")];
+    return {
+      tableWidth: node.getBoundingClientRect().width,
+      wrapWidth: wrap.clientWidth,
+      wrapScrollWidth: wrap.scrollWidth,
+      headers: headers.map((header) => ({
+        text: (header as HTMLElement).innerText,
+        width: header.getBoundingClientRect().width,
+        scrollWidth: header.scrollWidth,
+        clientWidth: header.clientWidth,
+        align: getComputedStyle(header).textAlign,
+        paddingLeft: getComputedStyle(header).paddingLeft,
+      })),
+      cellAligns: cells.map((cell) => getComputedStyle(cell).textAlign),
+      cellPaddingLefts: cells.map((cell) => getComputedStyle(cell).paddingLeft),
+    };
+  });
+  expect(layout.tableWidth).toBe(layout.wrapWidth);
+  expect(layout.wrapScrollWidth).toBe(layout.wrapWidth);
+  const expectedWidths = [97, 85, 82, 99, 138, 127, 142, 48, 114, 114, 112];
+  const aligns = [
+    "start",
+    "start",
+    "start",
+    "end",
+    "start",
+    "end",
+    "start",
+    "end",
+    "end",
+    "end",
+    "start",
+  ];
+  const headerPads = [
+    "12px",
+    "12px",
+    "12px",
+    "12px",
+    "40px",
+    "12px",
+    "40px",
+    "12px",
+    "12px",
+    "12px",
+    "40px",
+  ];
+  expect(layout.headers).toHaveLength(expectedWidths.length);
+  layout.headers.forEach((header, index) => {
+    expect(header.text).not.toContain("\n");
+    expect(header.align).toBe(aligns[index]);
+    expect(header.paddingLeft).toBe(headerPads[index]);
+    expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+    expect(Math.abs(header.width - expectedWidths[index])).toBeLessThanOrEqual(1);
+  });
+  expect(layout.cellAligns).toEqual([...aligns, ...aligns]);
+  expect(layout.cellPaddingLefts).toEqual([...headerPads, ...headerPads]);
   expect(state.mutations).toHaveLength(0);
 });
 

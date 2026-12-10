@@ -8,6 +8,18 @@ export interface DataColumn {
   /** Optional controls; header remains the plain column name. */
   headerContent?: ReactNode;
   numeric?: boolean;
+  /**
+   * Aligns the header and its cells to one edge. `end` shares the numeric edge
+   * without the numeric font; `start` keeps the numeric font but lets a leading
+   * amount column sit flush with the table's left edge.
+   */
+  align?: "start" | "end";
+  /**
+   * Leading padding for the header and body cells, for a column that must start
+   * where another table starts the same field. Inline so a table's cell padding
+   * shorthand does not win.
+   */
+  padStart?: string;
   /** Keeps timestamps and short codes on one line; the wrapper scrolls instead. */
   nowrap?: boolean;
   /** Explicit column width (e.g. "140px", "20%"). */
@@ -15,9 +27,12 @@ export interface DataColumn {
 }
 
 function cellClass(column: DataColumn): string | undefined {
-  const classes = [column.numeric ? styles.numeric : "", column.nowrap ? styles.nowrap : ""].filter(
-    Boolean,
-  );
+  const classes = [
+    column.numeric ? styles.numeric : "",
+    column.align === "start" ? styles.alignStart : "",
+    column.align === "end" ? styles.alignEnd : "",
+    column.nowrap ? styles.nowrap : "",
+  ].filter(Boolean);
   return classes.length > 0 ? classes.join(" ") : undefined;
 }
 
@@ -131,6 +146,7 @@ export function DataTable({
                 key={column.key}
                 scope="col"
                 className={cellClass(column)}
+                style={column.padStart ? { paddingInlineStart: column.padStart } : undefined}
                 aria-label={column.headerContent ? column.header : undefined}
               >
                 {column.headerContent ?? column.header}
@@ -152,7 +168,13 @@ export function DataTable({
                 <Fragment key={key}>
                   <tr className={rowClasses(row)} onClick={rowClick(key)}>
                     {columns.map((column) => (
-                      <td key={column.key} className={cellClass(column)}>
+                      <td
+                        key={column.key}
+                        className={cellClass(column)}
+                        style={
+                          column.padStart ? { paddingInlineStart: column.padStart } : undefined
+                        }
+                      >
                         {column.numeric && typeof row[column.key] === "string" ? (
                           <NumericText>{row[column.key] as string}</NumericText>
                         ) : (

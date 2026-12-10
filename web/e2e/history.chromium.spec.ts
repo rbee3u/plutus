@@ -3,6 +3,7 @@ import { sessionFixture } from "./support/session";
 import { expect, test, type Page } from "@playwright/test";
 import type {
   AccountValuation,
+  LoanPositionRow,
   PositionRow,
   ValuationPointSummary,
   ValueChange,
@@ -98,7 +99,36 @@ const position: PositionRow = {
   issues: [],
 };
 
-async function fixture(page: Page) {
+const loanPosition: LoanPositionRow = {
+  accountId: "00000000-0000-7000-8000-000000000102",
+  accountName: "Loans",
+  accountType: "loans",
+  identityId: "00000000-0000-7000-8000-000000000201",
+  identityName: "isn",
+  platform: "binance",
+  positionKey: "USDT/BTC",
+  loanAssets: [{ assetSymbol: "USDT", amount: "12500" }],
+  collateralAssets: [{ assetSymbol: "BTC", amount: "0.5" }],
+  ltv: "0.5742",
+  marginCallLtv: "0.75",
+  liquidationLtv: "0.83",
+  freshness: "fresh",
+  reportObservedAt: "2026-10-04T04:00:00Z",
+  issues: [],
+};
+
+async function fixture(page: Page, options: { loan?: boolean } = {}) {
+  const loanMode = options.loan ?? false;
+  const account = (): AccountValuation =>
+    loanMode
+      ? {
+          ...treeAccount,
+          accountId: "00000000-0000-7000-8000-000000000102",
+          accountName: "Loans",
+          accountType: "loans",
+          reportId: "00000000-0000-7000-8000-000000000302",
+        }
+      : treeAccount;
   const state = {
     now: initialEnd,
     count: 561,
@@ -274,18 +304,18 @@ async function fixture(page: Page) {
         ...state.summary,
       };
       await route.fulfill({ json: summary });
-    } else if (path === `${base}/accounts/${treeAccount.accountId}/report`) {
+    } else if (path === `${base}/accounts/${account().accountId}/report`) {
       const cycleId = point(560).cycleId;
       await route.fulfill({
         json: {
           context: { ...context, cycleId, evaluatedAt: point(560).evaluatedAt },
           manualOverlay: null,
-          account: treeAccount,
+          account: account(),
           balances: [],
-          positions: [position],
+          positions: loanMode ? [] : [position],
           dualPositions: [],
           earnPositions: [],
-          loans: [],
+          loans: loanMode ? [loanPosition] : [],
           issues: [],
         },
       });
@@ -297,7 +327,7 @@ async function fixture(page: Page) {
           point: {
             ...point(index),
           },
-          accounts: index === 560 ? [treeAccount] : [],
+          accounts: index === 560 ? [account()] : [],
           issues: [],
           boundaryEvents: [],
         },
@@ -368,6 +398,65 @@ test("portfolio margin detail shows real leverage after UniMMR", async ({ page }
   const positions = tree.getByRole("table", { name: "Positions of Portfolio margin" });
   await expect(positions.getByRole("columnheader", { name: "Liquidation price" })).toBeVisible();
   await expect(positions).toContainText("51,200");
+});
+
+test("historical Loans account keeps single-line columns with right-aligned numbers", async ({
+  page,
+}) => {
+  await fixture(page, { loan: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(historyPath);
+  await rawTable(page)
+    .getByRole("button", { name: /Expand the valuation point/ })
+    .first()
+    .click();
+  const tree = page.getByRole("region", { name: "Accounts", exact: true });
+  await tree
+    .getByRole("button", { name: "Expand balances and positions for Loans", exact: true })
+    .click();
+  const table = page.getByRole("table", { name: "Loan positions", exact: true });
+  await expect(table.getByText("12,500", { exact: true })).toBeVisible();
+  await expect(table.getByRole("columnheader")).toHaveText([
+    "Loan amount",
+    "Loan asset",
+    "Collateral amount",
+    "Collateral asset",
+    "LTV",
+    "Margin call LTV",
+    "Liquidation LTV",
+    "Issues",
+  ]);
+  const layout = await table.evaluate((node) => {
+    const wrap = node.parentElement!;
+    const headers = [...node.querySelectorAll("thead th")];
+    const cells = [...node.querySelectorAll("tbody td")];
+    return {
+      tableWidth: node.getBoundingClientRect().width,
+      wrapWidth: wrap.clientWidth,
+      wrapScrollWidth: wrap.scrollWidth,
+      headers: headers.map((header) => ({
+        text: (header as HTMLElement).innerText,
+        scrollWidth: header.scrollWidth,
+        clientWidth: header.clientWidth,
+        align: getComputedStyle(header).textAlign,
+        paddingLeft: getComputedStyle(header).paddingLeft,
+      })),
+      cellAligns: cells.map((cell) => getComputedStyle(cell).textAlign),
+      cellPaddingLefts: cells.map((cell) => getComputedStyle(cell).paddingLeft),
+    };
+  });
+  expect(layout.tableWidth).toBeLessThanOrEqual(layout.wrapWidth);
+  expect(layout.wrapScrollWidth).toBeLessThanOrEqual(layout.wrapWidth);
+  const aligns = ["end", "start", "end", "start", "end", "end", "end", "start"];
+  const headerPads = ["12px", "50px", "12px", "50px", "12px", "12px", "12px", "50px"];
+  for (const [index, header] of layout.headers.entries()) {
+    expect(header.text).not.toContain("\n");
+    expect(header.align).toBe(aligns[index]);
+    expect(header.paddingLeft).toBe(headerPads[index]);
+    expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+  }
+  expect(layout.cellAligns).toEqual(aligns);
+  expect(layout.cellPaddingLefts).toEqual(headerPads);
 });
 
 test("561 raw points are paged independently of the curve and closes", async ({ page }) => {
