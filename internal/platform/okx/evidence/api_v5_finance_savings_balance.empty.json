@@ -1,0 +1,15 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-10T03:08:29.35099Z",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/finance/savings/balance"
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "data": [],
+    "msg": ""
+  }
+}

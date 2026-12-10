@@ -1,0 +1,26 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official OKX Agent Trade Kit response contract for offline tests; values are illustrative. The default sample is empty so unrelated tests see no fixed holdings.",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/finance/simple-earn-fixed/order-list"
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "msg": "",
+    "data": [
+      {
+        "reqId": "12345",
+        "ccy": "USDT",
+        "amt": "47.12",
+        "rate": "0.045",
+        "term": "14D",
+        "state": "earning",
+        "accruedInterest": "0.08",
+        "cTime": "1796783877012"
+      }
+    ]
+  }
+}

@@ -202,5 +202,5 @@ func checkEarn(ctx context.Context, c *client, balances []adapter.Balance, price
 		}
 		valued = decimal.Add(valued, equity)
 	}
-	return adapter.CheckEarnComplete(adapter.PlatformBybit, valued, balances, prices.usd)
+	return adapter.CheckEarnComplete(adapter.PlatformBybit, valued, balances, prices.usd, nil)
 }

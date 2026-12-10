@@ -2,6 +2,7 @@ package okx
 
 import (
 	"context"
+	"fmt"
 	"math/big"
 	"strings"
 
@@ -10,14 +11,18 @@ import (
 )
 
 // earn maps the earn bucket, one balance per coin: Simple Earn flexible
-// balances, the principal of active on-chain earn orders, and the principal of
+// balances, the principal of pending, earning, and expired Simple Earn fixed
+// orders, the principal of active on-chain earn orders, and the principal of
 // dual investment orders still invested. An empty amount fails the account.
 // ETH and SOL staking are deliberately not collected: OKX reports those
 // balances account-wide, and the BETH and OKSOL coins they produce are already
-// held in the trading or funding account. Last, the earn check compares the
-// balances with OKX's own valuation of earn (ADR 0005), so unitemized value
-// fails selected earn and dual accounts instead of vanishing.
-func (a *Adapter) earn(ctx context.Context, c *client, usdPrice func(symbol string) (*big.Rat, bool)) (adapter.AccountReport, adapter.AccountReport, error) {
+// held in the trading or funding account. OKX also includes pledged Flexible
+// Loan collateral in its earn valuation; that value belongs to the Loans
+// account, so the check treats the reported collateral as already itemized.
+// Last, the earn check compares the balances with OKX's own valuation of earn
+// (ADR 0005), so unitemized value fails selected earn and dual accounts instead
+// of vanishing.
+func (a *Adapter) earn(ctx context.Context, c *client, usdPrice func(symbol string) (*big.Rat, bool), readLoans func(context.Context) ([]flexibleLoanOrder, error)) (adapter.AccountReport, adapter.AccountReport, error) {
 	totals := adapter.Totals{}
 	earnPositions := []adapter.EarnPosition{}
 	var savings []savingsBalance
@@ -34,6 +39,34 @@ func (a *Adapter) earn(ctx context.Context, c *client, usdPrice func(symbol stri
 		}
 		if amount.Sign() != 0 {
 			earnPositions = append(earnPositions, savings[i].position(decimal.Format(amount)))
+		}
+	}
+	var fixed []fixedOrder
+	if err := c.call(ctx, epFixedEarn, &fixed); err != nil {
+		return adapter.AccountReport{}, adapter.AccountReport{}, err
+	}
+	for i := range fixed {
+		order := &fixed[i]
+		switch order.State {
+		case "pending", "earning", "expired":
+		case "settled", "cancelled":
+			continue
+		default:
+			return adapter.AccountReport{}, adapter.AccountReport{}, adapter.NewError(adapter.ClassNormalization,
+				fmt.Sprintf("%s: undocumented Simple Earn fixed state %q.", epFixedEarn, order.State))
+		}
+		if strings.TrimSpace(order.ReqID) == "" {
+			return adapter.AccountReport{}, adapter.AccountReport{}, adapter.Malformed(epFixedEarn.String(), "the order id")
+		}
+		amount, err := adapter.Decimal(epFixedEarn.String(), "amt of "+order.Ccy, order.Amt)
+		if err != nil {
+			return adapter.AccountReport{}, adapter.AccountReport{}, err
+		}
+		if err := totals.Add(epFixedEarn.String(), order.Ccy, amount); err != nil {
+			return adapter.AccountReport{}, adapter.AccountReport{}, err
+		}
+		if amount.Sign() != 0 {
+			earnPositions = append(earnPositions, order.position(decimal.Format(amount)))
 		}
 	}
 	var staking []stakingOrder
@@ -66,6 +99,10 @@ func (a *Adapter) earn(ctx context.Context, c *client, usdPrice func(symbol stri
 	if err != nil {
 		return adapter.AccountReport{}, adapter.AccountReport{}, err
 	}
+	loanOrders, err := readLoans(ctx)
+	if err != nil {
+		return adapter.AccountReport{}, adapter.AccountReport{}, err
+	}
 	balances := totals.Balances()
 	if err := adapter.CheckEarnPositions(earnPositions, balances); err != nil {
 		return adapter.AccountReport{}, adapter.AccountReport{}, err
@@ -83,7 +120,7 @@ func (a *Adapter) earn(ctx context.Context, c *client, usdPrice func(symbol stri
 	if err != nil {
 		return adapter.AccountReport{}, adapter.AccountReport{}, err
 	}
-	if err := adapter.CheckEarnComplete(adapter.PlatformOKX, valuation, combined, usdPrice); err != nil {
+	if err := adapter.CheckEarnComplete(adapter.PlatformOKX, valuation, combined, usdPrice, collateralUSD(loanOrders)); err != nil {
 		return adapter.AccountReport{}, adapter.AccountReport{}, err
 	}
 	return adapter.AccountReport{AccountType: TypeEarn, Status: adapter.StatusSucceeded, CollectedAt: a.now(), Balances: balances, EarnPositions: earnPositions}, adapter.AccountReport{AccountType: TypeDualInvestment, Status: adapter.StatusSucceeded, CollectedAt: a.now(), Balances: dualBalances, DualPositions: positions}, nil

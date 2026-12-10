@@ -1,0 +1,29 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-10T03:08:33.235454Z",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/asset/asset-valuation",
+    "query": {
+      "ccy": "USDT"
+    }
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "data": [
+      {
+        "details": {
+          "classic": "0",
+          "earn": "47.27",
+          "funding": "2",
+          "trading": "7474.32"
+        },
+        "totalBal": "7523.59000000",
+        "ts": "1796872113403"
+      }
+    ],
+    "msg": ""
+  }
+}

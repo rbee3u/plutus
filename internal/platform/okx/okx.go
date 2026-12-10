@@ -173,8 +173,20 @@ func (a *Adapter) Collect(ctx context.Context, creds adapter.Credentials, struct
 	// Read prices before reports to satisfy at-or-before valuation lookup.
 	lookup, pricedAt := a.tickers(ctx, c)
 	usdPrice := func(symbol string) (*big.Rat, bool) { return adapter.USDPrice(symbol, quotes, lookup) }
+	// Flexible loan collateral also appears in OKX's earn valuation, so the
+	// Earn check and the Loans account share one read.
+	var loanOrders []flexibleLoanOrder
+	var loanErr error
+	loansRead := false
+	readLoans := func(ctx context.Context) ([]flexibleLoanOrder, error) {
+		if !loansRead {
+			loanOrders, loanErr = readFlexibleLoans(ctx, c)
+			loansRead = true
+		}
+		return loanOrders, loanErr
+	}
 	earnPair := adapter.CollectEarnPair(func(ctx context.Context) (adapter.AccountReport, adapter.AccountReport, error) {
-		return a.earn(ctx, c, usdPrice)
+		return a.earn(ctx, c, usdPrice, readLoans)
 	})
 	reports, err := adapter.CollectAccounts(ctx, accounts, a.now, func(ctx context.Context, accountType adapter.AccountType) (adapter.AccountReport, error) {
 		switch accountType {
@@ -185,7 +197,11 @@ func (a *Adapter) Collect(ctx context.Context, creds adapter.Credentials, struct
 		case TypeEarn, TypeDualInvestment:
 			return earnPair(ctx, accountType)
 		case TypeLoans:
-			return a.loans(ctx, c)
+			orders, err := readLoans(ctx)
+			if err != nil {
+				return adapter.AccountReport{}, err
+			}
+			return a.loans(orders)
 		default:
 			return adapter.AccountReport{}, adapter.UnknownAccountType(adapter.PlatformOKX, structure, accountType)
 		}

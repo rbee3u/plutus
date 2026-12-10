@@ -1,0 +1,15 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official response contract for offline tests; values and combinations are illustrative. See the Platform sample inventory.",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/finance/simple-earn-fixed/order-list"
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "msg": "",
+    "data": []
+  }
+}

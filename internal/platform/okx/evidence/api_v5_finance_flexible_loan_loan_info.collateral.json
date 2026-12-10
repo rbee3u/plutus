@@ -1,0 +1,40 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-10T03:08:32.394045Z",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/finance/flexible-loan/loan-info"
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "data": [
+      {
+        "collateralData": [
+          {
+            "amt": "0.00100545",
+            "ccy": "BTC"
+          }
+        ],
+        "collateralNotionalUsd": "48.2897888",
+        "curLTV": "0.0415",
+        "liqLTV": "0.9795",
+        "loanData": [
+          {
+            "amt": "2.00019765",
+            "ccy": "USDT"
+          }
+        ],
+        "loanNotionalUsd": "1.9966623",
+        "marginCallLTV": "0.8795",
+        "ordId": "2612090854216717",
+        "riskWarningData": {
+          "instId": "BTC/USDT",
+          "liqPx": "2072.58382611"
+        }
+      }
+    ],
+    "msg": ""
+  }
+}

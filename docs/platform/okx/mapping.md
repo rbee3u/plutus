@@ -46,18 +46,18 @@ checks are in [OKX verification](./verification.md).
 
 ## Endpoints
 
-| Use                                                                 | Endpoint                                                                                                                                     | Signed | OKX limit                |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------ |
-| Clock sync                                                          | `GET /api/v5/public/time`                                                                                                                    | No     | 10 / 2 s per IP          |
-| Validate, and the margin mode read that starts every collection run | `GET /api/v5/account/config`                                                                                                                 | Yes    | 5 / 2 s                  |
-| `trading`                                                           | `GET /api/v5/account/balance`, `GET /api/v5/account/positions`                                                                               | Yes    | 10 / 2 s each            |
-| Futures contracts                                                   | `GET /api/v5/public/instruments?instType=SWAP` and `?instType=FUTURES`, fetched only for open positions and cached in process for one hour   | No     | 20 / 2 s per IP and type |
-| `funding`                                                           | `GET /api/v5/asset/balances`                                                                                                                 | Yes    | 6 / s                    |
-| `earn`                                                              | `GET /api/v5/finance/savings/balance` (6 / s), `GET /api/v5/finance/staking-defi/orders-active` (3 / s)                                      | Yes    | As listed, per user ID   |
-| `dual_investment`                                                   | `GET /api/v5/finance/sfp/dcd/order-history?limit=100` and its next pages `?endId=<ordId>&limit=100`                                          | Yes    | 1 / s per user ID        |
-| `loans`                                                             | `GET /api/v5/finance/flexible-loan/loan-info`                                                                                                | Yes    | 5 / 2 s per user ID      |
-| Combined earn/dual completeness                                     | `GET /api/v5/asset/asset-valuation?ccy=USDT`                                                                                                 | Yes    | 1 / s per user ID        |
-| Prices                                                              | `GET /api/v5/market/tickers?instType=SPOT` (every spot pair in one call, fetched before the account calls so its time precedes every report) | No     | 20 / 2 s per IP          |
+| Use                                                                 | Endpoint                                                                                                                                                            | Signed | OKX limit                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------ |
+| Clock sync                                                          | `GET /api/v5/public/time`                                                                                                                                           | No     | 10 / 2 s per IP          |
+| Validate, and the margin mode read that starts every collection run | `GET /api/v5/account/config`                                                                                                                                        | Yes    | 5 / 2 s                  |
+| `trading`                                                           | `GET /api/v5/account/balance`, `GET /api/v5/account/positions`                                                                                                      | Yes    | 10 / 2 s each            |
+| Futures contracts                                                   | `GET /api/v5/public/instruments?instType=SWAP` and `?instType=FUTURES`, fetched only for open positions and cached in process for one hour                          | No     | 20 / 2 s per IP and type |
+| `funding`                                                           | `GET /api/v5/asset/balances`                                                                                                                                        | Yes    | 6 / s                    |
+| `earn`                                                              | `GET /api/v5/finance/savings/balance` (6 / s), `GET /api/v5/finance/simple-earn-fixed/order-list` (3 / s), `GET /api/v5/finance/staking-defi/orders-active` (3 / s) | Yes    | As listed, per user ID   |
+| `dual_investment`                                                   | `GET /api/v5/finance/sfp/dcd/order-history?limit=100` and its next pages `?endId=<ordId>&limit=100`                                                                 | Yes    | 1 / s per user ID        |
+| `loans`                                                             | `GET /api/v5/finance/flexible-loan/loan-info` (shared with the Earn check)                                                                                          | Yes    | 5 / 2 s per user ID      |
+| Combined earn/dual completeness                                     | `GET /api/v5/asset/asset-valuation?ccy=USDT`                                                                                                                        | Yes    | 1 / s per user ID        |
+| Prices                                                              | `GET /api/v5/market/tickers?instType=SPOT` (every spot pair in one call, fetched before the account calls so its time precedes every report)                        | No     | 20 / 2 s per IP          |
 
 Signed requests carry four headers:
 
@@ -72,7 +72,7 @@ corrected by the offset to OKX server time. The offset is measured before the
 first signed call, and again after a `50102` or `50112` answer, which is then
 retried once.
 
-With all four accounts selected, a collection run makes eight signed calls, plus
+With all four accounts selected, a collection run makes ten signed calls, plus
 one for each further page of dual investment history. It also makes one to four
 public calls:
 
@@ -138,13 +138,18 @@ Missing or nonpositive denominators produce null.
 `funding` reads `asset/balances`: `AssetSymbol` from `ccy`, `equity` from `bal`,
 and `available_to_withdraw` from `availBal`.
 
-`earn` has one row per coin, summing two sources:
+`earn` has one row per coin, summing three sources:
 
-- Simple Earn `amt`;
+- Simple Earn flexible `amt`;
+- Simple Earn fixed order `amt`, for pending, earning, and expired orders;
 - on-chain earn `investData[].amt`.
 
 Dual principal is summed separately in `dual_investment` (see
 [dual investment](#dual-investment)).
+
+Pledged Flexible Loan collateral is not an earn balance: it is carried by
+`loans`, but OKX includes its value in `details.earn`, so the Earn check treats
+that known value as already itemized by Loans.
 
 The other `funding` and `earn` columns are null. OKX gives no full coin names,
 so `name` is never mapped.
@@ -165,15 +170,22 @@ Mapping rules:
   `normalization`, naming the coin. Read as zero, it would drop the coin under
   the complete set rule. The other fields may be empty and then stay null.
 - **Zero rows.** Rows whose numeric fields are all zero are dropped.
-- **Simple Earn.** `amt` already includes `loanAmt` and `pendingAmt` and is used
-  alone.
+- **Simple Earn flexible.** `amt` already includes `loanAmt` and `pendingAmt`
+  and is used alone.
+- **Simple Earn fixed.** Each `order-list` row is one position. `amt` is its
+  principal; `accruedInterest` is unpaid interest and stays a descriptive
+  pending reward, never additional equity. `pending`, `earning`, and `expired`
+  orders still hold principal, so they count. `settled` and `cancelled` orders
+  have returned it, so they do not. Any other state fails the account with
+  `normalization` instead of guessing. The path is not in the public API
+  reference; the official OKX Agent Trade Kit CLI supplies its contract.
 - **ETH and SOL staking** (`finance/staking-defi/eth/balance`, `/sol/balance`)
   are not collected. OKX reports those balances account-wide, and the BETH and
   OKSOL they produce are ordinary coins already held in `trading` or `funding`.
   Collecting them again would count them twice.
-- **Products without a holdings endpoint** are not itemized: Simple Earn fixed,
-  Shark Fin, Snowball, Seagull, Price Lock, Jumpstart, BTC staking, Stable
-  Rewards, and OKUSD. Value that OKX counts in its earn valuation trips the
+- **Products the adapter does not itemize** are not counted: Shark Fin,
+  Snowball, Seagull, Price Lock, Jumpstart, BTC staking, Stable Rewards, and
+  OKUSD. Value that OKX counts in its earn valuation trips the
   [earn check](#earn-check).
 - **Not mapped:**
   - `trading`: `cashBal`, `disEq`, `eqUsd`, `isoEq`, `frozenBal`, `ordFrozen`,
@@ -280,6 +292,13 @@ counts as USD
 ([valuation policy](../../adr/0003-valuation-and-asset-policy.md)), the quote
 the balances are priced in.
 
+OKX's earn bucket also includes pledged Flexible Loan collateral. The adapter
+reuses the Flexible Loan read and passes its reported `collateralNotionalUsd` to
+the check as value already itemized by the Loans account. A shortfall within 3%
+of that collateral (at least 1 USD) is accepted, because OKX values collateral
+with a discount and liquidation penalty. A larger remainder still fails as an
+unread earn product.
+
 ## Loans
 
 `loans` is a selected account. Each Flexible Loan order becomes one position:
@@ -302,9 +321,11 @@ pledged BTC was absent from
 matched the unpledged funding balance, so carrying the collateral here counts it
 once
 ([loan order](../../../internal/platform/okx/evidence/api_v5_finance_flexible_loan_loan_info.json)).
-Balances net per coin: collateral is positive equity, debt is negative equity
-with a positive liability. A coin on both sides nets in equity while retaining
-both position sides. The adapter never derives LTV from `loanNotionalUsd` or
+The pledged value still appears in OKX's earn bucket, which is why the shared
+Earn check reconciles it against this account instead of failing Earn. Balances
+net per coin: collateral is positive equity, debt is negative equity with a
+positive liability. A coin on both sides nets in equity while retaining both
+position sides. The adapter never derives LTV from `loanNotionalUsd` or
 `collateralNotionalUsd`; the recorded `curLTV` equalled the order's own
 `loanNotionalUsd` over `collateralNotionalUsd`, so the value is order-scoped.
 

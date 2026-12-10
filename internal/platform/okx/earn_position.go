@@ -25,6 +25,29 @@ func (r *savingsBalance) position(amount string) adapter.EarnPosition {
 	return p
 }
 
+type fixedOrder struct {
+	ReqID           string `json:"reqId"`
+	Ccy             string `json:"ccy"`
+	Amt             string `json:"amt"`
+	Rate            string `json:"rate"`
+	Term            string `json:"term"`
+	State           string `json:"state"`
+	AccruedInterest string `json:"accruedInterest"`
+	CTime           string `json:"cTime"`
+}
+
+func (r *fixedOrder) position(amount string) adapter.EarnPosition {
+	p := adapter.NewEarnPosition("fixed:"+r.ReqID, "fixed", "position", "principal")
+	p.ProductName = adapter.OptionalText("Simple Earn Fixed")
+	p.Status = adapter.OptionalText(map[string]string{"pending": "Pending", "earning": "Earning", "expired": "Expired"}[r.State])
+	p.SubscribedAt = p.Millis("Subscription time", r.CTime)
+	p.AddRate(r.Rate, "apr", "reported", "Fixed APR", nil)
+	p.AddDetail("Term", r.Term)
+	p.AddReward(r.Ccy, r.AccruedInterest, "pending")
+	p.Assets = append(p.Assets, adapter.EarnAmount{AssetSymbol: r.Ccy, Amount: amount})
+	return p
+}
+
 type stakingOrder struct {
 	ID         string `json:"ordId"`
 	ProductID  string `json:"productId"`

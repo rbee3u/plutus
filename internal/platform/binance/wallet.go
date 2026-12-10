@@ -328,5 +328,5 @@ func checkEarn(ctx context.Context, c *client, balances []adapter.Balance, price
 		}
 		valuation = value
 	}
-	return adapter.CheckEarnComplete(adapter.PlatformBinance, valuation, balances, prices.usd)
+	return adapter.CheckEarnComplete(adapter.PlatformBinance, valuation, balances, prices.usd, nil)
 }

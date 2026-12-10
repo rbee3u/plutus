@@ -8,7 +8,7 @@ func TestPublicManualPricesWithoutCredentials(t *testing.T) {
 	if err != nil || len(prices) != 1 || prices[0].CanonicalAssetSymbol != "BTC" {
 		t.Fatalf("public prices %+v %v", prices, err)
 	}
-	for _, ep := range []endpoint{epConfig, epBalance, epPositions, epFunding, epSavings, epStaking, epDCD, epFlexibleLoan, epValuation} {
+	for _, ep := range []endpoint{epConfig, epBalance, epPositions, epFunding, epSavings, epFixedEarn, epStaking, epDCD, epFlexibleLoan, epValuation} {
 		if r.count(ep) > 0 {
 			t.Fatal("private call", ep)
 		}

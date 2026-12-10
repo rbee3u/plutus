@@ -7,8 +7,11 @@ Current evidence and pending exchange-app checks. See the
 
 ## Current evidence
 
-**20 reviewed responses**, recorded and owner-reviewed on 2026-10-01: 12
-PM/shared, three MCM, three futures, and two borrowing-enabled Spot responses.
+**28 reviewed responses**: 20 recorded and owner-reviewed on 2026-10-01 (12
+PM/shared, three MCM, three futures, and two borrowing-enabled Spot responses),
+one Flexible Loan response recorded and reviewed on 2026-12-09, and seven
+loan-collateral responses recorded and reviewed on 2026-12-10 from a
+Multi-currency margin account (`acctLv` 3, `long_short_mode`, read-only).
 Configuration directly observes `acctLv` 4, 3, 2, and 1 respectively and
 read-only permissions. Main-account ownership remains owner-declared.
 
@@ -34,15 +37,27 @@ not proof of all account/mode combinations.
 - Savings has USDT/USDC; dual history includes both LIVE directions and SETTLED
   fields. On-chain earn observes only `state=8`. Funding includes BETH, which
   does not imply another ETH staking balance.
+- A 2026-12-10 owner-authorized recording showed `details.earn` 47.27 USD while
+  Simple Earn flexible, Simple Earn fixed, on-chain earn, and dual investment
+  were empty. Flexible Loan collateral was 0.00100545 BTC with
+  `collateralNotionalUsd` 48.29 USD. OKX therefore includes pledged loan
+  collateral in its earn bucket; the Earn check reconciles it against the Loans
+  account. The promoted group also records an empty Simple Earn fixed order
+  list, an empty flexible balance, empty on-chain and dual histories, and a
+  funding balance of 2 USDT.
 
 ## Sanitation and replacements
 
 Configuration UID, mainUID, IP, and label are masked. Market trimming preserves
 whole rows, original counts, and held futures contracts. No accepted evidence
-was replaced. Corrected futures positions replaced a temporary candidate missing
-SHORT before promotion; the accepted balance predates the added SHORT and is not
-a matching snapshot. Responses from separate requests are not an atomic
-aggregate proof.
+was replaced. The 2026-12-10 group promotes the empty earn products, funding,
+loan, and valuation responses; the account configuration and trading balance
+from the same recording were not promoted because they add no coverage. The
+promoted files were scanned for identity, credential, IPv4, and 18-digit
+account-id patterns. Corrected futures positions replaced a temporary candidate
+missing SHORT before promotion; the accepted balance predates the added SHORT
+and is not a matching snapshot. Responses from separate requests are not an
+atomic aggregate proof.
 
 ## Remaining gaps
 
@@ -53,6 +68,13 @@ aggregate proof.
   unobserved contract settings remain gaps.
 - On-chain earn lifecycle states beyond the observed state and difficult
   pagination, transient, and refusal responses remain gaps.
+- Simple Earn fixed uses the official OKX Agent Trade Kit CLI's
+  `simple-earn-fixed/order-list` contract. The promoted 2026-12-10 response is
+  empty, so non-empty orders, order retention, undocumented states, and whether
+  OKX's earn valuation includes accrued interest remain unobserved.
+- The promoted 2026-12-10 Flexible Loan response confirms BTC collateral in the
+  earn bucket. Multi-asset collateral, non-BTC discount tiers, and the exact
+  collateral valuation basis remain unobserved.
 - Futures mode's perpetual samples do not imply observed delivery positions in
   that mode. Exchange-app comparison and complete asset-total reconciliation
   remain pending.
@@ -138,6 +160,9 @@ settings do not limit an interface's applicability.
   ccy=USDT; earn/funding/trading totals, no aggregate reconciliation. The
   2026-12-09 re-record shows a funding total that matches the unpledged balance
   and not the pledged loan collateral.
+  [collateral variant](../../../internal/platform/okx/evidence/api_v5_asset_asset_valuation.collateral.json);
+  2026-12-10: earn 47.27, funding 2, trading 7474.32, total 7523.59; the earn
+  value matches the pledged BTC, not an earn product.
 
 ### [`v5: GET /api/v5/asset/balances`](https://www.okx.com/docs-v5/en/#funding-account-rest-api-get-balance)
 
@@ -146,7 +171,9 @@ settings do not limit an interface's applicability.
 - Recorded:
   [sample](../../../internal/platform/okx/evidence/api_v5_asset_balances.json);
   two nonzero balances after the 2026-12-09 re-record; BTC `bal` excludes the
-  pledged loan collateral and `frozenBal` stays zero
+  pledged loan collateral and `frozenBal` stays zero.
+  [collateral variant](../../../internal/platform/okx/evidence/api_v5_asset_balances.collateral.json);
+  2026-12-10: USDT 2 only; the pledged BTC is absent from funding.
 
 ### [`v5: GET /api/v5/finance/flexible-loan/loan-info`](https://www.okx.com/docs-v5/en/#financial-product-flexible-loan-get-loan-information)
 
@@ -157,6 +184,10 @@ settings do not limit an interface's applicability.
   — One order `2612090854216717`: USDT debt 2.00000732 against 0.00005545 BTC,
   `curLTV` 0.7768, `marginCallLTV` 0.8795, `liqLTV` 0.9795, plus
   `riskWarningData`.
+  [collateral variant](../../../internal/platform/okx/evidence/api_v5_finance_flexible_loan_loan_info.collateral.json);
+  2026-12-10: one order with USDT debt 2.00019765 against 0.00100545 BTC,
+  `collateralNotionalUsd` 48.2897888, and `curLTV` 0.0415. The pledged value
+  appears in the earn valuation above.
 
 ### [`v5: GET /api/v5/finance/savings/balance`](https://www.okx.com/docs-v5/en/#financial-product-simple-earn-flexible-get-saving-balance)
 
@@ -164,7 +195,20 @@ settings do not limit an interface's applicability.
   [sample](../../../internal/platform/okx/testdata/api_v5_finance_savings_balance.json).
 - Recorded:
   [sample](../../../internal/platform/okx/evidence/api_v5_finance_savings_balance.json);
-  USDT/USDC flexible principal, earnings, loan/pending amounts
+  USDT/USDC flexible principal, earnings, loan/pending amounts.
+  [empty variant](../../../internal/platform/okx/evidence/api_v5_finance_savings_balance.empty.json);
+  2026-12-10: no flexible balance.
+
+### `v5: GET /api/v5/finance/simple-earn-fixed/order-list`
+
+- Synthetic:
+  [sample](../../../internal/platform/okx/testdata/api_v5_finance_simple_earn_fixed_order_list.sample.json).
+- Recorded:
+  [empty](../../../internal/platform/okx/evidence/api_v5_finance_simple_earn_fixed_order_list.json);
+  2026-12-10: no fixed orders. The response contract and rate limit come from
+  the
+  [official OKX Agent Trade Kit CLI](https://github.com/okx/agent-skills/blob/master/skills/okx-cex-earn/SKILL.md);
+  non-empty orders and exchange-app reconciliation remain open.
 
 ### [`v5: GET /api/v5/finance/sfp/dcd/order-history`](https://www.okx.com/docs-v5/en/#financial-product-dual-investment-get-order-history)
 
@@ -173,7 +217,9 @@ settings do not limit an interface's applicability.
   [put](../../../internal/platform/okx/testdata/api_v5_finance_sfp_dcd_order_history.put.json).
 - Recorded:
   [sample](../../../internal/platform/okx/evidence/api_v5_finance_sfp_dcd_order_history.json);
-  limit=100; LIVE Buy Low/Sell High together and a SETTLED product
+  limit=100; LIVE Buy Low/Sell High together and a SETTLED product.
+  [empty variant](../../../internal/platform/okx/evidence/api_v5_finance_sfp_dcd_order_history.empty.json);
+  2026-12-10: no dual orders.
 
 ### [`v5: GET /api/v5/finance/staking-defi/orders-active`](https://www.okx.com/docs-v5/en/#financial-product-on-chain-earn-get-active-orders)
 
@@ -181,7 +227,9 @@ settings do not limit an interface's applicability.
   [sample](../../../internal/platform/okx/testdata/api_v5_finance_staking_defi_orders_active.json).
 - Recorded:
   [sample](../../../internal/platform/okx/evidence/api_v5_finance_staking_defi_orders_active.json);
-  USDT investData amt=5, defi, state=8
+  USDT investData amt=5, defi, state=8.
+  [empty variant](../../../internal/platform/okx/evidence/api_v5_finance_staking_defi_orders_active.empty.json);
+  2026-12-10: no active on-chain orders.
 
 ### [`v5: GET /api/v5/market/tickers`](https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-tickers)
 
@@ -230,11 +278,14 @@ few minutes of a collection.
 4. **Positions**: every open swap and futures position appears with the same
    direction, size in contracts, entry price, and mark price.
 5. **Funding**: coin amounts match the funding account.
-6. **Earn and dual investment**: ordinary earn contains Simple Earn and on-chain
-   earn. Dual investment contains each outstanding subscription at its invested
-   principal, with a separate position showing target, expiry, rate, and state.
-   Their combined value matches the platform earn aggregate. BETH and OKSOL
-   appear under `trading` or `funding`, not `earn`.
+6. **Earn and dual investment**: ordinary earn contains Simple Earn flexible,
+   Simple Earn fixed, and on-chain earn. Dual investment contains each
+   outstanding subscription at its invested principal, with a separate position
+   showing target, expiry, rate, and state. Their combined value matches the
+   platform earn aggregate. Pledged Flexible Loan collateral appears in Loans,
+   not Earn, even though OKX's earn valuation includes it; the Earn check must
+   remain successful. BETH and OKSOL appear under `trading` or `funding`, not
+   `earn`.
 7. **Account values**: the calculated USD values of `funding` and `earn` are
    within about 0.1% of the app's USD valuation of each account.
 

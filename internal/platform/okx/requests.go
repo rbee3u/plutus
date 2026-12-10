@@ -12,7 +12,7 @@ import (
 )
 
 func recordingEndpoints() []endpoint {
-	return []endpoint{epTime, epConfig, epBalance, epPositions, epFunding, epSavings, epStaking, epDCD, epFlexibleLoan, epValuation, epSwaps, epTickers}
+	return []endpoint{epTime, epConfig, epBalance, epPositions, epFunding, epSavings, epFixedEarn, epStaking, epDCD, epFlexibleLoan, epValuation, epSwaps, epTickers}
 }
 
 func RecordingRequests() recording.Catalogue {

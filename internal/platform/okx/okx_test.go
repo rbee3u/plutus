@@ -55,7 +55,7 @@ type replay struct {
 // signedPaths are the paths whose requests must carry valid OK-ACCESS-* headers.
 var signedPaths = func() map[string]bool {
 	out := map[string]bool{}
-	for _, ep := range []endpoint{epConfig, epBalance, epPositions, epFunding, epSavings, epStaking, epDCD, epFlexibleLoan, epValuation} {
+	for _, ep := range []endpoint{epConfig, epBalance, epPositions, epFunding, epSavings, epFixedEarn, epStaking, epDCD, epFlexibleLoan, epValuation} {
 		out[ep.path] = true
 	}
 	return out
@@ -390,7 +390,7 @@ func TestUnknownAccountLevelIsRefused(t *testing.T) {
 			if classOfErr(t, err) != tc.class || !strings.Contains(err.Error(), tc.name) {
 				t.Fatalf("collect: %v, want %s naming %q", err, tc.class, tc.name)
 			}
-			for _, ep := range []endpoint{epTickers, epBalance, epFunding, epSavings} {
+			for _, ep := range []endpoint{epTickers, epBalance, epFunding, epSavings, epFixedEarn} {
 				if r.count(ep) != 0 {
 					t.Errorf("%s called %d times after the margin mode was refused", ep, r.count(ep))
 				}
@@ -835,6 +835,94 @@ func TestEarnMergesSavingsAndOnChainOrders(t *testing.T) {
 	balances := reportOf(t, batch, TypeEarn).Balances
 	if len(balances) != 2 || balances[0].AssetSymbol != "SOL" || balances[0].Equity != "2.5" || balances[1].AssetSymbol != "USDT" || balances[1].Equity != "110.5" {
 		t.Fatalf("earn balances %+v; want SOL 2.5 and USDT 100 + 10.5, and no zero ETH", balances)
+	}
+}
+
+// A fixed order's principal is held outside funding and trading, so it must be
+// itemized instead of tripping the earn check against OKX's own valuation.
+func TestEarnReadsSimpleEarnFixedOrders(t *testing.T) {
+	t.Parallel()
+
+	r, a := newReplay(t)
+	r.always(epSavings, ok(`[]`))
+	r.always(epStaking, ok(`[]`))
+	r.always(epDCD, ok(`[]`))
+	r.always(epFixedEarn, ok(`[
+		{"reqId":"fixed-1","ccy":"USDT","amt":"47.12","rate":"0.045","term":"14D","state":"earning","accruedInterest":"0.08","cTime":"1776068177000"},
+		{"reqId":"fixed-2","ccy":"USDT","amt":"1","rate":"0.03","term":"30D","state":"pending"},
+		{"reqId":"fixed-3","ccy":"ETH","amt":"0.01","state":"settled"},
+		{"reqId":"fixed-4","ccy":"USDC","amt":"7","state":"cancelled"}]`))
+	r.always(epValuation, valuation("48.12"))
+	batch, err := a.Collect(context.Background(), testCreds, adapter.StructureOKXUnified, []adapter.AccountType{TypeEarn})
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := reportOf(t, batch, TypeEarn)
+	if report.Status != adapter.StatusSucceeded || len(report.Balances) != 1 || report.Balances[0].AssetSymbol != "USDT" || report.Balances[0].Equity != "48.12" {
+		t.Fatalf("fixed earn balances %+v", report)
+	}
+	if len(report.EarnPositions) != 2 {
+		t.Fatalf("fixed earn positions %+v; settled and cancelled orders must not count", report.EarnPositions)
+	}
+	earning, pending := report.EarnPositions[0], report.EarnPositions[1]
+	if earning.PositionKey != "fixed:fixed-1" || earning.Type != "fixed" || earning.Granularity != "position" ||
+		earning.AmountBasis != "principal" || deref(earning.Status) != "Earning" || earning.SubscribedAt == nil ||
+		len(earning.Rates) != 1 || earning.Rates[0].Value != "0.045" || earning.Rates[0].Qualifier != "reported" ||
+		len(earning.Rewards) != 1 || earning.Rewards[0].Kind != "pending" || earning.Rewards[0].Amount != "0.08" {
+		t.Fatalf("earning fixed order %+v", earning)
+	}
+	if pending.PositionKey != "fixed:fixed-2" || deref(pending.Status) != "Pending" || pending.SubscribedAt != nil || len(pending.Rates) != 1 {
+		t.Fatalf("pending fixed order %+v", pending)
+	}
+}
+
+func TestEarnSumsFixedAndFlexiblePrincipal(t *testing.T) {
+	t.Parallel()
+
+	r, a := newReplay(t)
+	r.always(epSavings, ok(`[{"ccy":"USDT","amt":"10"}]`))
+	r.always(epStaking, ok(`[]`))
+	r.always(epDCD, ok(`[]`))
+	r.always(epFixedEarn, ok(`[{"reqId":"fixed-1","ccy":"USDT","amt":"47.12","state":"earning"}]`))
+	r.always(epValuation, valuation("57.12"))
+	batch, err := a.Collect(context.Background(), testCreds, adapter.StructureOKXUnified, []adapter.AccountType{TypeEarn})
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := reportOf(t, batch, TypeEarn)
+	if report.Status != adapter.StatusSucceeded || len(report.Balances) != 1 || report.Balances[0].Equity != "57.12" || len(report.EarnPositions) != 2 {
+		t.Fatalf("fixed and flexible principal did not combine: %+v", report)
+	}
+}
+
+func TestEarnFixedOrderFailuresNameTheProblem(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		rows  string
+		class string
+		want  string
+	}{
+		"unknown state":  {`[{"reqId":"fixed-1","ccy":"USDT","amt":"1","state":"settling"}]`, adapter.ClassNormalization, "settling"},
+		"missing order":  {`[{"ccy":"USDT","amt":"1","state":"earning"}]`, adapter.ClassNormalization, "order id"},
+		"missing amount": {`[{"reqId":"fixed-1","ccy":"USDT","state":"earning"}]`, adapter.ClassNormalization, "USDT"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r, a := newReplay(t)
+			r.always(epSavings, ok(`[]`))
+			r.always(epStaking, ok(`[]`))
+			r.always(epDCD, ok(`[]`))
+			r.always(epFixedEarn, ok(tc.rows))
+			batch, err := a.Collect(context.Background(), testCreds, adapter.StructureOKXUnified, []adapter.AccountType{TypeEarn})
+			if err != nil {
+				t.Fatal(err)
+			}
+			earn := reportOf(t, batch, TypeEarn)
+			if earn.Status != adapter.StatusFailed || earn.ErrorClass != tc.class || !strings.Contains(earn.ErrorDetail, tc.want) {
+				t.Fatalf("earn report %+v, want %s naming %q", earn, tc.class, tc.want)
+			}
+		})
 	}
 }
 
@@ -1483,6 +1571,102 @@ func TestEarnCheckComparesWithOKXValuation(t *testing.T) {
 				t.Fatal("funding must not fail with the earn check")
 			}
 		})
+	}
+}
+
+func TestEarnCheckExplainsPledgedLoanCollateral(t *testing.T) {
+	t.Parallel()
+
+	r, a := newReplay(t)
+	r.always(epSavings, ok(`[]`))
+	r.always(epStaking, ok(`[]`))
+	r.always(epDCD, ok(`[]`))
+	r.always(epFlexibleLoan, ok(`[{
+		"ordId":"loan-1",
+		"collateralData":[{"ccy":"BTC","amt":"0.00100545"}],
+		"collateralNotionalUsd":"48.2897888",
+		"loanData":[{"ccy":"USDT","amt":"2"}],
+		"curLTV":"0.0415"}]`))
+	r.always(epValuation, valuation("47.27"))
+	batch, err := a.Collect(context.Background(), testCreds, adapter.StructureOKXUnified, []adapter.AccountType{TypeEarn})
+	if err != nil {
+		t.Fatal(err)
+	}
+	earn := reportOf(t, batch, TypeEarn)
+	if earn.Status != adapter.StatusSucceeded || len(earn.Balances) != 0 || len(earn.EarnPositions) != 0 {
+		t.Fatalf("pledged collateral should explain the earn bucket: %+v", earn)
+	}
+	if r.count(epFlexibleLoan) != 1 {
+		t.Fatalf("flexible loan reads = %d, want 1", r.count(epFlexibleLoan))
+	}
+}
+
+func TestEarnCheckDoesNotHideAnUnreadProductBehindCollateral(t *testing.T) {
+	t.Parallel()
+
+	r, a := newReplay(t)
+	r.always(epSavings, ok(`[]`))
+	r.always(epStaking, ok(`[]`))
+	r.always(epDCD, ok(`[]`))
+	r.always(epFlexibleLoan, ok(`[{
+		"ordId":"loan-1",
+		"collateralData":[{"ccy":"BTC","amt":"0.00100545"}],
+		"collateralNotionalUsd":"48.2897888",
+		"loanData":[{"ccy":"USDT","amt":"2"}],
+		"curLTV":"0.0415"}]`))
+	r.always(epValuation, valuation("57.27"))
+	batch, err := a.Collect(context.Background(), testCreds, adapter.StructureOKXUnified, []adapter.AccountType{TypeEarn})
+	if err != nil {
+		t.Fatal(err)
+	}
+	earn := reportOf(t, batch, TypeEarn)
+	if earn.Status != adapter.StatusFailed || earn.ErrorClass != adapter.ClassUnsupported ||
+		!strings.Contains(earn.ErrorDetail, "57.27 USD") || !strings.Contains(earn.ErrorDetail, "48.29 USD") {
+		t.Fatalf("an unread product beyond collateral must fail: %+v", earn)
+	}
+}
+
+func TestEarnCheckWithoutLoanOrdersStillFails(t *testing.T) {
+	t.Parallel()
+
+	r, a := newReplay(t)
+	r.always(epSavings, ok(`[]`))
+	r.always(epStaking, ok(`[]`))
+	r.always(epDCD, ok(`[]`))
+	r.always(epFlexibleLoan, ok(`[]`))
+	r.always(epValuation, valuation("47.27"))
+	batch, err := a.Collect(context.Background(), testCreds, adapter.StructureOKXUnified, []adapter.AccountType{TypeEarn})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if earn := reportOf(t, batch, TypeEarn); earn.Status != adapter.StatusFailed || earn.ErrorClass != adapter.ClassUnsupported {
+		t.Fatalf("without collateral the unread product must still fail: %+v", earn)
+	}
+}
+
+func TestEarnAndLoansShareOneFlexibleLoanRead(t *testing.T) {
+	t.Parallel()
+
+	r, a := newReplay(t)
+	r.always(epSavings, ok(`[]`))
+	r.always(epStaking, ok(`[]`))
+	r.always(epDCD, ok(`[]`))
+	r.always(epFlexibleLoan, ok(`[{
+		"ordId":"loan-1",
+		"collateralData":[{"ccy":"BTC","amt":"0.001"}],
+		"collateralNotionalUsd":"48",
+		"loanData":[{"ccy":"USDT","amt":"2"}],
+		"curLTV":"0.04"}]`))
+	r.always(epValuation, valuation("47.5"))
+	batch, err := a.Collect(context.Background(), testCreds, adapter.StructureOKXUnified, []adapter.AccountType{TypeEarn, TypeLoans})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reportOf(t, batch, TypeEarn).Status != adapter.StatusSucceeded || reportOf(t, batch, TypeLoans).Status != adapter.StatusSucceeded {
+		t.Fatalf("earn and loans reports %+v", batch.Reports)
+	}
+	if r.count(epFlexibleLoan) != 1 {
+		t.Fatalf("flexible loan reads = %d, want 1", r.count(epFlexibleLoan))
 	}
 }
 

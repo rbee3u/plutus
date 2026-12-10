@@ -1,0 +1,22 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-10T03:08:28.988308Z",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/asset/balances"
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "data": [
+      {
+        "availBal": "2",
+        "bal": "2",
+        "ccy": "USDT",
+        "frozenBal": "0"
+      }
+    ],
+    "msg": ""
+  }
+}

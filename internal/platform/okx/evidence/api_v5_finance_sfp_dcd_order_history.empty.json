@@ -1,0 +1,18 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-10T03:08:31.913435Z",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/finance/sfp/dcd/order-history",
+    "query": {
+      "limit": "100"
+    }
+  },
+  "status": 200,
+  "body": {
+    "code": 0,
+    "data": [],
+    "msg": ""
+  }
+}

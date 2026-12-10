@@ -50,6 +50,7 @@ var (
 	epPositions    = endpoint{http.MethodGet, "/api/v5/account/positions", "", true}
 	epFunding      = endpoint{http.MethodGet, "/api/v5/asset/balances", "", true}
 	epSavings      = endpoint{http.MethodGet, "/api/v5/finance/savings/balance", "", true}
+	epFixedEarn    = endpoint{http.MethodGet, "/api/v5/finance/simple-earn-fixed/order-list", "", true}
 	epStaking      = endpoint{http.MethodGet, "/api/v5/finance/staking-defi/orders-active", "", true}
 	epDCD          = endpoint{http.MethodGet, "/api/v5/finance/sfp/dcd/order-history", "limit=" + strconv.Itoa(dcdPageSize), true}
 	epFlexibleLoan = endpoint{http.MethodGet, "/api/v5/finance/flexible-loan/loan-info", "", true}

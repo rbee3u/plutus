@@ -3,6 +3,7 @@ package okx
 import (
 	"context"
 	"maps"
+	"math/big"
 	"slices"
 	"strings"
 
@@ -12,7 +13,9 @@ import (
 
 // Flexible Loan reports one order per collateral/loan pair. Collateral is a
 // funding-account asset outside the trading account, so the Loans account
-// carries both sides. LTV and its thresholds are reported, never calculated.
+// carries both sides. OKX also includes the pledged value in its earn bucket,
+// so the same read feeds the Earn completeness check. LTV and its thresholds
+// are reported, never calculated.
 
 type flexibleLoanAsset struct {
 	Ccy string `json:"ccy"`
@@ -30,11 +33,15 @@ type flexibleLoanOrder struct {
 	LiqLTV                string              `json:"liqLTV"`
 }
 
-func (a *Adapter) loans(ctx context.Context, c *client) (adapter.AccountReport, error) {
+func readFlexibleLoans(ctx context.Context, c *client) ([]flexibleLoanOrder, error) {
 	var orders []flexibleLoanOrder
 	if err := c.call(ctx, epFlexibleLoan, &orders); err != nil {
-		return adapter.AccountReport{}, err
+		return nil, err
 	}
+	return orders, nil
+}
+
+func (a *Adapter) loans(orders []flexibleLoanOrder) (adapter.AccountReport, error) {
 	report := adapter.AccountReport{AccountType: TypeLoans, Status: adapter.StatusSucceeded, CollectedAt: a.now()}
 	if len(orders) == 0 {
 		return report, nil
@@ -108,6 +115,24 @@ func appendLoanAssets(where, side string, rows []flexibleLoanAsset, out *[]adapt
 		*out = append(*out, adapter.LoanAsset{AssetSymbol: ccy, Amount: decimal.Format(amount)})
 	}
 	return nil
+}
+
+// collateralUSD is the pledged value that OKX includes in its earn bucket and
+// that the Loans account already itemizes. It uses OKX's reported notional; a
+// missing or invalid value stays unexplained and fails the check rather than
+// guessing from a market price.
+func collateralUSD(orders []flexibleLoanOrder) *big.Rat {
+	total := decimal.Zero()
+	for i := range orders {
+		order := &orders[i]
+		if value, ok := decimal.Parse(order.CollateralNotionalUsd); ok && decimal.Valid(order.CollateralNotionalUsd) && value.Sign() > 0 {
+			total = decimal.Add(total, value)
+		}
+	}
+	if total.Sign() <= 0 {
+		return nil
+	}
+	return total
 }
 
 func loanBalances(collateral, debt adapter.Totals) []adapter.Balance {

@@ -209,32 +209,40 @@ func TestCheckEarnComplete(t *testing.T) {
 	t.Parallel()
 	priced := []Balance{{AssetSymbol: "BTC", Equity: "0.1"}, {AssetSymbol: "USDT", Equity: "1000"}}
 	for _, tc := range []struct {
-		name, platformUSD string
-		balances          []Balance
-		class             string
-		amounts           []string
+		name, platformUSD, explained string
+		balances                     []Balance
+		class                        string
+		amounts                      []string
 	}{
-		{"priced holdings within tolerance", "7050", priced, "", nil},
-		{"missing product", "9000", priced, ClassUnsupported, []string{"9000.00", "7000.00"}},
-		{"exact floor", "1", nil, "", nil},
-		{"above floor", "1.0001", nil, ClassUnsupported, nil},
-		{"exact percentage", "200", []Balance{{AssetSymbol: "USDT", Equity: "198"}}, "", nil},
-		{"above percentage", "200", []Balance{{AssetSymbol: "USDT", Equity: "197.999"}}, ClassUnsupported, nil},
-		{"itemized excess", "100", []Balance{{AssetSymbol: "USDT", Equity: "150"}}, "", nil},
-		{"missing price", "9000", append(slices.Clone(priced), Balance{AssetSymbol: "XYZ", Equity: "5"}), "", nil},
-		{"malformed amount", "10", []Balance{{AssetSymbol: "USDT", Equity: "invalid"}}, ClassNormalization, nil},
-		{"missing valuation", "", priced, ClassNormalization, nil},
+		{"priced holdings within tolerance", "7050", "", priced, "", nil},
+		{"missing product", "9000", "", priced, ClassUnsupported, []string{"9000.00", "7000.00"}},
+		{"exact floor", "1", "", nil, "", nil},
+		{"above floor", "1.0001", "", nil, ClassUnsupported, nil},
+		{"exact percentage", "200", "", []Balance{{AssetSymbol: "USDT", Equity: "198"}}, "", nil},
+		{"above percentage", "200", "", []Balance{{AssetSymbol: "USDT", Equity: "197.999"}}, ClassUnsupported, nil},
+		{"itemized excess", "100", "", []Balance{{AssetSymbol: "USDT", Equity: "150"}}, "", nil},
+		{"explained collateral", "100", "100", nil, "", nil},
+		{"explained collateral within valuation tolerance", "100", "98", nil, "", nil},
+		{"explained collateral after itemizing", "200", "98", []Balance{{AssetSymbol: "USDT", Equity: "100"}}, "", nil},
+		{"collateral does not explain the shortfall", "100", "50", nil, ClassUnsupported, []string{"100.00", "0.00", "50.00"}},
+		{"collateral leaves a missing product", "150", "100", nil, ClassUnsupported, []string{"150.00", "0.00", "100.00"}},
+		{"missing price", "9000", "", append(slices.Clone(priced), Balance{AssetSymbol: "XYZ", Equity: "5"}), "", nil},
+		{"malformed amount", "10", "", []Balance{{AssetSymbol: "USDT", Equity: "invalid"}}, ClassNormalization, nil},
+		{"missing valuation", "", "", priced, ClassNormalization, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var reported *big.Rat
+			var reported, explained *big.Rat
 			if tc.platformUSD != "" {
 				reported = decimal.ParseOrZero(tc.platformUSD)
+			}
+			if tc.explained != "" {
+				explained = decimal.ParseOrZero(tc.explained)
 			}
 			err := CheckEarnComplete(PlatformOKX, reported, tc.balances, func(symbol string) (*big.Rat, bool) {
 				prices := map[string]*big.Rat{"BTC": big.NewRat(60000, 1), "USDT": big.NewRat(1, 1)}
 				price, ok := prices[symbol]
 				return price, ok
-			})
+			}, explained)
 			class, detail := Classify(err)
 			if (err == nil) != (tc.class == "") || err != nil && class != tc.class {
 				t.Fatalf("error = %v, want class %q", err, tc.class)

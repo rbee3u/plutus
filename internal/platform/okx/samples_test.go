@@ -11,7 +11,7 @@ import (
 )
 
 func commonSamples() []string {
-	return []string{"api_v5_public_time", "api_v5_asset_balances", "api_v5_finance_savings_balance", "api_v5_finance_staking_defi_orders_active", "api_v5_market_tickers", "api_v5_public_instruments.swap", "api_v5_public_instruments.futures", "api_v5_asset_asset_valuation", "api_v5_finance_flexible_loan_loan_info"}
+	return []string{"api_v5_public_time", "api_v5_asset_balances", "api_v5_finance_savings_balance", "api_v5_finance_simple_earn_fixed_order_list", "api_v5_finance_staking_defi_orders_active", "api_v5_market_tickers", "api_v5_public_instruments.swap", "api_v5_public_instruments.futures", "api_v5_asset_asset_valuation", "api_v5_finance_flexible_loan_loan_info"}
 }
 
 const (
