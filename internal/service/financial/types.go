@@ -123,6 +123,11 @@ type PositionRow struct {
 	NotionalUSD             *string
 	Freshness               string
 	ReportObservedAt        *time.Time
+	// SingleCoinLeverageState is computed, infinite, or unavailable for an
+	// eligible short linear perpetual; nil keeps the plain PnL cell.
+	SingleCoinLeverageState  *string
+	SingleCoinLeverage       *string
+	SingleCoinLeverageReason *string
 }
 
 // AccountView is one account's aligned report with its applicable holdings.

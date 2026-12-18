@@ -9,6 +9,18 @@ import (
 	"context"
 )
 
+const deletePortfolioAccountCollateralFactors = `-- name: DeletePortfolioAccountCollateralFactors :execrows
+DELETE FROM account_collateral_factors WHERE portfolio_id = ? LIMIT 1000
+`
+
+func (q *Queries) DeletePortfolioAccountCollateralFactors(ctx context.Context, portfolioID []byte) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deletePortfolioAccountCollateralFactors, portfolioID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deletePortfolioAccountReports = `-- name: DeletePortfolioAccountReports :execrows
 DELETE FROM account_reports WHERE portfolio_id = ? LIMIT 1000
 `

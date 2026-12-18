@@ -128,6 +128,10 @@ requests.
   boundaries, and refusal/error responses remain gaps.
 - Exchange-app comparison and complete asset-total reconciliation remain
   pending.
+- The `haircut`-to-collateral-factor mapping is covered by synthetic unit tests.
+  The reviewed unified balance snapshot contains per-currency haircuts, but no
+  live single-coin leverage comparison or exchange-app reconciliation exists
+  yet; malformed haircuts and negative coin balances keep the factor absent.
 
 ## Interface references
 

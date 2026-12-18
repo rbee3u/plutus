@@ -35,6 +35,12 @@ Implemented capabilities:
   delivery test.
 - Per-asset risk exposure on supported unified-account balance rows;
   contract-only coins appear as zero-spot rows.
+- Holdings > Futures discloses single-coin short-hedge leverage on eligible
+  Unrealized PnL cells for supported unified accounts. It uses the account's
+  latest effective collateral factor per coin; History hides the disclosure. The
+  factor mapping and rate reads have synthetic tests plus 2026-12-18 live
+  recordings of the Binance, OKX, and Bybit rate endpoints; exchange-app
+  reconciliation remains pending.
 - Risk > Exposure shows portfolio exposure by canonical asset across every
   selected account and platform, including funding, earn, dual investment,
   loans, classic margin and futures, Kraken wallets, and manual; partial,
@@ -148,5 +154,6 @@ Feature delivery reports:
 [Margin](./docs/platform/margin-presentation-delivery.md),
 [Earn](./docs/platform/earn-presentation-delivery.md),
 [Loans](./docs/platform/loans-delivery.md),
+[Single-coin leverage](./docs/platform/single-coin-leverage-delivery.md),
 [manual balances](./docs/platform/manual-balances-delivery.md), and
 [Proxy](./docs/platform/proxy-verification.md).

@@ -3672,8 +3672,51 @@ components:
           reportedLeverage,
           reportedMargin,
           notionalUsd,
+          singleCoinLeverageState,
+          singleCoinLeverage,
+          singleCoinLeverageReason,
         ]
       properties:
+        singleCoinLeverageState:
+          description: For an eligible short linear perpetual, computed when the denominator is nonzero, infinite when the denominator is zero, and unavailable when a required input is missing. Null keeps the plain Unrealized PnL cell.
+          type: [string, "null"]
+          enum: [computed, infinite, unavailable, null]
+          x-enum-varnames:
+            [
+              PositionRowSingleCoinLeverageStateComputed,
+              PositionRowSingleCoinLeverageStateInfinite,
+              PositionRowSingleCoinLeverageStateUnavailable,
+              PositionRowSingleCoinLeverageStateNull,
+            ]
+        singleCoinLeverage:
+          description: Short linear perpetual notional divided by the account's same-coin collateral value plus those positions' unrealized PnL. Computed values retain up to 30 fractional digits and may be negative; infinite and unavailable values are null.
+          type: [string, "null"]
+          pattern: '^-?[0-9]+(\.[0-9]{1,30})?$'
+        singleCoinLeverageReason:
+          description: Why singleCoinLeverage is unavailable; null for computed, infinite, and out-of-scope rows.
+          type: [string, "null"]
+          enum:
+            [
+              contract_metadata_unavailable,
+              position_size_unavailable,
+              position_mark_price_unavailable,
+              position_pnl_unavailable,
+              collateral_quantity_unavailable,
+              collateral_price_unavailable,
+              collateral_rate_unavailable,
+              null,
+            ]
+          x-enum-varnames:
+            [
+              PositionRowSingleCoinLeverageReasonContractMetadataUnavailable,
+              PositionRowSingleCoinLeverageReasonPositionSizeUnavailable,
+              PositionRowSingleCoinLeverageReasonPositionMarkPriceUnavailable,
+              PositionRowSingleCoinLeverageReasonPositionPnlUnavailable,
+              PositionRowSingleCoinLeverageReasonCollateralQuantityUnavailable,
+              PositionRowSingleCoinLeverageReasonCollateralPriceUnavailable,
+              PositionRowSingleCoinLeverageReasonCollateralRateUnavailable,
+              PositionRowSingleCoinLeverageReasonNull,
+            ]
         displayLeverage:
           type: [string, "null"]
           pattern: '^[0-9]+(\.[0-9]{1,200})?$'

@@ -1,0 +1,23 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official response contract for offline tests; values and combinations are illustrative. See the Platform sample inventory.",
+  "request": {
+    "service": "spot",
+    "method": "GET",
+    "path": "/sapi/v2/portfolio/retail/collateralRate"
+  },
+  "status": 200,
+  "body": [
+    {
+      "asset": "BTC",
+      "collateralInfo": [
+        {
+          "tierFloor": "0",
+          "tierCap": "1000",
+          "collateralRate": "0.98",
+          "cum": "0"
+        }
+      ]
+    }
+  ]
+}

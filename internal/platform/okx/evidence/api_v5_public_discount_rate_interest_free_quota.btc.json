@@ -1,0 +1,694 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-18T03:40:11.957851Z",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/public/discount-rate-interest-free-quota",
+    "query": {
+      "ccy": "BTC"
+    }
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "data": [
+      {
+        "amt": "1",
+        "ccy": "BTC",
+        "colRes": "0",
+        "collateralRestrict": false,
+        "details": [
+          {
+            "disCcyEq": "19.6",
+            "discountRate": "0.98",
+            "liqPenaltyRate": "0.02",
+            "maxAmt": "20",
+            "minAmt": "0",
+            "tier": "1"
+          },
+          {
+            "disCcyEq": "24.4875",
+            "discountRate": "0.9775",
+            "liqPenaltyRate": "0.0225",
+            "maxAmt": "25",
+            "minAmt": "20",
+            "tier": "2"
+          },
+          {
+            "disCcyEq": "29.3625",
+            "discountRate": "0.975",
+            "liqPenaltyRate": "0.025",
+            "maxAmt": "30",
+            "minAmt": "25",
+            "tier": "3"
+          },
+          {
+            "disCcyEq": "58.4625",
+            "discountRate": "0.97",
+            "liqPenaltyRate": "0.03",
+            "maxAmt": "60",
+            "minAmt": "30",
+            "tier": "4"
+          },
+          {
+            "disCcyEq": "87.4125",
+            "discountRate": "0.965",
+            "liqPenaltyRate": "0.035",
+            "maxAmt": "90",
+            "minAmt": "60",
+            "tier": "5"
+          },
+          {
+            "disCcyEq": "116.2125",
+            "discountRate": "0.96",
+            "liqPenaltyRate": "0.04",
+            "maxAmt": "120",
+            "minAmt": "90",
+            "tier": "6"
+          },
+          {
+            "disCcyEq": "144.8625",
+            "discountRate": "0.955",
+            "liqPenaltyRate": "0.045",
+            "maxAmt": "150",
+            "minAmt": "120",
+            "tier": "7"
+          },
+          {
+            "disCcyEq": "173.3625",
+            "discountRate": "0.95",
+            "liqPenaltyRate": "0.05",
+            "maxAmt": "180",
+            "minAmt": "150",
+            "tier": "8"
+          },
+          {
+            "disCcyEq": "201.7125",
+            "discountRate": "0.945",
+            "liqPenaltyRate": "0.055",
+            "maxAmt": "210",
+            "minAmt": "180",
+            "tier": "9"
+          },
+          {
+            "disCcyEq": "229.9125",
+            "discountRate": "0.94",
+            "liqPenaltyRate": "0.06",
+            "maxAmt": "240",
+            "minAmt": "210",
+            "tier": "10"
+          },
+          {
+            "disCcyEq": "257.9625",
+            "discountRate": "0.935",
+            "liqPenaltyRate": "0.065",
+            "maxAmt": "270",
+            "minAmt": "240",
+            "tier": "11"
+          },
+          {
+            "disCcyEq": "285.8625",
+            "discountRate": "0.93",
+            "liqPenaltyRate": "0.07",
+            "maxAmt": "300",
+            "minAmt": "270",
+            "tier": "12"
+          },
+          {
+            "disCcyEq": "313.6125",
+            "discountRate": "0.925",
+            "liqPenaltyRate": "0.075",
+            "maxAmt": "330",
+            "minAmt": "300",
+            "tier": "13"
+          },
+          {
+            "disCcyEq": "341.2125",
+            "discountRate": "0.92",
+            "liqPenaltyRate": "0.08",
+            "maxAmt": "360",
+            "minAmt": "330",
+            "tier": "14"
+          },
+          {
+            "disCcyEq": "368.6625",
+            "discountRate": "0.915",
+            "liqPenaltyRate": "0.085",
+            "maxAmt": "390",
+            "minAmt": "360",
+            "tier": "15"
+          },
+          {
+            "disCcyEq": "395.9625",
+            "discountRate": "0.91",
+            "liqPenaltyRate": "0.09",
+            "maxAmt": "420",
+            "minAmt": "390",
+            "tier": "16"
+          },
+          {
+            "disCcyEq": "423.1125",
+            "discountRate": "0.905",
+            "liqPenaltyRate": "0.095",
+            "maxAmt": "450",
+            "minAmt": "420",
+            "tier": "17"
+          },
+          {
+            "disCcyEq": "450.1125",
+            "discountRate": "0.9",
+            "liqPenaltyRate": "0.1",
+            "maxAmt": "480",
+            "minAmt": "450",
+            "tier": "18"
+          },
+          {
+            "disCcyEq": "476.9625",
+            "discountRate": "0.895",
+            "liqPenaltyRate": "0.105",
+            "maxAmt": "510",
+            "minAmt": "480",
+            "tier": "19"
+          },
+          {
+            "disCcyEq": "503.6625",
+            "discountRate": "0.89",
+            "liqPenaltyRate": "0.11",
+            "maxAmt": "540",
+            "minAmt": "510",
+            "tier": "20"
+          },
+          {
+            "disCcyEq": "530.2125",
+            "discountRate": "0.885",
+            "liqPenaltyRate": "0.115",
+            "maxAmt": "570",
+            "minAmt": "540",
+            "tier": "21"
+          },
+          {
+            "disCcyEq": "556.6125",
+            "discountRate": "0.88",
+            "liqPenaltyRate": "0.12",
+            "maxAmt": "600",
+            "minAmt": "570",
+            "tier": "22"
+          },
+          {
+            "disCcyEq": "582.8625",
+            "discountRate": "0.875",
+            "liqPenaltyRate": "0.125",
+            "maxAmt": "630",
+            "minAmt": "600",
+            "tier": "23"
+          },
+          {
+            "disCcyEq": "608.9625",
+            "discountRate": "0.87",
+            "liqPenaltyRate": "0.13",
+            "maxAmt": "660",
+            "minAmt": "630",
+            "tier": "24"
+          },
+          {
+            "disCcyEq": "634.9125",
+            "discountRate": "0.865",
+            "liqPenaltyRate": "0.135",
+            "maxAmt": "690",
+            "minAmt": "660",
+            "tier": "25"
+          },
+          {
+            "disCcyEq": "660.7125",
+            "discountRate": "0.86",
+            "liqPenaltyRate": "0.14",
+            "maxAmt": "720",
+            "minAmt": "690",
+            "tier": "26"
+          },
+          {
+            "disCcyEq": "686.3625",
+            "discountRate": "0.855",
+            "liqPenaltyRate": "0.145",
+            "maxAmt": "750",
+            "minAmt": "720",
+            "tier": "27"
+          },
+          {
+            "disCcyEq": "711.8625",
+            "discountRate": "0.85",
+            "liqPenaltyRate": "0.15",
+            "maxAmt": "780",
+            "minAmt": "750",
+            "tier": "28"
+          },
+          {
+            "disCcyEq": "737.2125",
+            "discountRate": "0.845",
+            "liqPenaltyRate": "0.155",
+            "maxAmt": "810",
+            "minAmt": "780",
+            "tier": "29"
+          },
+          {
+            "disCcyEq": "762.4125",
+            "discountRate": "0.84",
+            "liqPenaltyRate": "0.16",
+            "maxAmt": "840",
+            "minAmt": "810",
+            "tier": "30"
+          },
+          {
+            "disCcyEq": "787.4625",
+            "discountRate": "0.835",
+            "liqPenaltyRate": "0.165",
+            "maxAmt": "870",
+            "minAmt": "840",
+            "tier": "31"
+          },
+          {
+            "disCcyEq": "812.3625",
+            "discountRate": "0.83",
+            "liqPenaltyRate": "0.17",
+            "maxAmt": "900",
+            "minAmt": "870",
+            "tier": "32"
+          },
+          {
+            "disCcyEq": "837.1125",
+            "discountRate": "0.825",
+            "liqPenaltyRate": "0.175",
+            "maxAmt": "930",
+            "minAmt": "900",
+            "tier": "33"
+          },
+          {
+            "disCcyEq": "861.7125",
+            "discountRate": "0.82",
+            "liqPenaltyRate": "0.18",
+            "maxAmt": "960",
+            "minAmt": "930",
+            "tier": "34"
+          },
+          {
+            "disCcyEq": "886.1625",
+            "discountRate": "0.815",
+            "liqPenaltyRate": "0.185",
+            "maxAmt": "990",
+            "minAmt": "960",
+            "tier": "35"
+          },
+          {
+            "disCcyEq": "910.4625",
+            "discountRate": "0.81",
+            "liqPenaltyRate": "0.19",
+            "maxAmt": "1020",
+            "minAmt": "990",
+            "tier": "36"
+          },
+          {
+            "disCcyEq": "934.6125",
+            "discountRate": "0.805",
+            "liqPenaltyRate": "0.195",
+            "maxAmt": "1050",
+            "minAmt": "1020",
+            "tier": "37"
+          },
+          {
+            "disCcyEq": "958.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1080",
+            "minAmt": "1050",
+            "tier": "38"
+          },
+          {
+            "disCcyEq": "982.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1110",
+            "minAmt": "1080",
+            "tier": "39"
+          },
+          {
+            "disCcyEq": "1006.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1140",
+            "minAmt": "1110",
+            "tier": "40"
+          },
+          {
+            "disCcyEq": "1030.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1170",
+            "minAmt": "1140",
+            "tier": "41"
+          },
+          {
+            "disCcyEq": "1054.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1200",
+            "minAmt": "1170",
+            "tier": "42"
+          },
+          {
+            "disCcyEq": "1078.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1230",
+            "minAmt": "1200",
+            "tier": "43"
+          },
+          {
+            "disCcyEq": "1102.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1260",
+            "minAmt": "1230",
+            "tier": "44"
+          },
+          {
+            "disCcyEq": "1126.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1290",
+            "minAmt": "1260",
+            "tier": "45"
+          },
+          {
+            "disCcyEq": "1150.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1320",
+            "minAmt": "1290",
+            "tier": "46"
+          },
+          {
+            "disCcyEq": "1174.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1350",
+            "minAmt": "1320",
+            "tier": "47"
+          },
+          {
+            "disCcyEq": "1198.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1380",
+            "minAmt": "1350",
+            "tier": "48"
+          },
+          {
+            "disCcyEq": "1222.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1410",
+            "minAmt": "1380",
+            "tier": "49"
+          },
+          {
+            "disCcyEq": "1246.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1440",
+            "minAmt": "1410",
+            "tier": "50"
+          },
+          {
+            "disCcyEq": "1270.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1470",
+            "minAmt": "1440",
+            "tier": "51"
+          },
+          {
+            "disCcyEq": "1294.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1500",
+            "minAmt": "1470",
+            "tier": "52"
+          },
+          {
+            "disCcyEq": "1318.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1530",
+            "minAmt": "1500",
+            "tier": "53"
+          },
+          {
+            "disCcyEq": "1342.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1560",
+            "minAmt": "1530",
+            "tier": "54"
+          },
+          {
+            "disCcyEq": "1366.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1590",
+            "minAmt": "1560",
+            "tier": "55"
+          },
+          {
+            "disCcyEq": "1390.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1620",
+            "minAmt": "1590",
+            "tier": "56"
+          },
+          {
+            "disCcyEq": "1414.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1650",
+            "minAmt": "1620",
+            "tier": "57"
+          },
+          {
+            "disCcyEq": "1438.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1680",
+            "minAmt": "1650",
+            "tier": "58"
+          },
+          {
+            "disCcyEq": "1462.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1710",
+            "minAmt": "1680",
+            "tier": "59"
+          },
+          {
+            "disCcyEq": "1486.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1740",
+            "minAmt": "1710",
+            "tier": "60"
+          },
+          {
+            "disCcyEq": "1510.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1770",
+            "minAmt": "1740",
+            "tier": "61"
+          },
+          {
+            "disCcyEq": "1534.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1800",
+            "minAmt": "1770",
+            "tier": "62"
+          },
+          {
+            "disCcyEq": "1558.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1830",
+            "minAmt": "1800",
+            "tier": "63"
+          },
+          {
+            "disCcyEq": "1582.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1860",
+            "minAmt": "1830",
+            "tier": "64"
+          },
+          {
+            "disCcyEq": "1606.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1890",
+            "minAmt": "1860",
+            "tier": "65"
+          },
+          {
+            "disCcyEq": "1630.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1920",
+            "minAmt": "1890",
+            "tier": "66"
+          },
+          {
+            "disCcyEq": "1654.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1950",
+            "minAmt": "1920",
+            "tier": "67"
+          },
+          {
+            "disCcyEq": "1678.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "1980",
+            "minAmt": "1950",
+            "tier": "68"
+          },
+          {
+            "disCcyEq": "1702.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2010",
+            "minAmt": "1980",
+            "tier": "69"
+          },
+          {
+            "disCcyEq": "1726.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2040",
+            "minAmt": "2010",
+            "tier": "70"
+          },
+          {
+            "disCcyEq": "1750.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2070",
+            "minAmt": "2040",
+            "tier": "71"
+          },
+          {
+            "disCcyEq": "1774.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2100",
+            "minAmt": "2070",
+            "tier": "72"
+          },
+          {
+            "disCcyEq": "1798.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2130",
+            "minAmt": "2100",
+            "tier": "73"
+          },
+          {
+            "disCcyEq": "1822.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2160",
+            "minAmt": "2130",
+            "tier": "74"
+          },
+          {
+            "disCcyEq": "1846.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2190",
+            "minAmt": "2160",
+            "tier": "75"
+          },
+          {
+            "disCcyEq": "1870.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2220",
+            "minAmt": "2190",
+            "tier": "76"
+          },
+          {
+            "disCcyEq": "1894.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2250",
+            "minAmt": "2220",
+            "tier": "77"
+          },
+          {
+            "disCcyEq": "1918.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2280",
+            "minAmt": "2250",
+            "tier": "78"
+          },
+          {
+            "disCcyEq": "1942.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2310",
+            "minAmt": "2280",
+            "tier": "79"
+          },
+          {
+            "disCcyEq": "1966.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2340",
+            "minAmt": "2310",
+            "tier": "80"
+          },
+          {
+            "disCcyEq": "1990.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2370",
+            "minAmt": "2340",
+            "tier": "81"
+          },
+          {
+            "disCcyEq": "2014.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2400",
+            "minAmt": "2370",
+            "tier": "82"
+          },
+          {
+            "disCcyEq": "2038.6125",
+            "discountRate": "0.8",
+            "liqPenaltyRate": "0.2",
+            "maxAmt": "2430",
+            "minAmt": "2400",
+            "tier": "83"
+          }
+        ],
+        "discountLv": "",
+        "effTime": "",
+        "minDiscountRate": "0.8"
+      }
+    ],
+    "msg": ""
+  }
+}

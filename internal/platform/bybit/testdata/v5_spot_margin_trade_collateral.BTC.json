@@ -1,0 +1,31 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official response contract for offline tests; values and combinations are illustrative. See the Platform sample inventory.",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/v5/spot-margin-trade/collateral",
+    "query": {
+      "currency": "BTC"
+    }
+  },
+  "status": 200,
+  "body": {
+    "retCode": 0,
+    "retMsg": "OK",
+    "result": {
+      "list": [
+        {
+          "currency": "BTC",
+          "collateralRatioList": [
+            {
+              "minQty": "0",
+              "maxQty": "",
+              "collateralRatio": "0.98"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

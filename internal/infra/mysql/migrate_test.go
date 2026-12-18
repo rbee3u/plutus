@@ -43,8 +43,8 @@ func TestMigrateUpAndSeeds(t *testing.T) {
 	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'goose_db_version'").Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
-	if tables != 29 {
-		t.Fatalf("base tables %d, want 29", tables)
+	if tables != 30 {
+		t.Fatalf("base tables %d, want 30", tables)
 	}
 }
 

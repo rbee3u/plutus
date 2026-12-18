@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"slices"
 	"time"
 
@@ -140,6 +141,12 @@ func (s *Service) insertSuccessfulReport(ctx context.Context, q *sqlcgen.Queries
 	}); err != nil {
 		return err
 	}
+	// The factor table stores only the account's latest successful report;
+	// replace its rows in the same transaction as that report. A failed report
+	// never reaches here and leaves the previous report's factors in place.
+	if err := q.DeleteAccountCollateralFactors(ctx, sqlcgen.DeleteAccountCollateralFactorsParams{PortfolioID: portfolioID[:], AccountID: accountID[:]}); err != nil {
+		return err
+	}
 	// Register balance assets in symbol order. Position base assets are
 	// registered before the report transaction. Sorted acquisition keeps
 	// concurrent transactions from deadlocking on the shared asset unique key.
@@ -180,6 +187,19 @@ func (s *Service) insertSuccessfulReport(ctx context.Context, q *sqlcgen.Queries
 			ReportID: id[:], PortfolioID: portfolioID[:], AssetID: assetID[:], Equity: balance.Equity,
 			AvailableToWithdraw: decimalColumn(balance.AvailableToWithdraw), AvailableToTrade: decimalColumn(balance.AvailableToTrade),
 			Liability: decimalColumn(balance.Liability), Interest: decimalColumn(balance.Interest), UnrealizedPnl: decimalColumn(balance.UnrealizedPnl),
+		}); err != nil {
+			return err
+		}
+		if balance.CollateralFactor == nil {
+			continue
+		}
+		factor := *balance.CollateralFactor
+		parsed, valid := decimal.Parse(factor)
+		if !decimal.Valid(factor) || !valid || parsed.Sign() < 0 || parsed.Cmp(big.NewRat(1, 1)) > 0 {
+			return fmt.Errorf("%w: balance %s collateral factor %q", catalog.ErrInvalid, balance.AssetSymbol, factor)
+		}
+		if err := q.InsertAccountCollateralFactor(ctx, sqlcgen.InsertAccountCollateralFactorParams{
+			PortfolioID: portfolioID[:], AccountID: accountID[:], AssetID: assetID[:], ReportID: id[:], Factor: factor,
 		}); err != nil {
 			return err
 		}

@@ -35,7 +35,7 @@ type pmBalance struct {
 	CMUnrealizedPNL     string `json:"cmUnrealizedPNL"`
 }
 
-func (a *Adapter) portfolioMargin(ctx context.Context, c *client) (adapter.AccountReport, error) {
+func (a *Adapter) portfolioMargin(ctx context.Context, c *client, prices lastPrices) (adapter.AccountReport, error) {
 	var account pmAccount
 	if err := c.call(ctx, epPMAccount, nil, &account); err != nil {
 		return adapter.AccountReport{}, err
@@ -64,6 +64,7 @@ func (a *Adapter) portfolioMargin(ctx context.Context, c *client) (adapter.Accou
 		positionSource{marketCM, epPMCMPositionRisk, cm}); err != nil {
 		return adapter.AccountReport{}, err
 	}
+	a.applyPMCollateralFactors(ctx, c, &report, prices)
 	return report, nil
 }
 

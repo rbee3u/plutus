@@ -55,6 +55,11 @@ type Balance struct {
 	Liability           *string
 	Interest            *string
 	UnrealizedPnl       *string
+	// CollateralFactor is the account's effective collateral rate for this
+	// coin, already blended across the platform's quantity or value tiers.
+	// Only coins needed by an eligible linear perpetual short carry it; nil
+	// means the platform rate was unavailable or not applicable.
+	CollateralFactor *string
 }
 
 // FuturesContract describes the tradable contract behind a position.

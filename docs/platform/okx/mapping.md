@@ -52,6 +52,7 @@ checks are in [OKX verification](./verification.md).
 | Validate, and the margin mode read that starts every collection run | `GET /api/v5/account/config`                                                                                                                                        | Yes    | 5 / 2 s                  |
 | `trading`                                                           | `GET /api/v5/account/balance`, `GET /api/v5/account/positions`                                                                                                      | Yes    | 10 / 2 s each            |
 | Futures contracts                                                   | `GET /api/v5/public/instruments?instType=SWAP` and `?instType=FUTURES`, fetched only for open positions and cached in process for one hour                          | No     | 20 / 2 s per IP and type |
+| Collateral rate tiers, only for positive-`Q` coins needed by qualifying short linear perps | `GET /api/v5/public/discount-rate-interest-free-quota?ccy=<ccy>`                                                                 | No     | 2 / 2 s per IP           |
 | `funding`                                                           | `GET /api/v5/asset/balances`                                                                                                                                        | Yes    | 6 / s                    |
 | `earn`                                                              | `GET /api/v5/finance/savings/balance` (6 / s), `GET /api/v5/finance/simple-earn-fixed/order-list` (3 / s), `GET /api/v5/finance/staking-defi/orders-active` (3 / s) | Yes    | As listed, per user ID   |
 | `dual_investment`                                                   | `GET /api/v5/finance/sfp/dcd/order-history?limit=100` and its next pages `?endId=<ordId>&limit=100`                                                                 | Yes    | 1 / s per user ID        |
@@ -390,6 +391,19 @@ option value. `pos` contributes base quantity for linear contracts and quote
 face divided by `markPx` for inverse contracts. `MARGIN` rows are skipped
 because their exposure is already in `eq`. A USD-equivalent quote makes the
 display-only contract mark fallback available.
+
+## Single-coin leverage
+
+The adapter reads the public discount-rate endpoint once per currency that has
+a qualifying short linear perpetual and a positive-`Q` balance. Its
+`details[]` rows supply `minAmt`, `maxAmt`, and `discountRate`; the effective
+factor blends them over the coin quantity `Q = eq − upl` (the account's coin
+equity without its coin-settled result). The schedule is requested per
+currency, paced between currencies by the adapter's existing page interval; a
+failed read, missing currency, malformed tier, or amount beyond the last finite
+tier leaves the factor absent and never fails the account report. Tiers are not
+stored, only the effective factor for the account and coin. Read endpoints for
+other products do not supply this factor.
 
 ## Prices
 

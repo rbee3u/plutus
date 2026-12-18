@@ -156,6 +156,13 @@ classic USDⓈ-M futures, OKX unified trading, Kraken unified main or separate
 Multi-M, and Bybit unified. _Avoid_: a universal leverage measure, position
 leverage, account margin ratio.
 
+**single-coin short-hedge leverage**: A display-only ratio for eligible short
+linear perpetuals in a supported unified account: short notional divided by the
+same coin's collateral value plus those positions' unrealized PnL. It uses only
+the latest effective collateral factor tied to the same report and is never
+stored, rated, or shown in History. _Avoid_: real leverage, account leverage,
+collateral ratio.
+
 **maintenance margin ratio**: An account-level ratio of the maintenance margin
 requirement to adjusted equity from the same account report, or a
 platform-reported rate with that meaning. It is the share of equity already

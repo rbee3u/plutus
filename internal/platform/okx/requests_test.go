@@ -18,7 +18,7 @@ func TestSingleRecordingHasNoPreflightRetryOrPagination(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			for _, key := range ep.Required {
-				value, ok := map[string]string{"instType": "SWAP"}[key]
+				value, ok := map[string]string{"instType": "SWAP", "ccy": "BTC"}[key]
 				if !ok {
 					t.Fatalf("no test value for required parameter %q", key)
 				}

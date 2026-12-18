@@ -184,7 +184,7 @@ export function AccountDetail({
             caption={`Positions of ${account.accountName}`}
             columns={POSITION_COLUMNS}
             rows={(report.data?.positions ?? []).map((item) =>
-              positionRow(item, report.data?.context.timezone),
+              positionRow(item, report.data?.context.timezone, historical),
             )}
             empty={
               report.isPending

@@ -17,6 +17,9 @@ import {
 
 const position: PositionRow = {
   displayLeverage: "3",
+  singleCoinLeverageState: null,
+  singleCoinLeverage: null,
+  singleCoinLeverageReason: null,
   marginUnavailableCode: null,
   contractSize: null,
   entryPrice: null,
@@ -363,5 +366,69 @@ describe("Margin mode and leverage", () => {
     expect(positionMarginDescription({ ...position, marginSetting: null })).toBe(
       "margin mode unavailable",
     );
+  });
+});
+
+describe("single-coin leverage on Unrealized PnL", () => {
+  const eligible: PositionRow = {
+    ...position,
+    kind: "linear_perpetual",
+    side: "short",
+    baseAssetSymbol: "BTC",
+    quoteAssetSymbol: "USDT",
+    settlementAssetSymbol: "USDT",
+    unrealizedPnl: "-1000",
+    singleCoinLeverageState: "computed",
+    singleCoinLeverage: "1.32",
+    singleCoinLeverageReason: null,
+  };
+  function cell(item: PositionRow, historical = false) {
+    return renderToStaticMarkup(<>{positionRow(item, "UTC", historical).unrealizedPnl}</>);
+  }
+
+  it("wraps an eligible PnL value with an accessible dotted trigger", () => {
+    const html = cell(eligible);
+    expect(html).toContain("<button");
+    expect(html).toContain(
+      'aria-label="Unrealized PnL for BTC-USD-SWAP: -1,000 USDT. Single-coin leverage: 1.32x."',
+    );
+    expect(html.replace(/<[^>]*>/g, "")).toContain("-1,000 USDT");
+  });
+
+  it("retains the value text for infinite, negative, and unavailable states", () => {
+    expect(
+      cell({ ...eligible, singleCoinLeverageState: "infinite", singleCoinLeverage: null }),
+    ).toContain("Single-coin leverage: ∞.");
+    expect(cell({ ...eligible, singleCoinLeverage: "-2.35" })).toContain(
+      "Single-coin leverage: -2.35x.",
+    );
+    const unavailable = cell({
+      ...eligible,
+      singleCoinLeverageState: "unavailable",
+      singleCoinLeverage: null,
+      singleCoinLeverageReason: "collateral_rate_unavailable",
+    });
+    expect(unavailable).toContain(
+      "Unrealized PnL for BTC-USD-SWAP: -1,000 USDT. Single-coin leverage unavailable: Collateral rate unavailable.",
+    );
+  });
+
+  it("does not invent a reason when the API reports none", () => {
+    const unavailable = cell({
+      ...eligible,
+      singleCoinLeverageState: "unavailable",
+      singleCoinLeverage: null,
+      singleCoinLeverageReason: null,
+    });
+    expect(unavailable).toContain("Single-coin leverage unavailable.");
+    expect(unavailable).not.toContain("Collateral rate unavailable");
+  });
+
+  it("leaves out-of-scope and historical rows as plain PnL text", () => {
+    expect(cell({ ...eligible, singleCoinLeverageState: null })).not.toContain("<button");
+    const historical = cell(eligible, true);
+    expect(historical).not.toContain("<button");
+    expect(historical).not.toContain("Single-coin leverage");
+    expect(historical.replace(/<[^>]*>/g, "")).toContain("-1,000 USDT");
   });
 });

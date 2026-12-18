@@ -19,6 +19,14 @@ type Account struct {
 	Selected    bool
 }
 
+type AccountCollateralFactor struct {
+	PortfolioID []byte
+	AccountID   []byte
+	AssetID     []byte
+	ReportID    []byte
+	Factor      string
+}
+
 type AccountReport struct {
 	PortfolioID                     []byte
 	ID                              []byte

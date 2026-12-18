@@ -264,6 +264,16 @@ and vanilla positions belong to coin_m and are separate accounts, so they do not
 enter main's exposure. Contract-only base assets are synthesized when needed;
 the mark price supplies the display-only contract fallback.
 
+## Single-coin leverage
+
+The multi-collateral balances snapshot already carries each currency's
+`haircut`. For a qualifying short linear perpetual on unified main, the
+effective factor is `1 − haircut` for the matching coin when `Q = quantity −
+unrealized result` is positive. Only those needed coins receive a factor; a
+missing, malformed, or out-of-range haircut leaves it absent rather than
+failing the account report. No additional endpoint is called, and the snapshot
+does not store the computed leverage.
+
 ## Prices
 
 For every balance symbol other than USD, USDT, and USDC, the Spot last trade

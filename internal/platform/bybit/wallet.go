@@ -51,6 +51,7 @@ func (a *Adapter) unified(ctx context.Context, c *client, mode adapter.MarginMod
 	if report.Positions, err = a.positions(ctx, c, mode); err != nil {
 		return adapter.AccountReport{}, err
 	}
+	a.applyCollateralFactors(ctx, c, &report)
 	return report, nil
 }
 

@@ -73,7 +73,7 @@ var endpoints = []endpoint{
 	epFlexibleEarn, epLockedEarn, epDualInvest, epPMAccount, epPMBalance, epPMUMPositionRisk, epPMCMPositionRisk,
 	epCrossMargin, epIsolatedMargin, epUMAccount, epUMPositionRisk, epUMMultiAssets, epUMSymbolConfig,
 	epCMAccount, epCMPositionRisk, epUMExchangeInfo, epCMExchangeInfo,
-	epFlexibleLoanOrders, epFlexibleLoanCollateral,
+	epFlexibleLoanOrders, epFlexibleLoanCollateral, epPMRetailCollateralRate,
 }
 
 func knownEndpoint(name string) (endpoint, bool) {
@@ -288,6 +288,14 @@ func (r *replay) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			}
 			serve(r.failures[scenario])(w)
 			return
+		}
+	}
+	if ep, ok := knownEndpoint(name); ok && ep.keyOnly {
+		if req.Header.Get("X-Mbx-Apikey") != testKey {
+			r.t.Errorf("%s: missing or wrong X-MBX-APIKEY header", name)
+		}
+		if req.URL.Query().Get("timestamp") != "" || req.URL.Query().Get("recvWindow") != "" || req.URL.Query().Get("signature") != "" {
+			r.t.Errorf("%s: API-key-only request carried signing parameters", name)
 		}
 	}
 	if answer != nil {

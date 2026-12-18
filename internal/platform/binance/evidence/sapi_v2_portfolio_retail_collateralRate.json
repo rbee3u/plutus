@@ -1,0 +1,5875 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-18T03:38:30.165685Z",
+  "request": {
+    "service": "spot",
+    "method": "GET",
+    "path": "/sapi/v2/portfolio/retail/collateralRate"
+  },
+  "status": 200,
+  "body": [
+    {
+      "asset": "USDC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9999",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USDT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9999",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USD1",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9999",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BFUSD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9990",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LDUSDT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9990",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RWUSD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9990",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BUIDLX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9990",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IBENJIX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9990",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "U",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9800",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BTC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9500",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ETH",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9500",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BNB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9500",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WBETH",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9500",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USYCX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9500",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FDUSD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USDE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RLUSD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.9000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DOGE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ADA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SOL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PAXG",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XRP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BNSOL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CUSDOX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XAUT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USDS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.8000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LINK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LTC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AAVE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "UNI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NEAR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZEC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AVAX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SUI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PEPE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HYPE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WLFI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "QQQB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SPYB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.7000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XLM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BCH",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SHIB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ETC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HBAR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FIL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ARB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WLD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ONDO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ENA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TAO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "POL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PUMP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ASTER",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SPCXB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NVDAB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CRCLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SNDKB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MUB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MSTRB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GRAM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GOOGLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SOXLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SKHYB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ANTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.6000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DOT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ATOM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FET",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TRX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "OP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PENDLE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BONK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WBTC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RENDER",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "VIRTUAL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TSLAB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EWYB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "INTCB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AMDB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PLTRB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MSFTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "METAB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LITEB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "QCOMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "COINB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WDCB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GLWB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NBISB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DRAMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CBRSB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HOODB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MRVLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AVGOB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BABAB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TSMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NOKB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RKLBB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IBMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AAOIB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ARMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KORUB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AXTIB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CRWVB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MUUB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MVLLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SNXXB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "INTWB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TQQQB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "QNTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ORCLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SMHB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GSB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PYPLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AMATB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FLNCB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DELLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SOXSB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AMZNB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BEB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AAPLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ALABB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USARB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CRDOB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "COHRB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ASTSB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NFLXB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ASMLB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IRENB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SMCIB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BMNRB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GMEB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DJTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CRWDB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MRNAB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SQQQB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "STXB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HIMSB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CRMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BNCB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GPROB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RDDTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AGPUB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AMCB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CYPHB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HPEB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ADBEB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WENB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SHAZB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FWDIB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PDDB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LLYB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "JPMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USDEB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SECZB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "UVXYB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PENGB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BBB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MDBB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "VSTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TMFB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KSTRB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BRKBB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BOTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "APPB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GEVB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SKUUB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SKDDB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BSPB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IWMB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EWJB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EWTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MELIB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NUB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EWZSB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EWZB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IBITB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ARTYB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IGVB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SOXXB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FRHCB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TTWOB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZHIPUB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MINIMAXB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TENCENTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XIAOMIB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZHONGJIB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "COSTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BYDB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "POPMARTB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GIGADEVB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.5000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ALGO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CRV",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SUSHI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MANA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DASH",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "THETA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "COMP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SAND",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GRT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ENJ",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RUNE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EGLD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CAKE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AXS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ENS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ICP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "C98",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RAY",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CELO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "QNT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RVN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KAVA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CHR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ROSE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SKL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "1INCH",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MINA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PEOPLE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NEXO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MASK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GMT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "APE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ASTR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SUN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RLC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "INJ",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LUNA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZEN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IMX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LDO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NMR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "JST",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "APT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "POLYX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MAGIC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CFX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SSV",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CKB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ID",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FLOKI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SEI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CYBER",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TIA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ONG",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MEME",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BEAMX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PYTH",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "JTO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MANTA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ALT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "JUP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DYM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "STRK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AXL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BOME",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ETHFI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "W",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TNSR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TURBO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LISTA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZRO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DOGS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EURI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NEIRO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "1MBABYDOGE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EIGEN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "COW",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MORPHO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AERO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PENGU",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USUAL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KMNO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BIO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TRUMP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BERA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BABY",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SXT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NXPC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "A",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SAHARA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XPL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LINEA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SKY",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.3000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FTT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XTZ",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ONT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NEO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BAT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "VET",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "QTUM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ONE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ANKR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SNX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CHZ",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "COTI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KSM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "STX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FLOW",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DYDX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ALICE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GALA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XEC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LPT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IOST",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IOTA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZIL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KNC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AUDIO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HIVE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WAXP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DUSK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "YGG",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FLUX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TWT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WOO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SUPER",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TLM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RAD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CVC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GTC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SFP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MTL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SLP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "JASMY",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AGLD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BICO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RARE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "QI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MBL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "API3",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CTK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CELR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZRX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BAND",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "YFI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TRB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RSR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ARPA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CTSI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "OGN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DODO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BEL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CVX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FIDA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AUCTION",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SPELL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AVA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LUNC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DEXE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SANTOS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GLM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USTC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GMX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PORTO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ACH",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "STRAX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PHA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GLMR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GAS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PUNDIX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "T",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LQTY",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "JOE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RIF",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SYN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XVS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BLUR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EDU",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "UMA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MAV",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ARKM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BNT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RPL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ARK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "VTHO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BIGTIME",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "STEEM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ILV",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ORDI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MOVR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "OG",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AMP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LSK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "1000SATS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ACE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DIA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "XAI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WIF",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PROM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TKO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RONIN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PIXEL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ADX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PORTAL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CITY",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ACM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DCR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ALPINE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PSG",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "METIS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AEVO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ASR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ATM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "JUV",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SAGA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "REZ",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NOT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "G",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BANANA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CATI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HMSTR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LUMIA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SCR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KAIA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CETUS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PNUT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ACT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ORCA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MOVE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ME",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "VANA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "1000CAT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AIXBT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CGPT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "COOKIE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "S",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SOLV",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ANIME",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "1000CHEEMS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LAYER",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HEI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SHELL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GPS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KAITO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RED",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BMT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MUBARAK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FORM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TUT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BROCCOLI714",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BANANAS31",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PLUME",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NIL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PARTI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WAL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GUN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "STO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KERNEL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "WCT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "INIT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BANK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HYPER",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SIGN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "DOLO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HAEDAL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SYRUP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AWE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HUMA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SOPH",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "LA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HOME",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RESOLV",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SPK",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "F",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NEWT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "C",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ERA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TREE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TOWNS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PROVE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SAPIEN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SOMI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MITO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "OPEN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AVNT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HOLO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZKC",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "0G",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BARD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "HEMI",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MIRA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FF",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EDEN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NOM",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "2Z",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MON",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "YB",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MET",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EUL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ENSO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZBT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "币安人生",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TURTLE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GIGGLE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KITE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MMT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ALLO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "NIGHT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZKP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BREV",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ZAMA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FOGO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "FRAX",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "SENT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MEGA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ESP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "OPN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ROBO",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "KAT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MANTRA",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CFG",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "GENIUS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "CHIP",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "OPG",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "AIGENSYN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "RE",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "牛来",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MARSCOIN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "PREDICT",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.1000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "EUR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.0000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "JPY",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.0000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "TRY",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.0000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "BRL",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.0000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "ARS",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.0000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "USD",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.0000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "IDR",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.0000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    },
+    {
+      "asset": "MXN",
+      "collateralInfo": [
+        {
+          "collateralRate": "0.0000",
+          "cum": "0.0000",
+          "tierCap": "99999999999.0000",
+          "tierFloor": "0.0000"
+        }
+      ]
+    }
+  ]
+}

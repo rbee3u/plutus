@@ -493,6 +493,18 @@ export type BalanceRow = {
 
 export type PositionRow = {
     /**
+     * For an eligible short linear perpetual, computed when the denominator is nonzero, infinite when the denominator is zero, and unavailable when a required input is missing. Null keeps the plain Unrealized PnL cell.
+     */
+    singleCoinLeverageState: 'computed' | 'infinite' | 'unavailable' | null;
+    /**
+     * Short linear perpetual notional divided by the account's same-coin collateral value plus those positions' unrealized PnL. Computed values retain up to 30 fractional digits and may be negative; infinite and unavailable values are null.
+     */
+    singleCoinLeverage: string | null;
+    /**
+     * Why singleCoinLeverage is unavailable; null for computed, infinite, and out-of-scope rows.
+     */
+    singleCoinLeverageReason: 'contract_metadata_unavailable' | 'position_size_unavailable' | 'position_mark_price_unavailable' | 'position_pnl_unavailable' | 'collateral_quantity_unavailable' | 'collateral_price_unavailable' | 'collateral_rate_unavailable' | null;
+    /**
      * Display-only multiplier retaining up to 200 fractional digits to avoid double rounding at display midpoints. Source financial values remain unchanged. Cross uses positive reported leverage; isolated uses absolute USD notional divided by allocated margin in USD. Portfolio margin has no multiplier except actual isolated positions. Missing inputs return null.
      */
     displayLeverage: string | null;

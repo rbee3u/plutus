@@ -133,7 +133,7 @@ func (a *Adapter) Collect(ctx context.Context, creds adapter.Credentials, struct
 		if accountType == TypeEarn || accountType == TypeDualInvestment {
 			return earnPair(ctx, accountType)
 		}
-		return a.collectAccount(ctx, c, structure, &info, accountType)
+		return a.collectAccount(ctx, c, structure, &info, accountType, prices)
 	})
 	if err != nil {
 		return adapter.Batch{}, err
@@ -141,7 +141,7 @@ func (a *Adapter) Collect(ctx context.Context, creds adapter.Credentials, struct
 	return adapter.Batch{CollectedAt: a.now(), Reports: reports, Prices: adapter.QuotePrices(reports, quotes, prices.quote, pricedAt)}, nil
 }
 
-func (a *Adapter) collectAccount(ctx context.Context, c *client, structure adapter.AccountStructure, info *accountInfo, accountType adapter.AccountType) (adapter.AccountReport, error) {
+func (a *Adapter) collectAccount(ctx context.Context, c *client, structure adapter.AccountStructure, info *accountInfo, accountType adapter.AccountType, prices lastPrices) (adapter.AccountReport, error) {
 	if !adapter.ValidAccountType(structure, accountType) {
 		return adapter.AccountReport{}, adapter.UnknownAccountType(adapter.PlatformBinance, structure, accountType)
 	}
@@ -152,7 +152,7 @@ func (a *Adapter) collectAccount(ctx context.Context, c *client, structure adapt
 	case TypeFunding:
 		return a.wallet(ctx, c, TypeFunding, epFundingAsset)
 	case TypePortfolioMargin:
-		return a.portfolioMargin(ctx, c)
+		return a.portfolioMargin(ctx, c, prices)
 	case TypeCrossMargin, TypeIsolatedMargin:
 		if info.marginClosed() {
 			return a.closed(accountType), nil

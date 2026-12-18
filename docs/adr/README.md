@@ -34,6 +34,7 @@ own setup, validation, and deployment procedures.
 | [0021](./0021-exposure-average-cost.md)             | Exposure average cost and holding PnL                   |
 | [0022](./0022-loans-and-reported-ltv.md)            | Loans and platform-reported LTV                         |
 | [0023](./0023-liquidation-distance-and-loan-ltv.md) | Liquidation distance and loan LTV in the risk policy    |
+| [0024](./0024-single-coin-short-hedge-leverage.md)  | Single-coin short-hedge leverage                        |
 
 ## Maintenance
 

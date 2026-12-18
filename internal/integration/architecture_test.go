@@ -21,7 +21,7 @@ import (
 // Keep this inventory independent of the implementation. A new scoped table
 // needs an explicit lifecycle decision and a populated deletion scenario.
 var portfolioTables = []string{
-	"account_reports", "account_valuations", "accounts", "asset_exclusion_versions", "assets", "audit_events", "balance_valuations", "balances", "boundary_events", "calculated_asset_changes", "capital_flows", "collection_cycles", "dual_positions", "earn_positions", "exposure_average_costs", "futures_contracts", "futures_positions", "identities", "loan_positions", "manual_balance_changes", "manual_revision_balances", "manual_revisions", "price_observations", "valuation_points",
+	"account_collateral_factors", "account_reports", "account_valuations", "accounts", "asset_exclusion_versions", "assets", "audit_events", "balance_valuations", "balances", "boundary_events", "calculated_asset_changes", "capital_flows", "collection_cycles", "dual_positions", "earn_positions", "exposure_average_costs", "futures_contracts", "futures_positions", "identities", "loan_positions", "manual_balance_changes", "manual_revision_balances", "manual_revisions", "price_observations", "valuation_points",
 }
 
 // Exercise the complete owned graph in a dedicated temporary database.
@@ -77,6 +77,16 @@ func populatedPortfolio(t *testing.T, base *harness, name string) (*harness, por
 	if _, err := h.services.Idempotency.Run(h.ctx, h.userID, "POST", "/lifecycle", name, nil, func(context.Context) (idempotency.Record, error) {
 		return idempotency.Record{Status: 201, Body: []byte(`{}`)}, nil
 	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.db.ExecContext(h.ctx, `INSERT INTO account_collateral_factors
+		(portfolio_id, account_id, asset_id, report_id, factor)
+		SELECT r.portfolio_id, r.account_id, b.asset_id, r.id, 0.9
+		FROM account_reports r
+		JOIN balances b ON b.portfolio_id = r.portfolio_id AND b.report_id = r.id
+		JOIN accounts a ON a.portfolio_id = r.portfolio_id AND a.id = r.account_id
+		WHERE r.portfolio_id = ? AND r.status = 'succeeded' AND a.account_type = 'portfolio_margin'
+		ORDER BY r.recorded_at DESC, b.asset_id LIMIT 1`, p.ID[:]); err != nil {
 		t.Fatal(err)
 	}
 	return h, p, firstCycle

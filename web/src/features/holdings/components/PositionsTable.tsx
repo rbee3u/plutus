@@ -49,13 +49,29 @@ function amountCell(
   return <NumericText>{`${presentNumber(value, kind).text}${unit}`}</NumericText>;
 }
 
-function pnlCell(value: string | null | undefined, currency?: string | null) {
+const SINGLE_COIN_LEVERAGE_REASONS: Record<string, string> = {
+  contract_metadata_unavailable: "Contract metadata unavailable.",
+  position_size_unavailable: "Position size unavailable.",
+  position_mark_price_unavailable: "Position mark price unavailable.",
+  position_pnl_unavailable: "Position PnL unavailable.",
+  collateral_quantity_unavailable: "Collateral quantity unavailable.",
+  collateral_price_unavailable: "Collateral price unavailable.",
+  collateral_rate_unavailable: "Collateral rate unavailable.",
+};
+
+function pnlPresentation(value: string | null | undefined, currency?: string | null) {
   if (value == null || currency === null) {
-    return <span title="Amount or currency is unavailable.">—</span>;
+    return {
+      body: <span title="Amount or currency is unavailable.">—</span>,
+      accessible: "unavailable",
+    };
   }
   const parsed = parseDecimal(value);
   if (!parsed) {
-    return <span title="Amount is unavailable.">—</span>;
+    return {
+      body: <span title="Amount is unavailable.">—</span>,
+      accessible: "unavailable",
+    };
   }
   const unit = currency ? ` ${currency}` : "";
   const sign = parsed.gt(0) ? "+" : "";
@@ -64,10 +80,76 @@ function pnlCell(value: string | null | undefined, currency?: string | null) {
     : parsed.lt(0)
       ? shared.pnlNegative
       : shared.pnlNeutral;
+  const presented = presentNumber(value, "quantity");
+  return {
+    body: (
+      <span className={className}>
+        <NumericText>{`${sign}${presented.text}${unit}`}</NumericText>
+      </span>
+    ),
+    accessible: `${sign}${presented.plainText}${unit}`,
+  };
+}
+
+function singleCoinLeverageValue(item: PositionRow): {
+  value: string;
+  tone: "normal" | "danger" | "muted";
+  reason?: string;
+} | null {
+  if (item.singleCoinLeverageState == null) return null;
+  if (item.singleCoinLeverageState === "infinite") {
+    return { value: "∞", tone: "danger" };
+  }
+  if (item.singleCoinLeverageState === "computed" && item.singleCoinLeverage != null) {
+    const parsed = parseDecimal(item.singleCoinLeverage);
+    if (parsed) {
+      return {
+        value: formatLeverage(item.singleCoinLeverage),
+        tone: parsed.lt(0) ? "danger" : "normal",
+      };
+    }
+  }
+  const reason = item.singleCoinLeverageReason
+    ? SINGLE_COIN_LEVERAGE_REASONS[item.singleCoinLeverageReason]
+    : undefined;
+  return { value: "—", tone: "muted", reason };
+}
+
+function pnlCell(
+  item: PositionRow,
+  value: string | null | undefined,
+  currency: string | null | undefined,
+  showLeverage: boolean,
+) {
+  const pnl = pnlPresentation(value, currency);
+  const leverage = showLeverage ? singleCoinLeverageValue(item) : null;
+  if (!leverage) return pnl.body;
+  const leverageLine =
+    leverage.tone === "muted" ? "unavailable" : `Single-coin leverage: ${leverage.value}`;
+  const name =
+    leverage.tone === "muted"
+      ? `Unrealized PnL for ${item.futuresSymbol}: ${pnl.accessible}. Single-coin leverage unavailable${
+          leverage.reason ? `: ${leverage.reason}` : "."
+        }`
+      : `Unrealized PnL for ${item.futuresSymbol}: ${pnl.accessible}. ${leverageLine}.`;
   return (
-    <span className={className}>
-      <NumericText>{`${sign}${presentNumber(value, "quantity").text}${unit}`}</NumericText>
-    </span>
+    <HoverDetails label={pnl.body} name={name}>
+      <p>
+        Single-coin leverage{" "}
+        <span
+          className={
+            leverage.tone === "danger"
+              ? shared.pnlNegative
+              : leverage.tone === "muted"
+                ? shared.pnlNeutral
+                : undefined
+          }
+        >
+          {leverage.value}
+        </span>
+      </p>
+      {leverage.reason ? <p>{leverage.reason}</p> : null}
+    </HoverDetails>
   );
 }
 
@@ -253,7 +335,7 @@ function liquidationPriceCell(item: PositionRow) {
   );
 }
 
-export function positionRow(item: PositionRow, timezone?: string): DataRow {
+export function positionRow(item: PositionRow, timezone?: string, historical = false): DataRow {
   const delivery = item.kind.endsWith("_delivery");
   const marginLabel =
     item.settlementMargin != null && item.settlementAssetSymbol
@@ -317,7 +399,12 @@ export function positionRow(item: PositionRow, timezone?: string): DataRow {
         </p>
       </HoverDetails>
     ),
-    unrealizedPnl: pnlCell(item.unrealizedPnl, item.settlementAssetSymbol ?? null),
+    unrealizedPnl: pnlCell(
+      item,
+      item.unrealizedPnl,
+      item.settlementAssetSymbol ?? null,
+      !historical,
+    ),
     issues: (
       <ObservedCell
         observedAt={item.reportObservedAt}

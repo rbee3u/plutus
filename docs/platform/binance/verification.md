@@ -7,11 +7,12 @@ Current evidence and pending exchange-app checks. See the
 
 ## Current evidence
 
-**34 reviewed responses**, recorded on 2026-09-30 UTC and owner-reviewed on
-2026-10-01 Asia/Shanghai. They cover portfolio margin One-way/Hedge, shared
-wallets and products, classic Single-Asset One-way/Hedge, and classic
-Multi-Assets. These are separate interface observations, not an atomic account
-snapshot or a reconciled total.
+**37 reviewed responses**: 32 recorded on 2026-09-30 UTC and owner-reviewed on
+2026-10-01 Asia/Shanghai, four recorded on 2026-12-09, and one recorded on
+2026-12-18 UTC and owner-reviewed on 2026-12-18 Asia/Shanghai. They cover
+portfolio margin One-way/Hedge, shared wallets and products, classic
+Single-Asset One-way/Hedge, and classic Multi-Assets. These are separate
+interface observations, not an atomic account snapshot or a reconciled total.
 
 The initial account flags directly confirm PM and classic respectively; the
 classic mode response confirms Single-Asset. Later classic Hedge structure and
@@ -50,6 +51,9 @@ Market lists retain representative contracts; configuration responses were not
 pruned by a new selection rule. Multi-Assets and PM Hedge responses retain all
 returned business rows.
 
+The 2026-12-18 key-only portfolio-margin collateral-rate response was added in
+full: 533 asset rows with no identity fields.
+
 Three accepted response files were replaced on 2026-12-09 to close a pledged
 collateral coverage gap: `sapi_v1_simple_earn_flexible_position`,
 `sapi_v1_asset_wallet_balance`, and the Loans additions. The earlier flexible
@@ -83,6 +87,11 @@ replacements follow the
   the Earn mapping adds `collateralAmount`. Missing-order-ID keys, pagination,
   and exchange-app reconciliation of debt, collateral, LTV, and thresholds
   remain unvalidated.
+- The 2026-12-18 `/sapi/v2/portfolio/retail/collateralRate` recording confirmed
+  the key-only call and 533 asset rows, each carrying one tier (BTC at 0.95).
+  Live multi-tier schedules and exchange-app reconciliation of single-coin
+  leverage remain unverified; absent factors stay unavailable rather than
+  substituting the deprecated spot endpoint or a Portfolio Margin Pro rate.
 
 Unobserved settings require separately agreed preparation; do not rerecord
 unrelated accepted interfaces to manufacture a test scene.
@@ -165,6 +174,18 @@ settings do not limit an interface's applicability.
   [hedge](../../../internal/platform/binance/evidence/papi_v1_um_positionRisk.hedge.json)
   — ETHUSDT LONG 0.009 / SHORT -0.008, string leverage 5, liquidationPrice 0;
   both nonempty rows retained without trimming.
+
+### [`portfolio: GET /sapi/v2/portfolio/retail/collateralRate`](https://developers.binance.com/docs/derivatives/portfolio-margin/account)
+
+API-key-only `MARKET_DATA` read, weight 50. It is requested only when a
+qualifying short linear perpetual has a positive-`Q` coin balance.
+
+- Synthetic:
+  [sample](../../../internal/platform/binance/testdata/sapi_v2_portfolio_retail_collateralRate.json).
+- Recorded:
+  [sample](../../../internal/platform/binance/evidence/sapi_v2_portfolio_retail_collateralRate.json)
+  — key-only call; all 533 asset rows retained, each with one tier. BTC carries
+  collateral rate 0.95 and cap 99999999999. No identity fields.
 
 ### [`spot: GET /api/v3/account`](https://github.com/binance/binance-spot-api-docs/blob/master/rest-api.md#account-information-user_data)
 

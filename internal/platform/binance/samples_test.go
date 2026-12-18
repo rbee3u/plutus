@@ -63,7 +63,7 @@ func sampleNames(selection string) []string {
 	names := commonSamples()
 	switch selection {
 	case "", "dual_investment":
-		names = append(names, "sapi_v1_account_info.pm", "papi_v1_account", "papi_v1_balance", "papi_v1_um_positionRisk", "papi_v1_cm_positionRisk", "dapi_v1_exchangeInfo")
+		names = append(names, "sapi_v1_account_info.pm", "papi_v1_account", "papi_v1_balance", "papi_v1_um_positionRisk", "papi_v1_cm_positionRisk", "dapi_v1_exchangeInfo", "sapi_v2_portfolio_retail_collateralRate")
 	case "binance_classic":
 		names = append(names, "sapi_v1_account_info.classic", "sapi_v1_margin_account", "sapi_v1_margin_isolated_account", "fapi_v3_account", "fapi_v3_positionRisk", "fapi_v1_multiAssetsMargin", "fapi_v1_symbolConfig", "dapi_v1_account", "dapi_v1_positionRisk", "dapi_v1_exchangeInfo")
 	default:

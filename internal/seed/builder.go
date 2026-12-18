@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -33,27 +34,28 @@ type LiveIdentity struct {
 	Status      string
 }
 
-var tableOrder = []string{"users", "portfolios", "identities", "accounts", "assets", "futures_contracts", "collection_cycles", "manual_revisions", "account_reports", "balances", "futures_positions", "earn_positions", "dual_positions", "loan_positions", "price_observations", "capital_flows", "asset_exclusion_versions", "audit_events"}
+var tableOrder = []string{"users", "portfolios", "identities", "accounts", "assets", "futures_contracts", "collection_cycles", "manual_revisions", "account_reports", "account_collateral_factors", "balances", "futures_positions", "earn_positions", "dual_positions", "loan_positions", "price_observations", "capital_flows", "asset_exclusion_versions", "audit_events"}
 
 var tableColumns = map[string]string{
-	"users":                    "id, username, username_key, status, password_hash, created_at, updated_at",
-	"portfolios":               "id, user_id, name, name_key, timezone, collection_interval_seconds, is_initial, version, created_at, updated_at",
-	"identities":               "id, portfolio_id, platform, display_name, display_name_key, account_structure, last_observed_margin_mode, platform_login_ref, archived_at, connection_status, credentials_key_version, credentials_set_at, last_validation_succeeded_at, last_collection_finished_at, last_error_class, last_error_detail, version, created_at, updated_at",
-	"accounts":                 "id, portfolio_id, identity_id, account_type, selected",
-	"assets":                   "id, portfolio_id, platform, symbol, canonical_asset_symbol, mapping_version, first_observed_at, last_observed_at",
-	"futures_contracts":        "id, portfolio_id, platform, symbol, terms_hash, kind, base_asset_symbol, quote_asset_symbol, settlement_asset_symbol, expiry_at, contract_size, first_observed_at, last_observed_at",
-	"collection_cycles":        "id, portfolio_id, trigger_kind, status, attempt_count, available_at, created_at, started_at, collection_finished_at, finished_at, manual_reported_at",
-	"account_reports":          "id, portfolio_id, cycle_id, account_id, status, collected_at, source_observed_at, recorded_at, margin_mode, error_class, error_detail, reported_equity_usd, adjusted_equity_usd, available_equity_usd, initial_margin_requirement_usd, maintenance_margin_requirement_usd, reported_initial_margin_ratio, reported_maintenance_margin_ratio, reported_margin_ratio, spot_margin_unrealized_pnl_usd, manual_revision_number",
-	"balances":                 "report_id, portfolio_id, asset_id, equity, available_to_withdraw, available_to_trade, liability, interest, unrealized_pnl",
-	"futures_positions":        "report_id, portfolio_id, position_key, futures_contract_id, side, source_quantity, source_quantity_unit, entry_price, mark_price, liquidation_price, unrealized_pnl, leverage, margin, position_mode, margin_setting, margin_asset_symbol, margin_basis",
-	"earn_positions":           "report_id, portfolio_id, position_key, product_ref, product_name, product_type, granularity, amount_basis, status, subscribed_at, maturity_at, details_json",
-	"dual_positions":           "report_id, portfolio_id, position_key, product_ref, order_ref, base_asset_symbol, quote_asset_symbol, principal_asset_symbol, principal, direction, target_price, expiry_at, annualized_rate, rate_kind, status, subscribed_at",
-	"loan_positions":           "report_id, portfolio_id, position_key, ltv, margin_call_ltv, liquidation_ltv, assets_json",
-	"price_observations":       "id, portfolio_id, platform, requested_canonical_asset_symbol, source_market_ref, quote_canonical_asset_symbol, price, retrieved_at",
-	"manual_revisions":         "portfolio_id, account_id, revision_number, changed_at",
-	"capital_flows":            "id, portfolio_id, direction, canonical_asset_symbol, quantity, value_usd, effective_at, account_id, note, version, created_at, updated_at, pricing_method, pricing_attempted_at, calculation_version",
-	"asset_exclusion_versions": "portfolio_id, asset_id, version, excluded, reason, effective_at",
-	"audit_events":             "id, portfolio_id, actor_user_id, action, resource_type, resource_id, request_id, before_json, after_json, metadata_json, occurred_at",
+	"users":                      "id, username, username_key, status, password_hash, created_at, updated_at",
+	"portfolios":                 "id, user_id, name, name_key, timezone, collection_interval_seconds, is_initial, version, created_at, updated_at",
+	"identities":                 "id, portfolio_id, platform, display_name, display_name_key, account_structure, last_observed_margin_mode, platform_login_ref, archived_at, connection_status, credentials_key_version, credentials_set_at, last_validation_succeeded_at, last_collection_finished_at, last_error_class, last_error_detail, version, created_at, updated_at",
+	"accounts":                   "id, portfolio_id, identity_id, account_type, selected",
+	"assets":                     "id, portfolio_id, platform, symbol, canonical_asset_symbol, mapping_version, first_observed_at, last_observed_at",
+	"futures_contracts":          "id, portfolio_id, platform, symbol, terms_hash, kind, base_asset_symbol, quote_asset_symbol, settlement_asset_symbol, expiry_at, contract_size, first_observed_at, last_observed_at",
+	"collection_cycles":          "id, portfolio_id, trigger_kind, status, attempt_count, available_at, created_at, started_at, collection_finished_at, finished_at, manual_reported_at",
+	"account_reports":            "id, portfolio_id, cycle_id, account_id, status, collected_at, source_observed_at, recorded_at, margin_mode, error_class, error_detail, reported_equity_usd, adjusted_equity_usd, available_equity_usd, initial_margin_requirement_usd, maintenance_margin_requirement_usd, reported_initial_margin_ratio, reported_maintenance_margin_ratio, reported_margin_ratio, spot_margin_unrealized_pnl_usd, manual_revision_number",
+	"account_collateral_factors": "portfolio_id, account_id, asset_id, report_id, factor",
+	"balances":                   "report_id, portfolio_id, asset_id, equity, available_to_withdraw, available_to_trade, liability, interest, unrealized_pnl",
+	"futures_positions":          "report_id, portfolio_id, position_key, futures_contract_id, side, source_quantity, source_quantity_unit, entry_price, mark_price, liquidation_price, unrealized_pnl, leverage, margin, position_mode, margin_setting, margin_asset_symbol, margin_basis",
+	"earn_positions":             "report_id, portfolio_id, position_key, product_ref, product_name, product_type, granularity, amount_basis, status, subscribed_at, maturity_at, details_json",
+	"dual_positions":             "report_id, portfolio_id, position_key, product_ref, order_ref, base_asset_symbol, quote_asset_symbol, principal_asset_symbol, principal, direction, target_price, expiry_at, annualized_rate, rate_kind, status, subscribed_at",
+	"loan_positions":             "report_id, portfolio_id, position_key, ltv, margin_call_ltv, liquidation_ltv, assets_json",
+	"price_observations":         "id, portfolio_id, platform, requested_canonical_asset_symbol, source_market_ref, quote_canonical_asset_symbol, price, retrieved_at",
+	"manual_revisions":           "portfolio_id, account_id, revision_number, changed_at",
+	"capital_flows":              "id, portfolio_id, direction, canonical_asset_symbol, quantity, value_usd, effective_at, account_id, note, version, created_at, updated_at, pricing_method, pricing_attempted_at, calculation_version",
+	"asset_exclusion_versions":   "portfolio_id, asset_id, version, excluded, reason, effective_at",
+	"audit_events":               "id, portfolio_id, actor_user_id, action, resource_type, resource_id, request_id, before_json, after_json, metadata_json, occurred_at",
 }
 
 type assetRow struct {
@@ -95,6 +97,7 @@ type builder struct {
 	accountTypes        map[uuid.UUID]adapter.AccountType
 	accountIdentities   map[uuid.UUID]uuid.UUID
 	manualAccounts      map[uuid.UUID]uuid.UUID
+	collateralFactors   map[uuid.UUID]map[uuid.UUID][]string
 	keys                map[string]bool
 	err                 error
 }
@@ -111,7 +114,8 @@ func newBuilder() *builder {
 		accountOwners:     map[uuid.UUID]uuid.UUID{},
 		accountTypes:      map[uuid.UUID]adapter.AccountType{},
 		accountIdentities: map[uuid.UUID]uuid.UUID{}, manualAccounts: map[uuid.UUID]uuid.UUID{},
-		keys: map[string]bool{},
+		collateralFactors: map[uuid.UUID]map[uuid.UUID][]string{},
+		keys:              map[string]bool{},
 	}
 }
 
@@ -138,6 +142,8 @@ func (b *builder) add(table string, row ...string) {
 	switch table {
 	case "balances", "futures_positions", "earn_positions", "dual_positions", "loan_positions":
 		key += "|" + row[2]
+	case "account_collateral_factors":
+		key += "|" + row[1] + "|" + row[2]
 	case "asset_exclusion_versions", "manual_revisions":
 		key += "|" + row[1] + "|" + row[2]
 	}
@@ -148,7 +154,7 @@ func (b *builder) add(table string, row ...string) {
 	b.keys[key] = true
 	for i, col := range columns {
 		switch col {
-		case "equity", "reported_equity_usd", "adjusted_equity_usd", "available_equity_usd", "initial_margin_requirement_usd", "maintenance_margin_requirement_usd", "reported_initial_margin_ratio", "reported_maintenance_margin_ratio", "reported_margin_ratio", "spot_margin_unrealized_pnl_usd", "value_usd", "available_to_withdraw", "available_to_trade", "liability", "interest", "unrealized_pnl", "quantity", "entry_price", "mark_price", "liquidation_price", "leverage", "margin", "principal", "target_price", "annualized_rate", "contract_size", "price":
+		case "equity", "reported_equity_usd", "adjusted_equity_usd", "available_equity_usd", "initial_margin_requirement_usd", "maintenance_margin_requirement_usd", "reported_initial_margin_ratio", "reported_maintenance_margin_ratio", "reported_margin_ratio", "spot_margin_unrealized_pnl_usd", "value_usd", "available_to_withdraw", "available_to_trade", "liability", "interest", "unrealized_pnl", "quantity", "entry_price", "mark_price", "liquidation_price", "leverage", "margin", "principal", "target_price", "annualized_rate", "contract_size", "price", "factor":
 			if row[i] == "NULL" {
 				if table == "balances" && col == "equity" {
 					b.fail(fmt.Errorf("seed balance equity must be known"))
@@ -172,6 +178,22 @@ func (b *builder) fail(err error) {
 // SQL renders every table in foreign-key order.
 func (b *builder) SQL() string {
 	b.flushCatalog()
+	accounts := make([]uuid.UUID, 0, len(b.collateralFactors))
+	for accountID := range b.collateralFactors {
+		accounts = append(accounts, accountID)
+	}
+	slices.SortFunc(accounts, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
+	for _, accountID := range accounts {
+		assets := b.collateralFactors[accountID]
+		assetIDs := make([]uuid.UUID, 0, len(assets))
+		for assetID := range assets {
+			assetIDs = append(assetIDs, assetID)
+		}
+		slices.SortFunc(assetIDs, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
+		for _, assetID := range assetIDs {
+			b.add("account_collateral_factors", assets[assetID]...)
+		}
+	}
 	var out strings.Builder
 	for _, line := range b.header {
 		out.WriteString(line)
@@ -499,10 +521,17 @@ func (b *builder) cycle(portfolioID uuid.UUID, at time.Time, reports []reportSpe
 			manualRevision = "1"
 		}
 		b.add("account_reports", bin(reportID), bin(portfolioID), bin(cycleID), bin(r.Account), q(adapter.StatusSucceeded), ts(observed), tsp(rep.SourceObservedAt), ts(finished), qn(string(r.MarginMode)), "NULL", "NULL", decp(rep.Equity), decp(rep.AdjustedEquity), decp(rep.AvailableEquity), decp(rep.InitialMarginRequirementUSD), decp(rep.MaintenanceMarginRequirementUSD), decp(rep.ReportedInitialMarginRatio), decp(rep.ReportedMaintenanceMarginRatio), decp(rep.ReportedMarginRatio), decp(rep.SpotMarginUnrealizedPnlUSD), manualRevision)
+		delete(b.collateralFactors, r.Account)
 		for j := range rep.Balances {
 			bal := &rep.Balances[j]
 			assetID := b.asset(portfolioID, r.Platform, bal.AssetSymbol, observed)
 			b.add("balances", bin(reportID), bin(portfolioID), bin(assetID), dec(bal.Equity), decp(bal.AvailableToWithdraw), decp(bal.AvailableToTrade), decp(bal.Liability), decp(bal.Interest), decp(bal.UnrealizedPnl))
+			if bal.CollateralFactor != nil {
+				if b.collateralFactors[r.Account] == nil {
+					b.collateralFactors[r.Account] = map[uuid.UUID][]string{}
+				}
+				b.collateralFactors[r.Account][assetID] = []string{bin(portfolioID), bin(r.Account), bin(assetID), bin(reportID), decp(bal.CollateralFactor)}
+			}
 		}
 		for i := range rep.DualPositions {
 			pos := &rep.DualPositions[i]

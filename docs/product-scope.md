@@ -36,7 +36,10 @@ Holdings has independent balances, futures, earn, dual investment, and loans
 views, with balances as the default. Earn preserves source product granularity
 and qualifies rates, amounts, rewards, and lifecycle stages. Options is not
 offered. Balances show a per-asset risk exposure for supported unified accounts;
-contract-only assets appear as zero-spot rows. Loans show platform-reported loan
+contract-only assets appear as zero-spot rows. Futures Unrealized PnL discloses
+single-coin short-hedge leverage for eligible linear perpetual shorts in those
+unified accounts; it is a display-only derivation and never appears in History.
+Loans show platform-reported loan
 positions and LTV; LTV is never calculated, summed, or averaged, and it rates
 only its own loans account under the owner's loan-LTV thresholds. Risk has
 Exposure and Config views, with Exposure as the default. Exposure shows the

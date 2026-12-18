@@ -1,0 +1,33 @@
+{
+  "source": "recorded",
+  "recordedAt": "2026-12-18T03:40:28.086538Z",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/v5/spot-margin-trade/collateral",
+    "query": {
+      "currency": "BTC"
+    }
+  },
+  "status": 200,
+  "body": {
+    "result": {
+      "list": [
+        {
+          "collateralRatioList": [
+            {
+              "collateralRatio": "0.98",
+              "maxQty": "",
+              "minQty": "0"
+            }
+          ],
+          "currency": "BTC"
+        }
+      ]
+    },
+    "retCode": 0,
+    "retExtInfo": "{}",
+    "retMsg": "OK",
+    "time": 1797565228174
+  }
+}

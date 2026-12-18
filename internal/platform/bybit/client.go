@@ -66,6 +66,7 @@ var (
 	epAssetOverview = endpoint{"/v5/asset/asset-overview", "valuationCurrency=USD", true}
 	epInstruments   = endpoint{"/v5/market/instruments-info", "limit=1000", false}
 	epTickers       = endpoint{"/v5/market/tickers", "category=spot", false}
+	epCollateral    = endpoint{"/v5/spot-margin-trade/collateral", "", false}
 )
 
 const (

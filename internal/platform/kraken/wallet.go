@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/rbee3u/plutus/internal/platform/adapter"
@@ -55,6 +56,7 @@ type isolatedWallet struct {
 type collateralCurrency struct {
 	Quantity  number `json:"quantity"`
 	Available number `json:"available"`
+	Haircut   number `json:"haircut"`
 }
 
 // singleWallet is one single-collateral (Coin-M) wallet, valued in its own unit. PortfolioValue
@@ -156,7 +158,53 @@ func (r *run) multiCollateral(ctx context.Context, accountType adapter.AccountTy
 		return adapter.AccountReport{}, err
 	}
 	report.Positions = positions
+	applyCollateralFactors(&report, wallet.Currencies, r.structure, r.assets)
 	return report, nil
+}
+
+// applyCollateralFactors attaches Kraken's effective factor (one minus the
+// haircut) to collateral coins needed by eligible short linear perpetuals.
+// Currencies arrive under Kraken's raw codes (XBT for BTC), so keys are
+// normalized like balance symbols before matching. A missing or out-of-range
+// haircut leaves the factor absent, never zero.
+func applyCollateralFactors(report *adapter.AccountReport, currencies map[string]collateralCurrency, structure adapter.AccountStructure, assets assetNames) {
+	if !adapter.SupportedUnifiedAccount(adapter.PlatformKraken, structure, report.AccountType) {
+		return
+	}
+	bases := adapter.ShortHedgeBaseAssets(report.Positions)
+	if len(bases) == 0 {
+		return
+	}
+	normalized := make(map[string]collateralCurrency, len(currencies))
+	for code, row := range currencies {
+		symbol, err := assets.symbol("", code)
+		if err != nil {
+			continue
+		}
+		normalized[symbol] = row
+	}
+	for i := range report.Balances {
+		balance := &report.Balances[i]
+		symbol := strings.ToUpper(strings.TrimSpace(balance.AssetSymbol))
+		if !bases[symbol] || balance.UnrealizedPnl == nil {
+			continue
+		}
+		equity, equityOK := decimal.Parse(balance.Equity)
+		pnl, pnlOK := decimal.Parse(*balance.UnrealizedPnl)
+		if !equityOK || !pnlOK || equity.Cmp(pnl) <= 0 {
+			continue
+		}
+		row, ok := normalized[symbol]
+		if !ok {
+			continue
+		}
+		haircut, ok := decimal.Parse(string(row.Haircut))
+		if !ok || haircut.Sign() < 0 || haircut.Cmp(big.NewRat(1, 1)) > 0 {
+			continue
+		}
+		factor := new(big.Rat).Sub(big.NewRat(1, 1), haircut)
+		balance.CollateralFactor = decimal.FormatPtr(factor)
+	}
 }
 
 // walletTotal aggregates the single-collateral wallets of one settlement unit.

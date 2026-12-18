@@ -343,7 +343,8 @@ coverage, and performance evidence.
 ## Persistence and retention
 
 The [baseline](../db/migrations/20261010160000_schema.sql) is the authoritative
-field, key, and constraint definition for 27 tables:
+field, key, and constraint definition for 27 core tables. Populated-database
+upgrades append their own tables:
 
 | Responsibility                   | Tables                                                                                                   |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -356,6 +357,21 @@ field, key, and constraint definition for 27 tables:
 | Durable comparison evidence      | `manual_balance_changes`, `calculated_asset_changes`                                                     |
 | Manual and policy versions       | `manual_revisions`, `manual_revision_balances`, `asset_exclusion_versions`                               |
 | User financial records and audit | `capital_flows`, `audit_events`                                                                          |
+| Latest account input             | `account_collateral_factors`, added by migration                                                          |
+
+`account_collateral_factors` holds one effective collateral factor per
+portfolio, account, and asset, tied by report ID to the account's latest
+successful report. The collection writer replaces the account's rows in the
+same transaction as that report; a failed report leaves them. Retention,
+asset cleanup, and portfolio deletion remove these rows with the same bounded
+passes as the source reports and assets. No computed ratio is stored.
+
+Financial reads compute single-coin leverage from the displayed report's
+positions and balances, the adopted spot price in its balance valuations, and
+only a factor tied to that same source report. Flat position reads derive it
+before symbol search narrows rows, so filters and paging cannot change the
+group. The API carries the state, value, and unavailable reason; presentation
+owns the History suppression.
 
 Every portfolio-owned primary key starts with `portfolio_id`: surrogate-key
 tables use `(portfolio_id, id)` and child tables extend their parent's key.

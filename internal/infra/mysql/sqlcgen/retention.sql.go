@@ -32,6 +32,7 @@ func (q *Queries) AdvanceHistoryBoundary(ctx context.Context, arg AdvanceHistory
 const deleteEmptyAccountReports = `-- name: DeleteEmptyAccountReports :exec
 DELETE FROM account_reports
 WHERE account_reports.portfolio_id = ? AND account_reports.id IN (/*SLICE:ids*/?)
+  AND NOT EXISTS(SELECT 1 FROM account_collateral_factors f WHERE f.portfolio_id = account_reports.portfolio_id AND f.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM balances b WHERE b.portfolio_id = account_reports.portfolio_id AND b.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM futures_positions f WHERE f.portfolio_id = account_reports.portfolio_id AND f.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM earn_positions e WHERE e.portfolio_id = account_reports.portfolio_id AND e.report_id = account_reports.id)
@@ -353,6 +354,7 @@ func (q *Queries) DeleteUnusedAssetChanges(ctx context.Context, arg DeleteUnused
 const deleteUnusedHistoricalAssets = `-- name: DeleteUnusedHistoricalAssets :execrows
 DELETE FROM assets WHERE assets.portfolio_id = ? AND assets.id IN (/*SLICE:ids*/?)
   AND NOT EXISTS(SELECT 1 FROM calculated_asset_changes c WHERE c.portfolio_id = assets.portfolio_id AND c.asset_id = assets.id)
+  AND NOT EXISTS(SELECT 1 FROM account_collateral_factors f WHERE f.portfolio_id = assets.portfolio_id AND f.asset_id = assets.id)
 `
 
 type DeleteUnusedHistoricalAssetsParams struct {
@@ -1060,6 +1062,7 @@ func (q *Queries) ListReportRetentionCandidates(ctx context.Context, arg ListRep
 const listUnusedHistoricalAssets = `-- name: ListUnusedHistoricalAssets :many
 SELECT a.id FROM assets a
 WHERE a.portfolio_id = ? AND a.last_observed_at < ? AND a.mapping_version = 1
+  AND NOT EXISTS(SELECT 1 FROM account_collateral_factors f WHERE f.portfolio_id = a.portfolio_id AND f.asset_id = a.id)
   AND NOT EXISTS(SELECT 1 FROM balances b WHERE b.portfolio_id = a.portfolio_id AND b.asset_id = a.id)
   AND NOT EXISTS(SELECT 1 FROM manual_revision_balances m WHERE m.portfolio_id = a.portfolio_id AND m.asset_id = a.id)
   AND NOT EXISTS(SELECT 1 FROM asset_exclusion_versions e WHERE e.portfolio_id = a.portfolio_id AND e.asset_id = a.id)
@@ -1240,6 +1243,34 @@ type PruneReportBalancesParams struct {
 
 func (q *Queries) PruneReportBalances(ctx context.Context, arg PruneReportBalancesParams) (int64, error) {
 	query := pruneReportBalances
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.PortfolioID)
+	if len(arg.Ids) > 0 {
+		for _, v := range arg.Ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(arg.Ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	result, err := q.db.ExecContext(ctx, query, queryParams...)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const pruneReportCollateralFactors = `-- name: PruneReportCollateralFactors :execrows
+DELETE FROM account_collateral_factors WHERE portfolio_id = ? AND report_id IN (/*SLICE:ids*/?) LIMIT 1000
+`
+
+type PruneReportCollateralFactorsParams struct {
+	PortfolioID []byte
+	Ids         [][]byte
+}
+
+func (q *Queries) PruneReportCollateralFactors(ctx context.Context, arg PruneReportCollateralFactorsParams) (int64, error) {
+	query := pruneReportCollateralFactors
 	var queryParams []interface{}
 	queryParams = append(queryParams, arg.PortfolioID)
 	if len(arg.Ids) > 0 {

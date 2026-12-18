@@ -2,6 +2,7 @@ package seed
 
 import (
 	"fmt"
+	"math/big"
 
 	"github.com/rbee3u/plutus/internal/platform/adapter"
 	"github.com/rbee3u/plutus/internal/shared/decimal"
@@ -15,6 +16,12 @@ func validateReport(r *adapter.AccountReport) error {
 	for _, v := range r.Balances {
 		if v.AssetSymbol == "" || seen[v.AssetSymbol] || !decimal.Valid(v.Equity) {
 			return fmt.Errorf("invalid or duplicate balance")
+		}
+		if v.CollateralFactor != nil {
+			factor, ok := decimal.Parse(*v.CollateralFactor)
+			if !decimal.Valid(*v.CollateralFactor) || !ok || factor.Sign() < 0 || factor.Cmp(big.NewRat(1, 1)) > 0 {
+				return fmt.Errorf("invalid collateral factor for %s", v.AssetSymbol)
+			}
 		}
 		seen[v.AssetSymbol] = true
 	}

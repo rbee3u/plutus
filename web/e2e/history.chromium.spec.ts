@@ -60,6 +60,9 @@ const treeAccount: AccountValuation = {
 
 const position: PositionRow = {
   displayLeverage: "3",
+  singleCoinLeverageState: null,
+  singleCoinLeverage: null,
+  singleCoinLeverageReason: null,
   marginUnavailableCode: null,
   contractSize: null,
   entryPrice: null,

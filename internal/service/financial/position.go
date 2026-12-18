@@ -191,7 +191,7 @@ func (s *Service) FlatPositions(ctx context.Context, p PortfolioContext, f *List
 		if err != nil {
 			return PositionList{}, err
 		}
-		all := make([]PositionRow, 0, len(rows))
+		loaded := make([]PositionRow, 0, len(rows))
 		for i := range rows {
 			r := &rows[i]
 			accountID, err := uuid.FromBytes(r.AccountID)
@@ -199,7 +199,7 @@ func (s *Service) FlatPositions(ctx context.Context, p PortfolioContext, f *List
 				return PositionList{}, err
 			}
 			account, ok := byAccount[accountID]
-			if !ok || !matchesAccount(f, account) || !matchesSymbol(f.Symbol, r.FuturesSymbol) {
+			if !ok || !matchesAccount(f, account) {
 				continue
 			}
 			row, err := positionRow(account, reportPositionRow(r))
@@ -207,6 +207,21 @@ func (s *Service) FlatPositions(ctx context.Context, p PortfolioContext, f *List
 				return PositionList{}, err
 			}
 			completePositionFacts(&row, account, positionMetadata{sql.NullString{String: r.PositionMode, Valid: true}, r.MarginSetting, r.MarginAssetSymbol, r.MarginBasis})
+			loaded = append(loaded, row)
+		}
+		// The ratio aggregates every qualifying short for the same account and
+		// coin, so derive it before the symbol search filter narrows the rows.
+		if len(loaded) > 0 {
+			if err := s.applySingleCoinLeverage(ctx, p, accounts, loaded); err != nil {
+				return PositionList{}, err
+			}
+		}
+		all := make([]PositionRow, 0, len(loaded))
+		for i := range loaded {
+			row := loaded[i]
+			if !matchesSymbol(f.Symbol, row.FuturesSymbol) {
+				continue
+			}
 			out.Issues = append(out.Issues, positionDataIssues(row.Issues)...)
 			if row.NotionalUSD == nil {
 				out.Completeness = valuation.CompletenessIncomplete

@@ -7,11 +7,12 @@ Current evidence and pending exchange-app checks. See the
 
 ## Current evidence
 
-**28 reviewed responses**: 20 recorded and owner-reviewed on 2026-10-01 (12
+**29 reviewed responses**: 20 recorded and owner-reviewed on 2026-10-01 (12
 PM/shared, three MCM, three futures, and two borrowing-enabled Spot responses),
 one Flexible Loan response recorded and reviewed on 2026-12-09, and seven
 loan-collateral responses recorded and reviewed on 2026-12-10 from a
-Multi-currency margin account (`acctLv` 3, `long_short_mode`, read-only).
+Multi-currency margin account (`acctLv` 3, `long_short_mode`, read-only), and
+one public BTC discount-rate response recorded and reviewed on 2026-12-18.
 Configuration directly observes `acctLv` 4, 3, 2, and 1 respectively and
 read-only permissions. Main-account ownership remains owner-declared.
 
@@ -59,6 +60,9 @@ missing SHORT before promotion; the accepted balance predates the added SHORT
 and is not a matching snapshot. Responses from separate requests are not an
 atomic aggregate proof.
 
+The 2026-12-18 public BTC discount-rate response retains all 83 tiers and
+contains no identity fields.
+
 ## Remaining gaps
 
 - Borrowing-disabled Spot is owner-deferred because no separate disable control
@@ -84,6 +88,12 @@ atomic aggregate proof.
   pledged BTC was not in the funding balances, which is why the Loans account
   carries both sides. Exchange-app reconciliation of debt, collateral, LTV, and
   thresholds, and multi-order accounts, remain unvalidated.
+- The 2026-12-18 `/api/v5/public/discount-rate-interest-free-quota` BTC
+  recording returned 83 contiguous finite tiers; the last caps at 2430 BTC with
+  a 0.8 floor. Its `disCcyEq` matches the weighted tier blend (25 BTC gives
+  24.4875 BTC equivalent). Amounts above the final cap, other coin schedules,
+  multi-currency rate limits, and exchange-app reconciliation remain unverified;
+  failed or malformed reads keep the factor absent.
 
 ## Interface references
 
@@ -248,6 +258,18 @@ settings do not limit an interface's applicability.
   [swap](../../../internal/platform/okx/evidence/api_v5_public_instruments.swap.json),
   [futures](../../../internal/platform/okx/evidence/api_v5_public_instruments.futures.json);
   5/494 and 4/254 rows retained, including every held contract
+
+### [`v5: GET /api/v5/public/discount-rate-interest-free-quota`](https://www.okx.com/docs-v5/en/#public-data-rest-api-get-discount-rate-and-interest-free-quota)
+
+Public, signed=false, 2 requests per 2 seconds per IP. It is called per currency
+only for positive-`Q` coins needed by qualifying short linear perpetuals.
+
+- Synthetic:
+  [BTC](../../../internal/platform/okx/testdata/api_v5_public_discount_rate_interest_free_quota.BTC.json).
+- Recorded:
+  [BTC](../../../internal/platform/okx/evidence/api_v5_public_discount_rate_interest_free_quota.btc.json)
+  — public response; 83 finite BTC tiers, `minAmt` 0 through `maxAmt` 2430,
+  discount rates 0.98 to 0.8; `disCcyEq` confirms the weighted blend.
 
 ### [`v5: GET /api/v5/public/time`](https://www.okx.com/docs-v5/en/#public-data-rest-api-system-time)
 

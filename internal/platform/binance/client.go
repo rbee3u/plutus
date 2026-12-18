@@ -48,10 +48,11 @@ const (
 
 // endpoint is one read-only Binance call the adapter makes.
 type endpoint struct {
-	method string
-	host   host
-	path   string
-	signed bool
+	method  string
+	host    host
+	path    string
+	signed  bool
+	keyOnly bool
 }
 
 func (e endpoint) String() string { return e.method + " " + e.path }
@@ -59,40 +60,43 @@ func (e endpoint) String() string { return e.method + " " + e.path }
 // Every endpoint the adapter and the fixture recorder call. All are read-only: market data,
 // account, balance, position, and earn position queries a key with only "Enable Reading" may call.
 var (
-	epServerTime   = endpoint{http.MethodGet, hostAPI, "/api/v3/time", false}
-	epTickerPrice  = endpoint{http.MethodGet, hostAPI, "/api/v3/ticker/price", false}
-	epSpotAccount  = endpoint{http.MethodGet, hostAPI, "/api/v3/account", true}
-	epAccountInfo  = endpoint{http.MethodGet, hostAPI, "/sapi/v1/account/info", true}
-	epUserAsset    = endpoint{http.MethodPost, hostAPI, "/sapi/v3/asset/getUserAsset", true}
-	epFundingAsset = endpoint{http.MethodPost, hostAPI, "/sapi/v1/asset/get-funding-asset", true}
-	epWalletValue  = endpoint{http.MethodGet, hostAPI, "/sapi/v1/asset/wallet/balance", true}
-	epFlexibleEarn = endpoint{http.MethodGet, hostAPI, "/sapi/v1/simple-earn/flexible/position", true}
-	epLockedEarn   = endpoint{http.MethodGet, hostAPI, "/sapi/v1/simple-earn/locked/position", true}
-	epDualInvest   = endpoint{http.MethodGet, hostAPI, "/sapi/v1/dci/product/positions", true}
+	epServerTime   = endpoint{http.MethodGet, hostAPI, "/api/v3/time", false, false}
+	epTickerPrice  = endpoint{http.MethodGet, hostAPI, "/api/v3/ticker/price", false, false}
+	epSpotAccount  = endpoint{http.MethodGet, hostAPI, "/api/v3/account", true, false}
+	epAccountInfo  = endpoint{http.MethodGet, hostAPI, "/sapi/v1/account/info", true, false}
+	epUserAsset    = endpoint{http.MethodPost, hostAPI, "/sapi/v3/asset/getUserAsset", true, false}
+	epFundingAsset = endpoint{http.MethodPost, hostAPI, "/sapi/v1/asset/get-funding-asset", true, false}
+	epWalletValue  = endpoint{http.MethodGet, hostAPI, "/sapi/v1/asset/wallet/balance", true, false}
+	epFlexibleEarn = endpoint{http.MethodGet, hostAPI, "/sapi/v1/simple-earn/flexible/position", true, false}
+	epLockedEarn   = endpoint{http.MethodGet, hostAPI, "/sapi/v1/simple-earn/locked/position", true, false}
+	epDualInvest   = endpoint{http.MethodGet, hostAPI, "/sapi/v1/dci/product/positions", true, false}
 
 	// Crypto Loans (Flexible Rate v2).
-	epFlexibleLoanOrders     = endpoint{http.MethodGet, hostAPI, "/sapi/v2/loan/flexible/ongoing/orders", true}
-	epFlexibleLoanCollateral = endpoint{http.MethodGet, hostAPI, "/sapi/v2/loan/flexible/collateral/data", true}
+	epFlexibleLoanOrders     = endpoint{http.MethodGet, hostAPI, "/sapi/v2/loan/flexible/ongoing/orders", true, false}
+	epFlexibleLoanCollateral = endpoint{http.MethodGet, hostAPI, "/sapi/v2/loan/flexible/collateral/data", true, false}
 
 	// Portfolio margin.
-	epPMAccount        = endpoint{http.MethodGet, hostPAPI, "/papi/v1/account", true}
-	epPMBalance        = endpoint{http.MethodGet, hostPAPI, "/papi/v1/balance", true}
-	epPMUMPositionRisk = endpoint{http.MethodGet, hostPAPI, "/papi/v1/um/positionRisk", true}
-	epPMCMPositionRisk = endpoint{http.MethodGet, hostPAPI, "/papi/v1/cm/positionRisk", true}
+	epPMAccount        = endpoint{http.MethodGet, hostPAPI, "/papi/v1/account", true, false}
+	epPMBalance        = endpoint{http.MethodGet, hostPAPI, "/papi/v1/balance", true, false}
+	epPMUMPositionRisk = endpoint{http.MethodGet, hostPAPI, "/papi/v1/um/positionRisk", true, false}
+	epPMCMPositionRisk = endpoint{http.MethodGet, hostPAPI, "/papi/v1/cm/positionRisk", true, false}
 
 	// Classic trading.
-	epCrossMargin    = endpoint{http.MethodGet, hostAPI, "/sapi/v1/margin/account", true}
-	epIsolatedMargin = endpoint{http.MethodGet, hostAPI, "/sapi/v1/margin/isolated/account", true}
-	epUMAccount      = endpoint{http.MethodGet, hostFAPI, "/fapi/v3/account", true}
-	epUMPositionRisk = endpoint{http.MethodGet, hostFAPI, "/fapi/v3/positionRisk", true}
-	epUMMultiAssets  = endpoint{http.MethodGet, hostFAPI, "/fapi/v1/multiAssetsMargin", true}
-	epUMSymbolConfig = endpoint{http.MethodGet, hostFAPI, "/fapi/v1/symbolConfig", true}
-	epCMAccount      = endpoint{http.MethodGet, hostDAPI, "/dapi/v1/account", true}
-	epCMPositionRisk = endpoint{http.MethodGet, hostDAPI, "/dapi/v1/positionRisk", true}
+	epCrossMargin    = endpoint{http.MethodGet, hostAPI, "/sapi/v1/margin/account", true, false}
+	epIsolatedMargin = endpoint{http.MethodGet, hostAPI, "/sapi/v1/margin/isolated/account", true, false}
+	epUMAccount      = endpoint{http.MethodGet, hostFAPI, "/fapi/v3/account", true, false}
+	epUMPositionRisk = endpoint{http.MethodGet, hostFAPI, "/fapi/v3/positionRisk", true, false}
+	epUMMultiAssets  = endpoint{http.MethodGet, hostFAPI, "/fapi/v1/multiAssetsMargin", true, false}
+	epUMSymbolConfig = endpoint{http.MethodGet, hostFAPI, "/fapi/v1/symbolConfig", true, false}
+	epCMAccount      = endpoint{http.MethodGet, hostDAPI, "/dapi/v1/account", true, false}
+	epCMPositionRisk = endpoint{http.MethodGet, hostDAPI, "/dapi/v1/positionRisk", true, false}
 
 	// Futures contracts, for both account structures.
-	epUMExchangeInfo = endpoint{http.MethodGet, hostFAPI, "/fapi/v1/exchangeInfo", false}
-	epCMExchangeInfo = endpoint{http.MethodGet, hostDAPI, "/dapi/v1/exchangeInfo", false}
+	epUMExchangeInfo = endpoint{http.MethodGet, hostFAPI, "/fapi/v1/exchangeInfo", false, false}
+	epCMExchangeInfo = endpoint{http.MethodGet, hostDAPI, "/dapi/v1/exchangeInfo", false, false}
+	// Get Portfolio Margin Tiered Collateral Rates (MARKET_DATA) needs only
+	// X-MBX-APIKEY: no timestamp or signature, and only for the retail structure.
+	epPMRetailCollateralRate = endpoint{http.MethodGet, hostAPI, "/sapi/v2/portfolio/retail/collateralRate", false, true}
 )
 
 const (
@@ -243,7 +247,7 @@ func (c *client) send(ctx context.Context, ep endpoint, params url.Values, key, 
 	if err != nil {
 		return response{}, adapter.NewError(adapter.ClassNormalization, fmt.Sprintf("%s: the request could not be built.", ep))
 	}
-	if ep.signed {
+	if ep.signed || ep.keyOnly {
 		req.Header.Set("X-Mbx-Apikey", key)
 	}
 	res, err := c.http.Do(req)

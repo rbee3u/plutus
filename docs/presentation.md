@@ -631,6 +631,22 @@ Symbol details do not repeat leverage; margin provenance, conversion facts, and
 unavailable reasons remain in the API. Mode and leverage belong together while
 the visible row prioritizes `Unrealized PnL` and the margin amount.
 
+An eligible short linear perpetual's `Unrealized PnL` cell is also the target
+of a dotted underline disclosure for single-coin leverage. The PnL value, unit,
+sign, and profit/loss color do not change. Pointer hover, keyboard focus, and
+click or touch open a tooltip with the label and value on one line separated by
+one space, for example `Single-coin leverage 1.32x`, never a wide gap or
+two-column row. An unavailable ratio shows muted `—` and a second short line
+with its reason, such as `Collateral rate unavailable.`. A zero denominator
+shows red `∞` without `x`; a negative denominator shows its signed red ratio
+such as `-2.35x`. Long, inverse, delivery, and out-of-scope accounts keep the
+plain PnL cell without an underline or tooltip.
+
+History never shows the single-coin leverage underline or tooltip, including
+when a historical point happens to match the latest stored factor. The same
+account detail component suppresses it whenever `historical` is set. Other
+views keep unavailable `—` with its reason where the API reports it.
+
 Issues remains quiet (`—`) when healthy, exposing stale or data issue badges on
 hover. Badges identify stale data and missing position mode, size, or USD
 notional. Failures without rows remain in page-level Issues. Known notionals are

@@ -33,6 +33,7 @@ func recordingCalls() []recordCall {
 		{epPMBalance, nil},
 		{epPMUMPositionRisk, nil},
 		{epPMCMPositionRisk, nil},
+		{epPMRetailCollateralRate, nil},
 		{epCrossMargin, nil},
 		{epIsolatedMargin, nil},
 		{epUMAccount, nil},
@@ -57,7 +58,7 @@ func RecordingRequests() recording.Catalogue {
 	out := recording.Catalogue{}
 	for _, call := range recordingCalls() {
 		request := fixture.Request{Service: recording.Service(adapter.PlatformBinance, call.ep.path), Method: call.ep.method, Path: call.ep.path, Query: call.params}
-		out.Add(request, call.ep.signed)
+		out.Add(request, call.ep.signed || call.ep.keyOnly)
 		if call.ep.path == epDualInvest.path {
 			name := fixture.Name(request.Path, "")
 			ep := out[name]

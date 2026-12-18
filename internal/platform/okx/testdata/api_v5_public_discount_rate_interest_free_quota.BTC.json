@@ -1,0 +1,34 @@
+{
+  "source": "synthetic",
+  "notes": "Constructed from the official response contract for offline tests; values and combinations are illustrative. See the Platform sample inventory.",
+  "request": {
+    "service": "v5",
+    "method": "GET",
+    "path": "/api/v5/public/discount-rate-interest-free-quota",
+    "query": {
+      "ccy": "BTC"
+    }
+  },
+  "status": 200,
+  "body": {
+    "code": "0",
+    "msg": "",
+    "data": [
+      {
+        "ccy": "BTC",
+        "details": [
+          {
+            "minAmt": "0",
+            "maxAmt": "20",
+            "discountRate": "0.98"
+          },
+          {
+            "minAmt": "20",
+            "maxAmt": "",
+            "discountRate": "0.95"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -64,6 +64,9 @@ WHERE r.portfolio_id = sqlc.arg(portfolio_id) AND r.id IN (sqlc.slice('ids')) AN
         ORDER BY n.portfolio_id DESC, n.account_id DESC, n.status DESC, n.recorded_at DESC, n.id DESC LIMIT 1))
 );
 
+-- name: PruneReportCollateralFactors :execrows
+DELETE FROM account_collateral_factors WHERE portfolio_id = sqlc.arg(portfolio_id) AND report_id IN (sqlc.slice('ids')) LIMIT 1000;
+
 -- name: PruneReportBalances :execrows
 DELETE FROM balances WHERE portfolio_id = sqlc.arg(portfolio_id) AND report_id IN (sqlc.slice('ids')) LIMIT 1000;
 
@@ -84,6 +87,7 @@ DELETE FROM loan_positions WHERE portfolio_id = sqlc.arg(portfolio_id) AND repor
 -- name: DeleteEmptyAccountReports :exec
 DELETE FROM account_reports
 WHERE account_reports.portfolio_id = sqlc.arg(portfolio_id) AND account_reports.id IN (sqlc.slice('ids'))
+  AND NOT EXISTS(SELECT 1 FROM account_collateral_factors f WHERE f.portfolio_id = account_reports.portfolio_id AND f.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM balances b WHERE b.portfolio_id = account_reports.portfolio_id AND b.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM futures_positions f WHERE f.portfolio_id = account_reports.portfolio_id AND f.report_id = account_reports.id)
   AND NOT EXISTS(SELECT 1 FROM earn_positions e WHERE e.portfolio_id = account_reports.portfolio_id AND e.report_id = account_reports.id)
@@ -273,6 +277,7 @@ LIMIT 64;
 -- name: ListUnusedHistoricalAssets :many
 SELECT a.id FROM assets a
 WHERE a.portfolio_id = sqlc.arg(portfolio_id) AND a.last_observed_at < sqlc.arg(before) AND a.mapping_version = 1
+  AND NOT EXISTS(SELECT 1 FROM account_collateral_factors f WHERE f.portfolio_id = a.portfolio_id AND f.asset_id = a.id)
   AND NOT EXISTS(SELECT 1 FROM balances b WHERE b.portfolio_id = a.portfolio_id AND b.asset_id = a.id)
   AND NOT EXISTS(SELECT 1 FROM manual_revision_balances m WHERE m.portfolio_id = a.portfolio_id AND m.asset_id = a.id)
   AND NOT EXISTS(SELECT 1 FROM asset_exclusion_versions e WHERE e.portfolio_id = a.portfolio_id AND e.asset_id = a.id)
@@ -286,7 +291,8 @@ DELETE FROM calculated_asset_changes WHERE portfolio_id = sqlc.arg(portfolio_id)
 
 -- name: DeleteUnusedHistoricalAssets :execrows
 DELETE FROM assets WHERE assets.portfolio_id = sqlc.arg(portfolio_id) AND assets.id IN (sqlc.slice('ids'))
-  AND NOT EXISTS(SELECT 1 FROM calculated_asset_changes c WHERE c.portfolio_id = assets.portfolio_id AND c.asset_id = assets.id);
+  AND NOT EXISTS(SELECT 1 FROM calculated_asset_changes c WHERE c.portfolio_id = assets.portfolio_id AND c.asset_id = assets.id)
+  AND NOT EXISTS(SELECT 1 FROM account_collateral_factors f WHERE f.portfolio_id = assets.portfolio_id AND f.asset_id = assets.id);
 
 -- The persisted boundary hides internal predecessors after cleanup starts and
 -- never moves backward after timezone edits or a clock correction.

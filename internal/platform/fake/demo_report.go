@@ -3,6 +3,7 @@ package fake
 import (
 	"fmt"
 	"math/big"
+	"strings"
 	"time"
 
 	"github.com/rbee3u/plutus/internal/platform/adapter"
@@ -207,6 +208,49 @@ func demoFailure(d DemoIdentity, anchor, at time.Time) error {
 }
 
 func demoReport(d DemoIdentity, anchor, at time.Time, kind adapter.AccountType) adapter.AccountReport {
+	r := demoReportBody(d, anchor, at, kind)
+	demoCollateralFactors(&r, d)
+	return r
+}
+
+// demoCollateralFactors gives the fake unified accounts a deterministic
+// effective factor for the coins their qualifying shorts need, so local
+// collection exercises the latest-factor table without platform requests.
+func demoCollateralFactors(r *adapter.AccountReport, d DemoIdentity) {
+	if r.Status != adapter.StatusSucceeded {
+		return
+	}
+	if !adapter.SupportedUnifiedAccount(d.Platform, d.Structure, r.AccountType) {
+		return
+	}
+	bases := adapter.ShortHedgeBaseAssets(r.Positions)
+	if len(bases) == 0 {
+		return
+	}
+	factor := map[adapter.Platform]string{
+		adapter.PlatformBinance: "0.95",
+		adapter.PlatformOKX:     "0.9",
+		adapter.PlatformBybit:   "0.85",
+		adapter.PlatformKraken:  "0.975",
+	}[d.Platform]
+	if factor == "" {
+		return
+	}
+	for i := range r.Balances {
+		balance := &r.Balances[i]
+		symbol := strings.ToUpper(strings.TrimSpace(balance.AssetSymbol))
+		if !bases[symbol] || balance.UnrealizedPnl == nil {
+			continue
+		}
+		equity, equityOK := decimal.Parse(balance.Equity)
+		pnl, pnlOK := decimal.Parse(*balance.UnrealizedPnl)
+		if equityOK && pnlOK && equity.Cmp(pnl) > 0 {
+			balance.CollateralFactor = adapter.OptionalText(factor)
+		}
+	}
+}
+
+func demoReportBody(d DemoIdentity, anchor, at time.Time, kind adapter.AccountType) adapter.AccountReport {
 	if err := demoFailure(d, anchor, at); err != nil {
 		return adapter.FailedReport(kind, err)
 	}

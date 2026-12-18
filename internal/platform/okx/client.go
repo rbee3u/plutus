@@ -58,6 +58,7 @@ var (
 	epSwaps        = endpoint{http.MethodGet, "/api/v5/public/instruments", "instType=SWAP", false}
 	epFutures      = endpoint{http.MethodGet, "/api/v5/public/instruments", "instType=FUTURES", false}
 	epTickers      = endpoint{http.MethodGet, "/api/v5/market/tickers", "instType=SPOT", false}
+	epDiscountRate = endpoint{http.MethodGet, "/api/v5/public/discount-rate-interest-free-quota", "", false}
 )
 
 const (

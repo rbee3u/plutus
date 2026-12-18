@@ -24,6 +24,7 @@ type Querier interface {
 	CountFuturesContracts(ctx context.Context, arg CountFuturesContractsParams) (int64, error)
 	CountIdentitiesWithCiphertext(ctx context.Context) (int64, error)
 	CountValuationPointsBetween(ctx context.Context, arg CountValuationPointsBetweenParams) (int64, error)
+	DeleteAccountCollateralFactors(ctx context.Context, arg DeleteAccountCollateralFactorsParams) error
 	DeleteCapitalFlow(ctx context.Context, arg DeleteCapitalFlowParams) (int64, error)
 	// The page is already pin-checked under the portfolio lock. A large report can
 	// need several visits, so remove only parents whose children are all gone.
@@ -41,6 +42,7 @@ type Querier interface {
 	DeleteIdempotencyRecord(ctx context.Context, arg DeleteIdempotencyRecordParams) error
 	DeleteManualRevision(ctx context.Context, arg DeleteManualRevisionParams) error
 	DeletePortfolio(ctx context.Context, arg DeletePortfolioParams) (int64, error)
+	DeletePortfolioAccountCollateralFactors(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioAccountReports(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioAccountValuations(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioAccounts(ctx context.Context, portfolioID []byte) (int64, error)
@@ -136,6 +138,7 @@ type Querier interface {
 	GetValuationPointByCycle(ctx context.Context, arg GetValuationPointByCycleParams) (ValuationPoint, error)
 	HasActiveCollectionCycle(ctx context.Context, portfolioID []byte) (bool, error)
 	InsertAccount(ctx context.Context, arg InsertAccountParams) error
+	InsertAccountCollateralFactor(ctx context.Context, arg InsertAccountCollateralFactorParams) error
 	InsertAccountReport(ctx context.Context, arg InsertAccountReportParams) error
 	InsertAccountValuation(ctx context.Context, arg InsertAccountValuationParams) error
 	InsertAssetExclusionVersion(ctx context.Context, arg InsertAssetExclusionVersionParams) error
@@ -162,6 +165,7 @@ type Querier interface {
 	InsertValuationPoint(ctx context.Context, arg InsertValuationPointParams) error
 	IsPointInRetainedHistory(ctx context.Context, arg IsPointInRetainedHistoryParams) (bool, error)
 	ListAccountBalanceValuations(ctx context.Context, arg ListAccountBalanceValuationsParams) ([]ListAccountBalanceValuationsRow, error)
+	ListAccountCollateralFactorsByReports(ctx context.Context, arg ListAccountCollateralFactorsByReportsParams) ([]ListAccountCollateralFactorsByReportsRow, error)
 	ListAccountsByIdentity(ctx context.Context, arg ListAccountsByIdentityParams) ([]Account, error)
 	ListAccountsByPortfolio(ctx context.Context, portfolioID []byte) ([]ListAccountsByPortfolioRow, error)
 	ListAssetExclusionsBefore(ctx context.Context, arg ListAssetExclusionsBeforeParams) ([]ListAssetExclusionsBeforeRow, error)
@@ -322,6 +326,7 @@ type Querier interface {
 	PrunePointAccountValuations(ctx context.Context, arg PrunePointAccountValuationsParams) (int64, error)
 	PrunePointBalanceValuations(ctx context.Context, arg PrunePointBalanceValuationsParams) (int64, error)
 	PruneReportBalances(ctx context.Context, arg PruneReportBalancesParams) (int64, error)
+	PruneReportCollateralFactors(ctx context.Context, arg PruneReportCollateralFactorsParams) (int64, error)
 	PruneReportDualPositions(ctx context.Context, arg PruneReportDualPositionsParams) (int64, error)
 	PruneReportEarnPositions(ctx context.Context, arg PruneReportEarnPositionsParams) (int64, error)
 	PruneReportFuturesPositions(ctx context.Context, arg PruneReportFuturesPositionsParams) (int64, error)

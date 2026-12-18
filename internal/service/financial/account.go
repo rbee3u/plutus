@@ -147,6 +147,9 @@ func (s *Service) AccountReport(ctx context.Context, p PortfolioContext, account
 			if err != nil {
 				return AccountView{}, err
 			}
+			if err := s.applySingleCoinLeverage(ctx, p, []valuation.AccountValuation{view.Account}, positions); err != nil {
+				return AccountView{}, err
+			}
 		}
 		view, err = s.readAccountBalances(ctx, p, view, source, includePendingManual, positions)
 		if err != nil {

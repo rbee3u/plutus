@@ -54,6 +54,9 @@ func (a *Adapter) trading(ctx context.Context, c *client, mode adapter.MarginMod
 	if report.Positions, err = a.positions(ctx, c, mode); err != nil {
 		return adapter.AccountReport{}, err
 	}
+	if err := a.applyCollateralFactors(ctx, c, &report); err != nil {
+		return adapter.AccountReport{}, err
+	}
 	return report, nil
 }
 

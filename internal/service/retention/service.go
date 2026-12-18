@@ -273,6 +273,9 @@ func (s *Service) pruneReport(ctx context.Context, q *sqlcgen.Queries, id []byte
 		// A visit deletes at most 1,000 rows from each child table and 64
 		// parents. Small reports share this budget instead of each requiring
 		// several complete worker rounds; oversized reports resume in place.
+		if _, err := q.PruneReportCollateralFactors(ctx, sqlcgen.PruneReportCollateralFactorsParams{PortfolioID: id, Ids: ids}); err != nil {
+			return false, err
+		}
 		if _, err := q.PruneReportBalances(ctx, sqlcgen.PruneReportBalancesParams{PortfolioID: id, Ids: ids}); err != nil {
 			return false, err
 		}

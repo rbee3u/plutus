@@ -29,6 +29,7 @@ checks are in [Bybit verification](./verification.md).
 | `unified`                                                                                                         | `GET /v5/account/wallet-balance?accountType=UNIFIED`                                                    | Yes    | Not documented | 50 / s         |
 | `unified`: positions, paged by 200                                                                                | `GET /v5/position/list` for linear `settleCoin=USDT`, linear `settleCoin=USDC`, `inverse`, and `option` | Yes    | Not documented | 50 / s         |
 | `unified`: futures contracts, paged by 1000, fetched only for a category with an open position                    | `GET /v5/market/instruments-info?category=linear` and `category=inverse`                                | No     | None           | IP limit only  |
+| Collateral ratio tiers, only for positive-`Q` coins needed by qualifying short linear perps                      | `GET /v5/spot-margin-trade/collateral?currency=<ccy>`                                                   | No     | None           | Not documented |
 | `funding`                                                                                                         | `GET /v5/asset/transfer/query-account-coins-balance?accountType=FUND`                                   | Yes    | Not documented | 5 / s          |
 | `earn`: Flexible Savings                                                                                          | `GET /v5/earn/position?category=FlexibleSaving`                                                         | Yes    | Earn           | Not documented |
 | `earn`: Fixed-Term Savings                                                                                        | `GET /v5/earn/fixed-term/position?category=FixedTermSaving`                                             | Yes    | Earn           | 10 / s         |
@@ -276,6 +277,17 @@ An unknown contract type, a missing coin, or a delivery contract without
 unrealized PnL. Linear `size` is base quantity; inverse `size` is quote face;
 both net by side. The stored `markPrice` supplies the display-only contract mark
 fallback when no spot price exists.
+
+## Single-coin leverage
+
+For a qualifying short linear perpetual on the unified account, the adapter
+reads the public collateral endpoint per coin with a positive-`Q` balance. Its
+`collateralRatioList[]` supplies `minQty`, `maxQty`, and `collateralRatio`; the
+effective factor blends them over the coin quantity `Q = equity − unrealisedPnl`.
+An empty `maxQty` is unbounded. A read failure, missing currency, malformed
+entry, or amount beyond finite tiers leaves the factor absent and never fails
+the account report. Tiers are not stored; only the effective account/coin
+factor is stored.
 
 ## Prices
 

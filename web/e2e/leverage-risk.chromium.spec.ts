@@ -83,6 +83,9 @@ function account(
 function position(item: AccountValuation): PositionRow {
   return {
     displayLeverage: null,
+    singleCoinLeverageState: null,
+    singleCoinLeverage: null,
+    singleCoinLeverageReason: null,
     marginUnavailableCode: null,
     accountId: item.accountId,
     accountName: item.accountName,

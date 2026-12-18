@@ -22,27 +22,32 @@ checks are in [Binance verification](./verification.md).
 `USER_DATA` endpoints are signed and need only the key's "Enable Reading"
 permission. Weights are Binance's documented request weights per call.
 
-| Use                                                                                               | Endpoint                                                                                                                                 | Security    | Weight       |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------ |
-| Clock sync                                                                                        | `GET api /api/v3/time`                                                                                                                   | `NONE`      | 1            |
-| Account structure, both calls                                                                     | `GET api /sapi/v1/account/info`                                                                                                          | `USER_DATA` | 1            |
-| Validate: UID                                                                                     | `GET api /api/v3/account?omitZeroBalances=true`                                                                                          | `USER_DATA` | 20           |
-| Prices (all symbols, fetched right after the structure check so their time precedes every report) | `GET api /api/v3/ticker/price`                                                                                                           | `NONE`      | 4            |
-| `spot`                                                                                            | `POST api /sapi/v3/asset/getUserAsset`                                                                                                   | `USER_DATA` | 5            |
-| `funding`                                                                                         | `POST api /sapi/v1/asset/get-funding-asset`                                                                                              | `USER_DATA` | 1            |
-| `earn`: Simple Earn, paged by 100                                                                 | `GET api /sapi/v1/simple-earn/flexible/position`, `/sapi/v1/simple-earn/locked/position`                                                 | `USER_DATA` | 150 per page |
-| `dual_investment`: dual investment, one query per running state, paged by 100                     | `GET api /sapi/v1/dci/product/positions?status=…`                                                                                        | `USER_DATA` | 1 per page   |
-| `loans`: Flexible Loan orders, paged by 100                                                       | `GET api /sapi/v2/loan/flexible/ongoing/orders`                                                                                          | `USER_DATA` | 300 per page |
-| `loans`: reported LTV thresholds, optional                                                        | `GET api /sapi/v2/loan/flexible/collateral/data`                                                                                         | `USER_DATA` | 400          |
-| `earn`: completeness check                                                                        | `GET api /sapi/v1/asset/wallet/balance?quoteAsset=USDT`                                                                                  | `USER_DATA` | 60           |
-| `portfolio_margin`                                                                                | `GET papi /papi/v1/account`, `/papi/v1/balance`, `/papi/v1/um/positionRisk`, `/papi/v1/cm/positionRisk`                                  | `USER_DATA` | 20, 20, 5, 1 |
-| `cross_margin`                                                                                    | `GET api /sapi/v1/margin/account`                                                                                                        | `USER_DATA` | 10           |
-| `isolated_margin`                                                                                 | `GET api /sapi/v1/margin/isolated/account`                                                                                               | `USER_DATA` | 10           |
-| `um_futures`                                                                                      | `GET fapi /fapi/v1/multiAssetsMargin`, `/fapi/v3/account`, `/fapi/v3/positionRisk`; `/fapi/v1/symbolConfig` only when a position is open | `USER_DATA` | 30, 5, 5, 5  |
-| `cm_futures`                                                                                      | `GET dapi /dapi/v1/account`, `/dapi/v1/positionRisk`                                                                                     | `USER_DATA` | 5, 1         |
-| Futures contracts, fetched only for open positions and cached in process for one hour             | `GET fapi /fapi/v1/exchangeInfo`, `GET dapi /dapi/v1/exchangeInfo`                                                                       | `NONE`      | 1 each       |
+| Use                                                                                               | Endpoint                                                                                                                                 | Security                     | Weight       |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------ |
+| Clock sync                                                                                        | `GET api /api/v3/time`                                                                                                                   | `NONE`                       | 1            |
+| Account structure, both calls                                                                     | `GET api /sapi/v1/account/info`                                                                                                          | `USER_DATA`                  | 1            |
+| Validate: UID                                                                                     | `GET api /api/v3/account?omitZeroBalances=true`                                                                                          | `USER_DATA`                  | 20           |
+| Prices (all symbols, fetched right after the structure check so their time precedes every report) | `GET api /api/v3/ticker/price`                                                                                                           | `NONE`                       | 4            |
+| `spot`                                                                                            | `POST api /sapi/v3/asset/getUserAsset`                                                                                                   | `USER_DATA`                  | 5            |
+| `funding`                                                                                         | `POST api /sapi/v1/asset/get-funding-asset`                                                                                              | `USER_DATA`                  | 1            |
+| `earn`: Simple Earn, paged by 100                                                                 | `GET api /sapi/v1/simple-earn/flexible/position`, `/sapi/v1/simple-earn/locked/position`                                                 | `USER_DATA`                  | 150 per page |
+| `dual_investment`: dual investment, one query per running state, paged by 100                     | `GET api /sapi/v1/dci/product/positions?status=…`                                                                                        | `USER_DATA`                  | 1 per page   |
+| `loans`: Flexible Loan orders, paged by 100                                                       | `GET api /sapi/v2/loan/flexible/ongoing/orders`                                                                                          | `USER_DATA`                  | 300 per page |
+| `loans`: reported LTV thresholds, optional                                                        | `GET api /sapi/v2/loan/flexible/collateral/data`                                                                                         | `USER_DATA`                  | 400          |
+| `earn`: completeness check                                                                        | `GET api /sapi/v1/asset/wallet/balance?quoteAsset=USDT`                                                                                  | `USER_DATA`                  | 60           |
+| `portfolio_margin`                                                                                | `GET papi /papi/v1/account`, `/papi/v1/balance`, `/papi/v1/um/positionRisk`, `/papi/v1/cm/positionRisk`                                  | `USER_DATA`                  | 20, 20, 5, 1 |
+| `portfolio_margin`: collateral factors, only for coins needed by qualifying short linear perps    | `GET api /sapi/v2/portfolio/retail/collateralRate`                                                                                       | `MARKET_DATA` (API key only) | 50           |
+| `cross_margin`                                                                                    | `GET api /sapi/v1/margin/account`                                                                                                        | `USER_DATA`                  | 10           |
+| `isolated_margin`                                                                                 | `GET api /sapi/v1/margin/isolated/account`                                                                                               | `USER_DATA`                  | 10           |
+| `um_futures`                                                                                      | `GET fapi /fapi/v1/multiAssetsMargin`, `/fapi/v3/account`, `/fapi/v3/positionRisk`; `/fapi/v1/symbolConfig` only when a position is open | `USER_DATA`                  | 30, 5, 5, 5  |
+| `cm_futures`                                                                                      | `GET dapi /dapi/v1/account`, `/dapi/v1/positionRisk`                                                                                     | `USER_DATA`                  | 5, 1         |
+| Futures contracts, fetched only for open positions and cached in process for one hour             | `GET fapi /fapi/v1/exchangeInfo`, `GET dapi /dapi/v1/exchangeInfo`                                                                       | `NONE`                       | 1 each       |
 
 `/sapi/v1/portfolio/account` is no longer called.
+
+The retail collateral-rate read needs only `X-MBX-APIKEY`; it carries no
+timestamp, receive window, or signature. `/sapi/v2/portfolio/collateralRate` is
+the Portfolio Margin Pro endpoint and is not called.
 
 Signed requests use HMAC-SHA256 hex signatures for ordinary secrets or Ed25519
 Base64 signatures for an unencrypted PKCS#8 private key PEM
@@ -315,6 +320,22 @@ divided by the stored `markPrice`. The balance already includes
 again. Options are not fetched and do not contribute. The display price fallback
 uses the mark price of the largest absolute USD notional position from the same
 risk response; it never changes `equityUsd`.
+
+## Single-coin leverage
+
+The adapter reads `/sapi/v2/portfolio/retail/collateralRate` only when a
+qualifying short linear perpetual has a positive-`Q` balance. Each asset's
+`collateralInfo[]` supplies `tierFloor`, `tierCap`, and `collateralRate`; the
+effective factor is the weighted rate over the USD value `Q × spot price`, with
+USD taken from the same ticker prices used for valuation. `cum` is ignored. The
+tiers are not stored; the effective factor is stored as the account/coin factor,
+and only the rate read is skipped when no such position exists. A read failure,
+missing asset, malformed tier, or nonpositive supported amount leaves the factor
+absent and never fails the account report. The retail endpoint returned a
+key-only 200 response on 2026-12-18; the observed assets each carried one tier.
+A failed read or missing factor stays unavailable rather than falling back to
+the deprecated `/sapi/v1` rate or to a Pro factor. Other quote or settlement
+assets do not qualify.
 
 ## Prices
 

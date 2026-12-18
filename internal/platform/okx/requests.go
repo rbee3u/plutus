@@ -12,7 +12,7 @@ import (
 )
 
 func recordingEndpoints() []endpoint {
-	return []endpoint{epTime, epConfig, epBalance, epPositions, epFunding, epSavings, epFixedEarn, epStaking, epDCD, epFlexibleLoan, epValuation, epSwaps, epTickers}
+	return []endpoint{epTime, epConfig, epBalance, epPositions, epFunding, epSavings, epFixedEarn, epStaking, epDCD, epFlexibleLoan, epValuation, epSwaps, epTickers, epDiscountRate}
 }
 
 func RecordingRequests() recording.Catalogue {
@@ -28,6 +28,12 @@ func RecordingRequests() recording.Catalogue {
 			name := fixture.Name(ep.path, "")
 			entry := out[name]
 			entry.Required = []string{"instType"}
+			out[name] = entry
+		}
+		if ep.path == epDiscountRate.path {
+			name := fixture.Name(ep.path, "")
+			entry := out[name]
+			entry.Required = []string{"ccy"}
 			out[name] = entry
 		}
 	}

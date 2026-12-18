@@ -247,6 +247,51 @@ a liquidation measure. Portfolio-level exposure is defined separately in
 account-level measure does not change balance totals, account values, or real
 leverage. Source fields and exclusions belong in the platform mappings.
 
+### Single-coin short-hedge leverage
+
+Single-coin short-hedge leverage is a display-only ratio on an eligible short
+linear perpetual in a supported unified account. The supported accounts are the
+same four as [account-level risk exposure](#account-level-risk-exposure):
+Binance portfolio margin, OKX unified trading, Bybit unified, and Kraken unified
+main. The position must be a linear perpetual short with a base asset, a USD,
+USDT, or USDC quote, and a USD, USDT, or USDC settlement. Long, inverse, and
+delivery positions, positions outside those accounts, and accounts of another
+structure do not participate and show the ordinary Unrealized PnL cell. Base
+matching is exact after symbol normalization, so `1000PEPE` and `PEPE` remain
+different coins.
+
+Every qualifying short linear perpetual in the same account, base asset, and
+report participates, including one-way and hedged rows. Filters, search, and
+paging do not change the group. Let:
+
+- `N = Σ |size| × mark price` over the group's qualifying positions;
+- `Q = balance equity − balance unrealized PnL` for that coin in the same
+  account report, or `Q = 0` when the successful report has no balance row for
+  the coin;
+- `P` be the same report's adopted spot price for the coin, never a contract
+  mark fallback;
+- `F` be the account's latest effective collateral factor for the coin, matched
+  to the same report; and
+- `D = C + Σ position unrealized PnL`, where `C = Q × P × F` for `Q > 0`,
+  `C = 0` for `Q = 0`, and `C = Q × P` for `Q < 0`.
+
+The ratio is `N / D`. A positive denominator displays the computed ratio, zero
+displays infinity, and a negative denominator displays the signed negative
+ratio. `F` is already blended across the platform's quantity or value tiers;
+zero is a valid factor. A negative `Q` is a liability at full value and is not
+discounted. `P` is required whenever `Q` is nonzero; a known `Q = 0` needs
+neither a price nor a factor. A zero displayed balance equity can still leave
+nonzero `Q` after removing its balance unrealized PnL; the spot price is then
+resolved from the same report's prices, never from a contract mark.
+
+Unknown input is never zero or a partial sum. Any qualifying position in the
+group with unknown size, mark price, or unrealized PnL, any unknown balance
+equity or coin PnL, any unknown or excluded adopted price, any missing or
+mismatched collateral factor for positive `Q`, or unknown contract metadata for
+a short linear perpetual makes the whole account+coin group unavailable.
+Failures outside the qualifying group do not affect the ratio. The ratio changes
+no balance, position, total, valuation, risk level, or source field.
+
 ### Portfolio-level risk exposure
 
 Portfolio exposure is one canonical asset's signed coin quantity summed across

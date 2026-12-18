@@ -7,10 +7,11 @@ Current evidence and pending exchange-app checks. See the
 
 ## Current evidence
 
-**19 reviewed responses**, recorded and owner-reviewed on 2026-10-01. They cover
-PM One-way, cross One-way/Hedge, and shared funding, Flexible Savings, BuyLow,
-overview, and market interfaces. Configuration directly observes UTA 2.0 Pro
-(`unifiedMarginStatus=6`) with `PORTFOLIO_MARGIN` and `REGULAR_MARGIN`.
+**20 reviewed responses**: 19 recorded and owner-reviewed on 2026-10-01, and one
+public BTC collateral-ratio response recorded and reviewed on 2026-12-18. They
+cover PM One-way, cross One-way/Hedge, and shared funding, Flexible Savings,
+BuyLow, overview, and market interfaces. Configuration directly observes UTA 2.0
+Pro (`unifiedMarginStatus=6`) with `PORTFOLIO_MARGIN` and `REGULAR_MARGIN`.
 Credential metadata directly observes read-only, master-account, and earn flags;
 masked identities do not independently prove ownership.
 
@@ -58,6 +59,10 @@ accepted responses are frozen under the
   Captured cursors are not evidence of following additional pages.
 - Exchange-app comparison and complete asset-total reconciliation remain
   pending.
+- The 2026-12-18 `/v5/spot-margin-trade/collateral` BTC recording returned one
+  unbounded 0.98 tier. Multi-tier schedules, other currencies, and exchange-app
+  reconciliation remain unverified; failed or malformed responses keep the
+  factor absent.
 
 Deferred preparation resumes only on a later owner request; there is no current
 obligation to change account settings or fund another product.
@@ -199,6 +204,17 @@ settings do not limit an interface's applicability.
   [inverse](../../../internal/platform/bybit/evidence/v5_position_list.inverse_cross.json);
   four contract kinds, coexisting HYPEUSDT Hedge sides and One-way rows; literal
   cursors preserved
+
+### [`v5: GET /v5/spot-margin-trade/collateral`](https://bybit-exchange.github.io/docs/v5/spot-margin-uta/collateral)
+
+Public, unauthenticated read; the adapter requests `currency=<ccy>` only for
+positive-`Q` coins needed by qualifying short linear perpetuals.
+
+- Synthetic:
+  [BTC](../../../internal/platform/bybit/testdata/v5_spot_margin_trade_collateral.BTC.json).
+- Recorded:
+  [BTC](../../../internal/platform/bybit/evidence/v5_spot_margin_trade_collateral.btc.json)
+  — public response; one 0.98 tier with empty `maxQty`.
 
 ### [`v5: GET /v5/user/query-api`](https://bybit-exchange.github.io/docs/v5/user/apikey-info)
 
