@@ -35,7 +35,7 @@ one. The rating applies to selected `loans` accounts on Binance Flexible Loan
 and OKX Flexible Loan. The account value is the highest known LTV across its
 loan positions, and that position names the factor. A missing LTV does not
 participate; a successful empty loan report rates the account `NORMAL`. The
-owner's pair is shared across platforms, but it is not a comparison of
+portfolio's pair is shared across platforms, but it is not a comparison of
 collateral bases: each reported LTV keeps its platform meaning, and no sum,
 average, or portfolio LTV exists.
 
@@ -70,7 +70,7 @@ Using only isolated positions would skip most accounts and hide cross-margin
 risk. Treating a missing liquidation price as zero distance would invent a
 liquidation; only a reported crossing is clamped, and only when the side is
 known. Using the platform's own margin-call or liquidation LTV as the threshold
-would remove the owner's policy and mix platform bases. Rating each loan
+would remove the portfolio's thresholds and mix platform bases. Rating each loan
 position separately would duplicate one account in alerts; the account level
 with the highest reported position keeps one row per account. A portfolio-level
 LTV would need a common collateral basis the platforms do not provide.

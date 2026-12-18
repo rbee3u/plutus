@@ -215,18 +215,18 @@ selects compatible source reports, calculates account values and boundary
 events, and writes one valuation point for the cycle.
 
 After the point transaction commits, the collection runner invokes the notifier
-for the portfolio and cycle. The notifier reads the owner's risk policy after
-every completed cycle, so saved thresholds or channels apply without a restart;
-a channel stops when its switch is off or its token and chat id are not both
-configured. It then loads the point's account valuations, the stored positions
-of position-rated accounts, and the stored loan positions of loan-rated
-accounts, applies the same risk rule and thresholds as Overview, and sends one
-or more plain-text Telegram messages per portfolio per alert level when an
-enabled channel has accounts at that level; a long account list is chunked with
-the header and footer repeated. The call is bounded and best-effort: a failure
-is logged and never changes the cycle result, and no delivery state is stored.
-The Telegram client uses its own explicit proxy policy and never reads proxy
-environment variables.
+for the portfolio and cycle. The notifier reads the portfolio's thresholds and
+the owner's user-level channels after every completed cycle, so saved thresholds
+or channels apply without a restart; a channel stops when its switch is off or
+its token and chat id are not both configured. It then loads the point's account
+valuations, the stored positions of position-rated accounts, and the stored loan
+positions of loan-rated accounts, applies the same risk rule and thresholds as
+Overview, and sends one or more plain-text Telegram messages per portfolio per
+alert level when an enabled channel has accounts at that level; a long account
+list is chunked with the header and footer repeated. The call is bounded and
+best-effort: a failure is logged and never changes the cycle result, and no
+delivery state is stored. The Telegram client uses its own explicit proxy policy
+and never reads proxy environment variables.
 
 Temporary and rate-limit adapter failures have bounded retries within the cycle.
 `unsupported` failures, including detected structure mismatches, are not retried
@@ -350,6 +350,7 @@ upgrades append their own tables:
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Access and request replay        | `users`, `sessions`, `idempotency_records`                                                               |
 | Ownership and configuration      | `portfolios`, `identities`, `accounts`                                                                   |
+| Risk configuration               | `portfolio_risk_thresholds`, `risk_settings`                                                             |
 | Portfolio market catalog         | `assets`, `futures_contracts`, `price_observations`                                                      |
 | Collection and execution         | `collection_cycles`                                                                                      |
 | Immutable account facts          | `account_reports`, `balances`, `futures_positions`, `earn_positions`, `dual_positions`, `loan_positions` |
@@ -357,14 +358,19 @@ upgrades append their own tables:
 | Durable comparison evidence      | `manual_balance_changes`, `calculated_asset_changes`                                                     |
 | Manual and policy versions       | `manual_revisions`, `manual_revision_balances`, `asset_exclusion_versions`                               |
 | User financial records and audit | `capital_flows`, `audit_events`                                                                          |
-| Latest account input             | `account_collateral_factors`, added by migration                                                          |
+| Latest account input             | `account_collateral_factors`, added by migration                                                         |
 
 `account_collateral_factors` holds one effective collateral factor per
 portfolio, account, and asset, tied by report ID to the account's latest
-successful report. The collection writer replaces the account's rows in the
-same transaction as that report; a failed report leaves them. Retention,
-asset cleanup, and portfolio deletion remove these rows with the same bounded
-passes as the source reports and assets. No computed ratio is stored.
+successful report. The collection writer replaces the account's rows in the same
+transaction as that report; a failed report leaves them. Retention, asset
+cleanup, and portfolio deletion remove these rows with the same bounded passes
+as the source reports and assets. No computed ratio is stored.
+
+`portfolio_risk_thresholds` holds one threshold set per portfolio, and
+`risk_settings` holds the owner's two Telegram channels. The notifier combines
+the portfolio policy with the owner's channels at send time; portfolio deletion
+removes the threshold row with the rest of the portfolio.
 
 Financial reads compute single-coin leverage from the displayed report's
 positions and balances, the adopted spot price in its balance valuations, and

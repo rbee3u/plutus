@@ -29,17 +29,19 @@ func (d Delivery) Active() bool {
 	return d.Enabled && strings.TrimSpace(d.ChatID) != "" && strings.TrimSpace(d.Token) != ""
 }
 
-// AlertConfig is one owner's current risk policy and delivery settings at send time.
+// AlertConfig is one portfolio's risk policy and its owner's delivery settings
+// at send time.
 type AlertConfig struct {
 	Policy   risk.Policy
 	Warning  Delivery
 	Critical Delivery
 }
 
-// ConfigSource supplies the current alert configuration for a portfolio owner.
+// ConfigSource supplies the current alert configuration for one portfolio and
+// its owner.
 // The notifier asks once per cycle so a saved change applies without a restart.
 type ConfigSource interface {
-	AlertConfig(ctx context.Context, userID uuid.UUID) (AlertConfig, error)
+	AlertConfig(ctx context.Context, userID, portfolioID uuid.UUID) (AlertConfig, error)
 }
 
 // SenderFactory builds a sender for one delivery configuration. Tests replace it
@@ -100,7 +102,7 @@ func (s *Service) NotifyCycle(ctx context.Context, portfolioID, cycleID uuid.UUI
 	if err != nil {
 		return fmt.Errorf("load portfolio: %w", err)
 	}
-	config, err := s.config.AlertConfig(ctx, item.UserID)
+	config, err := s.config.AlertConfig(ctx, item.UserID, portfolioID)
 	if err != nil {
 		if config.Policy.RealLeverage.Medium == nil {
 			return fmt.Errorf("load risk settings: %w", err)

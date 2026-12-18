@@ -25,16 +25,16 @@ secrets. External software owns tunnels and their credentials.
 These boundaries protect credentials and make routing predictable without a
 second configuration precedence system. Ignored non-secret environment values
 receive no startup diagnostics; operators must configure TOML explicitly.
-Configuration requires restart, except for the owner risk policy below.
-Per-platform routing, authenticated proxy URLs, and automatic direct fallback
-are not offered.
+Configuration requires restart, except for the owner-facing risk configuration
+below. Per-platform routing, authenticated proxy URLs, and automatic direct
+fallback are not offered.
 
-Owner-facing risk policy is the exception: the per-user thresholds for both risk
-metrics and the two Telegram channels are database-backed and read after every
-completed collection cycle, so they change without a restart. Ordinary settings
-still use TOML and code defaults, and all other secrets still come from the
-environment. The database does not override TOML, and no second TOML or
-environment precedence system exists. See
+The owner-facing risk configuration is the exception: each portfolio's
+thresholds and the user's two Telegram channels are database-backed and read
+after every completed collection cycle, so they change without a restart.
+Ordinary settings still use TOML and code defaults, and all other secrets still
+come from the environment. The database does not override TOML, and no second
+TOML or environment precedence system exists. See
 [ADR 0020](./0020-three-risk-levels.md).
 
 One deterministic dataset supplies seeds and ongoing fake collection. Real

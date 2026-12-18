@@ -285,6 +285,18 @@ func (q *Queries) DeletePortfolioPriceObservations(ctx context.Context, portfoli
 	return result.RowsAffected()
 }
 
+const deletePortfolioRiskThresholds = `-- name: DeletePortfolioRiskThresholds :execrows
+DELETE FROM portfolio_risk_thresholds WHERE portfolio_id = ? LIMIT 1000
+`
+
+func (q *Queries) DeletePortfolioRiskThresholds(ctx context.Context, portfolioID []byte) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deletePortfolioRiskThresholds, portfolioID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deletePortfolioValuationPoints = `-- name: DeletePortfolioValuationPoints :execrows
 DELETE FROM valuation_points WHERE portfolio_id = ? LIMIT 1000
 `

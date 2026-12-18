@@ -106,11 +106,11 @@ present but malformed LTV fails normalization. Missing thresholds stay unknown;
 a present but malformed optional threshold is ignored as unknown and does not
 fail the account.
 
-Loan LTV rates its own loans account under the owner's policy: each reported LTV
-is compared with the same threshold pair, and the highest known value in that
-account supplies the level and names the position. The comparison never combines
-LTVs into a sum, average, or portfolio ratio, and a missing LTV neither lowers
-nor raises the level.
+Loan LTV rates its own loans account under the owning portfolio's thresholds:
+each reported LTV is compared with the same threshold pair, and the highest
+known value in that account supplies the level and names the position. The
+comparison never combines LTVs into a sum, average, or portfolio ratio, and a
+missing LTV neither lowers nor raises the level.
 [ADR 0023](./adr/0023-liquidation-distance-and-loan-ltv.md) owns that rule;
 [ADR 0020](./adr/0020-three-risk-levels.md) owns the levels.
 
@@ -441,9 +441,9 @@ notional is HIGH for the same reason. A known empty zero-equity account is
 NORMAL when its maintenance margin ratio is unknown or below the medium
 threshold: it has no exposure and no liability, so it must not send an alert.
 
-The policy is per user and applies to every portfolio. Leverage accepts 0.1 to
-100 with two decimals. The maintenance margin ratio, liquidation distance, and
-loan LTV accept 0.0001 to 10 with four decimals. A rising metric keeps its
+Each portfolio has its own threshold pair for every metric. Leverage accepts 0.1
+to 100 with two decimals. The maintenance margin ratio, liquidation distance,
+and loan LTV accept 0.0001 to 10 with four decimals. A rising metric keeps its
 medium threshold strictly below the high one; liquidation distance keeps it
 strictly above. Defaults are 2 and 3 for leverage, 0.025 and 0.1 for the ratio,
 0.5 and 0.2 for the distance, and 0.7 and 0.8 for the LTV.
@@ -460,11 +460,11 @@ threshold pair is not a cross-platform comparison of collateral bases.
 
 MEDIUM maps to a WARNING alert and HIGH to a CRITICAL alert. Each alert level
 has its own channel: switch, write-only bot token, and chat ID. Channels are
-independent and may share a token and chat ID. A channel sends its accounts in
-one or more messages per portfolio per cycle, each listing the accounts at that
-level and the level and threshold each factor reached. The settings are read
-from the database after every completed cycle, so a saved change needs no
-restart.
+independent, user-owned, and may share a token and chat ID across every
+portfolio. A channel sends its accounts in one or more messages per portfolio
+per cycle, each listing the accounts at that level and the level and threshold
+each factor reached. Thresholds and channels are read from the database after
+every completed cycle, so a saved change needs no restart.
 
 Alerts repeat while a level holds; there is no deduplication, delivery state, or
 recovery message. Unknown values and unrated accounts never alert, while a stale

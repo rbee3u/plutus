@@ -69,3 +69,6 @@ DELETE FROM calculated_asset_changes WHERE portfolio_id = ? LIMIT 1000;
 
 -- name: DeletePortfolioAccountCollateralFactors :execrows
 DELETE FROM account_collateral_factors WHERE portfolio_id = ? LIMIT 1000;
+
+-- name: DeletePortfolioRiskThresholds :execrows
+DELETE FROM portfolio_risk_thresholds WHERE portfolio_id = ? LIMIT 1000;

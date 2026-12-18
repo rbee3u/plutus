@@ -202,13 +202,6 @@
 }
 
 /* Alert channels. */
-.panelLead {
-  margin: 0 0 var(--space-xl);
-  color: var(--muted);
-  font-size: var(--text-md);
-  line-height: var(--line-height-lg);
-}
-
 .channelHead {
   display: flex;
   flex-wrap: wrap;

@@ -43,8 +43,8 @@ func TestMigrateUpAndSeeds(t *testing.T) {
 	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME <> 'goose_db_version'").Scan(&tables); err != nil {
 		t.Fatal(err)
 	}
-	if tables != 30 {
-		t.Fatalf("base tables %d, want 30", tables)
+	if tables != 31 {
+		t.Fatalf("base tables %d, want 31", tables)
 	}
 }
 
@@ -178,7 +178,7 @@ func TestLoansBackfillAddsTheSelectedAccountToExistingIdentities(t *testing.T) {
 
 // TestRiskPolicyRatesDefaultsOnExistingRows exercises the append-only upgrade:
 // a saved risk row created before the two metrics existed must gain the
-// documented defaults, never a zero or a missing value.
+// documented defaults, and every portfolio threshold row must inherit it.
 func TestRiskPolicyRatesDefaultsOnExistingRows(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -194,8 +194,20 @@ func TestRiskPolicyRatesDefaultsOnExistingRows(t *testing.T) {
 
 	now := time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
 	userID := uuid.New()
+	portfolioIDs := []uuid.UUID{uuid.New(), uuid.New()}
 	if _, err := db.ExecContext(ctx, "INSERT INTO users (id, username, username_key, status, password_hash, created_at, updated_at) VALUES (?, 'owner', 'owner', 'active', 'x', ?, ?)", userID[:], now, now); err != nil {
 		t.Fatal(err)
+	}
+	for i, portfolioID := range portfolioIDs {
+		name := "main"
+		if i == 1 {
+			name = "alt"
+		}
+		if _, err := db.ExecContext(ctx, `INSERT INTO portfolios
+			(id, user_id, name, name_key, timezone, version, created_at, updated_at)
+			VALUES (?, ?, ?, ?, 'UTC', 1, ?, ?)`, portfolioID[:], userID[:], name, name, now, now); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := db.ExecContext(ctx, `INSERT INTO risk_settings
 		(user_id, leverage_medium_threshold, leverage_high_threshold, mmr_medium_threshold, mmr_high_threshold,
@@ -211,17 +223,26 @@ func TestRiskPolicyRatesDefaultsOnExistingRows(t *testing.T) {
 		t.Fatalf("version %d (err %v), want %d", version, err, mysql.ExpectedSchemaVersion)
 	}
 
-	var distanceMedium, distanceHigh, ltvMedium, ltvHigh, leverageHigh string
-	var version uint64
-	if err := db.QueryRowContext(ctx, `SELECT liquidation_distance_medium_threshold, liquidation_distance_high_threshold,
-		ltv_medium_threshold, ltv_high_threshold, leverage_high_threshold, version
-		FROM risk_settings WHERE user_id = ?`, userID[:]).Scan(&distanceMedium, &distanceHigh, &ltvMedium, &ltvHigh, &leverageHigh, &version); err != nil {
+	for _, portfolioID := range portfolioIDs {
+		var distanceMedium, distanceHigh, ltvMedium, ltvHigh, leverageHigh string
+		var version uint64
+		if err := db.QueryRowContext(ctx, `SELECT liquidation_distance_medium_threshold, liquidation_distance_high_threshold,
+			ltv_medium_threshold, ltv_high_threshold, leverage_high_threshold, version
+			FROM portfolio_risk_thresholds WHERE portfolio_id = ?`, portfolioID[:]).Scan(&distanceMedium, &distanceHigh, &ltvMedium, &ltvHigh, &leverageHigh, &version); err != nil {
+			t.Fatal(err)
+		}
+		if distanceMedium != "0.5000" || distanceHigh != "0.2000" || ltvMedium != "0.7000" || ltvHigh != "0.8000" {
+			t.Fatalf("upgraded thresholds = %s/%s/%s/%s, want defaults", distanceMedium, distanceHigh, ltvMedium, ltvHigh)
+		}
+		if leverageHigh != "4.00" || version != 1 {
+			t.Fatalf("portfolio row = leverage %s version %d, want 4.00 and 1", leverageHigh, version)
+		}
+	}
+	var channelVersion uint64
+	if err := db.QueryRowContext(ctx, `SELECT version FROM risk_settings WHERE user_id = ?`, userID[:]).Scan(&channelVersion); err != nil {
 		t.Fatal(err)
 	}
-	if distanceMedium != "0.5000" || distanceHigh != "0.2000" || ltvMedium != "0.7000" || ltvHigh != "0.8000" {
-		t.Fatalf("upgraded thresholds = %s/%s/%s/%s, want defaults", distanceMedium, distanceHigh, ltvMedium, ltvHigh)
-	}
-	if leverageHigh != "4.00" || version != 7 {
-		t.Fatalf("existing row changed: leverage %s version %d", leverageHigh, version)
+	if channelVersion != 7 {
+		t.Fatalf("channel row version %d, want 7", channelVersion)
 	}
 }

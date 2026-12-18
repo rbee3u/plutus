@@ -1,7 +1,8 @@
-// Package risk owns the per-user risk policy and Telegram delivery settings
-// behind Risk > Config: two thresholds per metric and one independent channel
-// per alert level. Bot tokens are write-only and sealed with the instance
-// master key, so plaintext never reaches SQL, logs, or an API response.
+// Package risk owns the portfolio risk thresholds and the per-user Telegram
+// delivery settings behind Risk > Config. Each portfolio has two thresholds
+// per metric; the owner has one independent channel per alert level. Bot
+// tokens are write-only and sealed with the instance master key, so plaintext
+// never reaches SQL, logs, or an API response.
 package risk
 
 import (
@@ -58,7 +59,8 @@ var testMessages = map[AlertType]string{
 
 // Errors returned to the transport. Each names what the owner must fix.
 var (
-	ErrPrecondition        = apperr.Precondition("Risk policy changed elsewhere. Reload before saving.")
+	ErrThresholdsChanged   = apperr.Precondition("These thresholds changed elsewhere. Reload the latest values before saving.")
+	ErrChannelsChanged     = apperr.Precondition("These alert channels changed elsewhere. Reload the latest values before saving.")
 	ErrInvalidLeverage     = apperr.Invalid("Enter 0.1 to 100 with up to 2 decimals.")
 	ErrInvalidMMR          = apperr.Invalid("Enter 0.0001 to 10 with up to 4 decimals.")
 	ErrInvalidDistance     = apperr.Invalid("Enter 0.0001 to 10 with up to 4 decimals.")
@@ -83,8 +85,8 @@ type Channel struct {
 	TokenSetAt      *time.Time
 }
 
-// Settings is one owner's risk configuration as the API presents it.
-type Settings struct {
+// Thresholds is one portfolio's risk thresholds as the API presents them.
+type Thresholds struct {
 	LeverageMedium            string
 	LeverageHigh              string
 	MMRMedium                 string
@@ -93,56 +95,34 @@ type Settings struct {
 	LiquidationDistanceHigh   string
 	LoanLTVMedium             string
 	LoanLTVHigh               string
-	Warning                   Channel
-	Critical                  Channel
 	Version                   uint64
 	UpdatedAt                 *time.Time
 }
 
 // Policy parses the saved thresholds into the shared risk policy.
-func (s Settings) Policy() (sharedrisk.Policy, error) {
-	leverageMedium, err := parseLeverageThreshold(s.LeverageMedium)
-	if err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	leverageHigh, err := parseLeverageThreshold(s.LeverageHigh)
-	if err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	mmrMedium, err := parseRateThreshold(s.MMRMedium, ErrInvalidMMR)
-	if err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	mmrHigh, err := parseRateThreshold(s.MMRHigh, ErrInvalidMMR)
-	if err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	distanceMedium, err := parseRateThreshold(s.LiquidationDistanceMedium, ErrInvalidDistance)
-	if err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	distanceHigh, err := parseRateThreshold(s.LiquidationDistanceHigh, ErrInvalidDistance)
-	if err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	ltvMedium, err := parseRateThreshold(s.LoanLTVMedium, ErrInvalidLoanLTV)
-	if err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	ltvHigh, err := parseRateThreshold(s.LoanLTVHigh, ErrInvalidLoanLTV)
-	if err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	policy := sharedrisk.Policy{
-		RealLeverage:           sharedrisk.Limits{Medium: leverageMedium, High: leverageHigh},
-		MaintenanceMarginRatio: sharedrisk.Limits{Medium: mmrMedium, High: mmrHigh},
-		LiquidationDistance:    sharedrisk.Limits{Medium: distanceMedium, High: distanceHigh},
-		LoanLTV:                sharedrisk.Limits{Medium: ltvMedium, High: ltvHigh},
-	}
-	if err := validatePolicy(policy); err != nil {
-		return sharedrisk.Policy{}, err
-	}
-	return policy, nil
+func (s Thresholds) Policy() (sharedrisk.Policy, error) {
+	return parseThresholdInput(ThresholdInput{
+		LeverageMedium:            s.LeverageMedium,
+		LeverageHigh:              s.LeverageHigh,
+		MMRMedium:                 s.MMRMedium,
+		MMRHigh:                   s.MMRHigh,
+		LiquidationDistanceMedium: s.LiquidationDistanceMedium,
+		LiquidationDistanceHigh:   s.LiquidationDistanceHigh,
+		LoanLTVMedium:             s.LoanLTVMedium,
+		LoanLTVHigh:               s.LoanLTVHigh,
+	})
+}
+
+// ThresholdInput is one portfolio's threshold save.
+type ThresholdInput struct {
+	LeverageMedium            string
+	LeverageHigh              string
+	MMRMedium                 string
+	MMRHigh                   string
+	LiquidationDistanceMedium string
+	LiquidationDistanceHigh   string
+	LoanLTVMedium             string
+	LoanLTVHigh               string
 }
 
 // ChannelInput is one save's delivery settings. A nil Token keeps the stored token.
@@ -152,18 +132,18 @@ type ChannelInput struct {
 	Token   *string
 }
 
-// Input is one save.
-type Input struct {
-	LeverageMedium            string
-	LeverageHigh              string
-	MMRMedium                 string
-	MMRHigh                   string
-	LiquidationDistanceMedium string
-	LiquidationDistanceHigh   string
-	LoanLTVMedium             string
-	LoanLTVHigh               string
-	Warning                   ChannelInput
-	Critical                  ChannelInput
+// ChannelsInput is one user's alert-channel save.
+type ChannelsInput struct {
+	Warning  ChannelInput
+	Critical ChannelInput
+}
+
+// ChannelSettings is one user's alert-channel configuration as the API presents it.
+type ChannelSettings struct {
+	Warning   Channel
+	Critical  Channel
+	Version   uint64
+	UpdatedAt *time.Time
 }
 
 // TestInput is one delivery test. An empty Token uses the stored token.
@@ -220,98 +200,123 @@ func NewService(db *sql.DB, opts Options) (*Service, error) {
 	return s, nil
 }
 
-// Get returns the saved settings, or the defaults when nothing is saved yet.
-func (s *Service) Get(ctx context.Context, userID uuid.UUID) (Settings, error) {
-	row, err := mysql.Queries(ctx, s.db).GetRiskSettings(ctx, userID[:])
+// GetThresholds returns the portfolio's saved thresholds, or the defaults when
+// nothing is saved yet.
+func (s *Service) GetThresholds(ctx context.Context, portfolioID uuid.UUID) (Thresholds, error) {
+	row, err := mysql.Queries(ctx, s.db).GetPortfolioRiskThresholds(ctx, portfolioID[:])
 	if errors.Is(err, sql.ErrNoRows) {
-		return defaultSettings(), nil
+		return defaultThresholds(), nil
 	}
 	if err != nil {
-		return Settings{}, err
+		return Thresholds{}, err
 	}
-	return settingsOf(row), nil
+	return thresholdsOf(row), nil
 }
 
-// Put stores one save at the expected version. Version zero expects no row.
-func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in Input) (Settings, error) {
-	leverageMedium, err := parseLeverageThreshold(in.LeverageMedium)
+// PutThresholds stores one portfolio's thresholds at the expected edit version.
+// Version zero expects no saved row for this portfolio.
+func (s *Service) PutThresholds(ctx context.Context, portfolioID uuid.UUID, version uint64, in ThresholdInput) (Thresholds, error) {
+	policy, err := parseThresholdInput(in)
 	if err != nil {
-		return Settings{}, err
+		return Thresholds{}, err
 	}
-	leverageHigh, err := parseLeverageThreshold(in.LeverageHigh)
+	now := s.now().UTC()
+	if version == 0 {
+		err = mysql.Queries(ctx, s.db).InsertPortfolioRiskThresholds(ctx, sqlcgen.InsertPortfolioRiskThresholdsParams{
+			PortfolioID:                        portfolioID[:],
+			LeverageMediumThreshold:            canonical(policy.RealLeverage.Medium),
+			LeverageHighThreshold:              canonical(policy.RealLeverage.High),
+			MmrMediumThreshold:                 canonical(policy.MaintenanceMarginRatio.Medium),
+			MmrHighThreshold:                   canonical(policy.MaintenanceMarginRatio.High),
+			LiquidationDistanceMediumThreshold: canonical(policy.LiquidationDistance.Medium),
+			LiquidationDistanceHighThreshold:   canonical(policy.LiquidationDistance.High),
+			LtvMediumThreshold:                 canonical(policy.LoanLTV.Medium),
+			LtvHighThreshold:                   canonical(policy.LoanLTV.High),
+			Version:                            1,
+			CreatedAt:                          now,
+			UpdatedAt:                          now,
+		})
+		if mysql.IsDuplicate(err) {
+			return Thresholds{}, ErrThresholdsChanged
+		}
+		if err != nil {
+			return Thresholds{}, err
+		}
+		return s.GetThresholds(ctx, portfolioID)
+	}
+	n, err := mysql.Queries(ctx, s.db).UpdatePortfolioRiskThresholds(ctx, sqlcgen.UpdatePortfolioRiskThresholdsParams{
+		LeverageMediumThreshold:            canonical(policy.RealLeverage.Medium),
+		LeverageHighThreshold:              canonical(policy.RealLeverage.High),
+		MmrMediumThreshold:                 canonical(policy.MaintenanceMarginRatio.Medium),
+		MmrHighThreshold:                   canonical(policy.MaintenanceMarginRatio.High),
+		LiquidationDistanceMediumThreshold: canonical(policy.LiquidationDistance.Medium),
+		LiquidationDistanceHighThreshold:   canonical(policy.LiquidationDistance.High),
+		LtvMediumThreshold:                 canonical(policy.LoanLTV.Medium),
+		LtvHighThreshold:                   canonical(policy.LoanLTV.High),
+		UpdatedAt:                          now,
+		PortfolioID:                        portfolioID[:],
+		Version:                            version,
+	})
 	if err != nil {
-		return Settings{}, err
+		return Thresholds{}, err
 	}
-	mmrMedium, err := parseRateThreshold(in.MMRMedium, ErrInvalidMMR)
+	if n == 0 {
+		return Thresholds{}, ErrThresholdsChanged
+	}
+	return s.GetThresholds(ctx, portfolioID)
+}
+
+// GetChannels returns the owner's saved alert channels, or the disabled
+// defaults when nothing is saved yet.
+func (s *Service) GetChannels(ctx context.Context, userID uuid.UUID) (ChannelSettings, error) {
+	row, err := mysql.Queries(ctx, s.db).GetRiskSettings(ctx, userID[:])
+	if errors.Is(err, sql.ErrNoRows) {
+		return ChannelSettings{}, nil
+	}
 	if err != nil {
-		return Settings{}, err
+		return ChannelSettings{}, err
 	}
-	mmrHigh, err := parseRateThreshold(in.MMRHigh, ErrInvalidMMR)
-	if err != nil {
-		return Settings{}, err
-	}
-	distanceMedium, err := parseRateThreshold(in.LiquidationDistanceMedium, ErrInvalidDistance)
-	if err != nil {
-		return Settings{}, err
-	}
-	distanceHigh, err := parseRateThreshold(in.LiquidationDistanceHigh, ErrInvalidDistance)
-	if err != nil {
-		return Settings{}, err
-	}
-	ltvMedium, err := parseRateThreshold(in.LoanLTVMedium, ErrInvalidLoanLTV)
-	if err != nil {
-		return Settings{}, err
-	}
-	ltvHigh, err := parseRateThreshold(in.LoanLTVHigh, ErrInvalidLoanLTV)
-	if err != nil {
-		return Settings{}, err
-	}
-	if err := validatePolicy(sharedrisk.Policy{
-		RealLeverage:           sharedrisk.Limits{Medium: leverageMedium, High: leverageHigh},
-		MaintenanceMarginRatio: sharedrisk.Limits{Medium: mmrMedium, High: mmrHigh},
-		LiquidationDistance:    sharedrisk.Limits{Medium: distanceMedium, High: distanceHigh},
-		LoanLTV:                sharedrisk.Limits{Medium: ltvMedium, High: ltvHigh},
-	}); err != nil {
-		return Settings{}, err
-	}
+	return channelSettingsOf(row), nil
+}
+
+// PutChannels stores the owner's alert channels at the expected edit version.
+// Version zero expects no saved row for this owner.
+func (s *Service) PutChannels(ctx context.Context, userID uuid.UUID, version uint64, in ChannelsInput) (ChannelSettings, error) {
 	warningChatID := strings.TrimSpace(in.Warning.ChatID)
 	if warningChatID != "" && !validChatID(warningChatID) {
-		return Settings{}, ErrInvalidChatID
+		return ChannelSettings{}, ErrInvalidChatID
 	}
 	criticalChatID := strings.TrimSpace(in.Critical.ChatID)
 	if criticalChatID != "" && !validChatID(criticalChatID) {
-		return Settings{}, ErrInvalidChatID
+		return ChannelSettings{}, ErrInvalidChatID
 	}
 	// A missing row is the expected state at version zero, so the first save
 	// continues with the zero value row instead of failing the request.
 	current, err := s.row(ctx, userID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return Settings{}, err
+		return ChannelSettings{}, err
 	}
 	if currentVersion(current) != version {
-		return Settings{}, ErrPrecondition
+		return ChannelSettings{}, ErrChannelsChanged
 	}
 	now := s.now().UTC()
 	warningToken, err := s.sealedToken(userID, in.Warning.Token, warningTokenOf(current), now)
 	if err != nil {
-		return Settings{}, err
+		return ChannelSettings{}, err
 	}
 	criticalToken, err := s.sealedToken(userID, in.Critical.Token, criticalTokenOf(current), now)
 	if err != nil {
-		return Settings{}, err
+		return ChannelSettings{}, err
 	}
 	if in.Warning.Enabled && (warningChatID == "" || len(warningToken.ciphertext) == 0) {
-		return Settings{}, ErrDeliverySetup
+		return ChannelSettings{}, ErrDeliverySetup
 	}
 	if in.Critical.Enabled && (criticalChatID == "" || len(criticalToken.ciphertext) == 0) {
-		return Settings{}, ErrDeliverySetup
+		return ChannelSettings{}, ErrDeliverySetup
 	}
 	if version == 0 {
 		err = mysql.Queries(ctx, s.db).InsertRiskSettings(ctx, sqlcgen.InsertRiskSettingsParams{
-			UserID: userID[:], LeverageMediumThreshold: canonical(leverageMedium), LeverageHighThreshold: canonical(leverageHigh),
-			MmrMediumThreshold: canonical(mmrMedium), MmrHighThreshold: canonical(mmrHigh),
-			LiquidationDistanceMediumThreshold: canonical(distanceMedium), LiquidationDistanceHighThreshold: canonical(distanceHigh),
-			LtvMediumThreshold: canonical(ltvMedium), LtvHighThreshold: canonical(ltvHigh),
+			UserID:                 userID[:],
 			WarningTelegramEnabled: in.Warning.Enabled, WarningTelegramChatID: nullString(warningChatID),
 			WarningTelegramTokenCiphertext: warningToken.ciphertext, WarningTelegramTokenNonce: warningToken.nonce,
 			WarningTelegramTokenKeyVersion: warningToken.keyVersion, WarningTelegramTokenSetAt: warningToken.setAt,
@@ -321,18 +326,14 @@ func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in 
 			Version: 1, CreatedAt: now, UpdatedAt: now,
 		})
 		if mysql.IsDuplicate(err) {
-			return Settings{}, ErrPrecondition
+			return ChannelSettings{}, ErrChannelsChanged
 		}
 		if err != nil {
-			return Settings{}, err
+			return ChannelSettings{}, err
 		}
-		return s.Get(ctx, userID)
+		return s.GetChannels(ctx, userID)
 	}
 	n, err := mysql.Queries(ctx, s.db).UpdateRiskSettings(ctx, sqlcgen.UpdateRiskSettingsParams{
-		LeverageMediumThreshold: canonical(leverageMedium), LeverageHighThreshold: canonical(leverageHigh),
-		MmrMediumThreshold: canonical(mmrMedium), MmrHighThreshold: canonical(mmrHigh),
-		LiquidationDistanceMediumThreshold: canonical(distanceMedium), LiquidationDistanceHighThreshold: canonical(distanceHigh),
-		LtvMediumThreshold: canonical(ltvMedium), LtvHighThreshold: canonical(ltvHigh),
 		WarningTelegramEnabled: in.Warning.Enabled, WarningTelegramChatID: nullString(warningChatID),
 		WarningTelegramTokenCiphertext: warningToken.ciphertext, WarningTelegramTokenNonce: warningToken.nonce,
 		WarningTelegramTokenKeyVersion: warningToken.keyVersion, WarningTelegramTokenSetAt: warningToken.setAt,
@@ -342,32 +343,33 @@ func (s *Service) Put(ctx context.Context, userID uuid.UUID, version uint64, in 
 		UpdatedAt: now, UserID: userID[:], Version: version,
 	})
 	if err != nil {
-		return Settings{}, err
+		return ChannelSettings{}, err
 	}
 	if n == 0 {
-		return Settings{}, ErrPrecondition
+		return ChannelSettings{}, ErrChannelsChanged
 	}
-	return s.Get(ctx, userID)
+	return s.GetChannels(ctx, userID)
 }
 
-// AlertConfig supplies the current policy and delivery configuration to the notifier.
-func (s *Service) AlertConfig(ctx context.Context, userID uuid.UUID) (notification.AlertConfig, error) {
-	row, err := s.row(ctx, userID)
-	if errors.Is(err, sql.ErrNoRows) {
-		policy, err := defaultSettings().Policy()
-		if err != nil {
-			return notification.AlertConfig{}, err
-		}
-		return notification.AlertConfig{Policy: policy}, nil
-	}
+// AlertConfig supplies one portfolio's policy and the owner's delivery
+// configuration to the notifier.
+func (s *Service) AlertConfig(ctx context.Context, userID, portfolioID uuid.UUID) (notification.AlertConfig, error) {
+	thresholds, err := s.GetThresholds(ctx, portfolioID)
 	if err != nil {
 		return notification.AlertConfig{}, err
 	}
-	policy, err := settingsOf(row).Policy()
+	policy, err := thresholds.Policy()
 	if err != nil {
 		return notification.AlertConfig{}, err
 	}
 	config := notification.AlertConfig{Policy: policy}
+	row, err := s.row(ctx, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return config, nil
+	}
+	if err != nil {
+		return notification.AlertConfig{}, err
+	}
 	var channelErrors []error
 	if row.WarningTelegramEnabled {
 		token, err := s.openToken(userID, warningTokenOf(row))
@@ -512,8 +514,8 @@ func (s *Service) openToken(userID uuid.UUID, columns tokenColumns) (string, err
 	return s.box.OpenToken(userID, tokenPurpose, uint16(columns.keyVersion.Int16), columns.ciphertext, columns.nonce)
 }
 
-func defaultSettings() Settings {
-	return Settings{
+func defaultThresholds() Thresholds {
+	return Thresholds{
 		LeverageMedium:            DefaultLeverageMedium,
 		LeverageHigh:              DefaultLeverageHigh,
 		MMRMedium:                 DefaultMMRMedium,
@@ -525,8 +527,8 @@ func defaultSettings() Settings {
 	}
 }
 
-func settingsOf(row sqlcgen.GetRiskSettingsRow) Settings {
-	out := Settings{
+func thresholdsOf(row sqlcgen.PortfolioRiskThreshold) Thresholds {
+	out := Thresholds{
 		LeverageMedium:            compactDecimal(row.LeverageMediumThreshold),
 		LeverageHigh:              compactDecimal(row.LeverageHighThreshold),
 		MMRMedium:                 compactDecimal(row.MmrMediumThreshold),
@@ -535,6 +537,17 @@ func settingsOf(row sqlcgen.GetRiskSettingsRow) Settings {
 		LiquidationDistanceHigh:   compactDecimal(row.LiquidationDistanceHighThreshold),
 		LoanLTVMedium:             compactDecimal(row.LtvMediumThreshold),
 		LoanLTVHigh:               compactDecimal(row.LtvHighThreshold),
+		Version:                   row.Version,
+	}
+	if !row.UpdatedAt.IsZero() {
+		at := row.UpdatedAt.UTC()
+		out.UpdatedAt = &at
+	}
+	return out
+}
+
+func channelSettingsOf(row sqlcgen.GetRiskSettingsRow) ChannelSettings {
+	out := ChannelSettings{
 		Warning: Channel{
 			Enabled:         row.WarningTelegramEnabled,
 			ChatID:          row.WarningTelegramChatID.String,
@@ -567,6 +580,51 @@ func currentVersion(row sqlcgen.GetRiskSettingsRow) uint64 {
 		return 0
 	}
 	return row.Version
+}
+
+func parseThresholdInput(in ThresholdInput) (sharedrisk.Policy, error) {
+	leverageMedium, err := parseLeverageThreshold(in.LeverageMedium)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	leverageHigh, err := parseLeverageThreshold(in.LeverageHigh)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	mmrMedium, err := parseRateThreshold(in.MMRMedium, ErrInvalidMMR)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	mmrHigh, err := parseRateThreshold(in.MMRHigh, ErrInvalidMMR)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	distanceMedium, err := parseRateThreshold(in.LiquidationDistanceMedium, ErrInvalidDistance)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	distanceHigh, err := parseRateThreshold(in.LiquidationDistanceHigh, ErrInvalidDistance)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	ltvMedium, err := parseRateThreshold(in.LoanLTVMedium, ErrInvalidLoanLTV)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	ltvHigh, err := parseRateThreshold(in.LoanLTVHigh, ErrInvalidLoanLTV)
+	if err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	policy := sharedrisk.Policy{
+		RealLeverage:           sharedrisk.Limits{Medium: leverageMedium, High: leverageHigh},
+		MaintenanceMarginRatio: sharedrisk.Limits{Medium: mmrMedium, High: mmrHigh},
+		LiquidationDistance:    sharedrisk.Limits{Medium: distanceMedium, High: distanceHigh},
+		LoanLTV:                sharedrisk.Limits{Medium: ltvMedium, High: ltvHigh},
+	}
+	if err := validatePolicy(policy); err != nil {
+		return sharedrisk.Policy{}, err
+	}
+	return policy, nil
 }
 
 func nullString(value string) sql.NullString {

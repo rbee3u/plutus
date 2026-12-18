@@ -65,6 +65,7 @@ func (s *Service) DeleteBatch(ctx context.Context) (worked bool, err error) {
 			{"balance_valuations", q.DeletePortfolioBalanceValuations},
 			{"account_valuations", q.DeletePortfolioAccountValuations},
 			{"account_collateral_factors", q.DeletePortfolioAccountCollateralFactors},
+			{"portfolio_risk_thresholds", q.DeletePortfolioRiskThresholds},
 			{"balances", q.DeletePortfolioBalances},
 			{"futures_positions", q.DeletePortfolioPositions},
 			{"earn_positions", q.DeletePortfolioEarnPositions},

@@ -2314,23 +2314,90 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
-  /api/v1/risk/config:
+  /api/v1/portfolios/{portfolioId}/risk/thresholds:
     get:
-      operationId: getRiskConfig
+      operationId: getPortfolioRiskThresholds
       tags:
         - risk
-      summary: Read the owner's risk policy
+      summary: Read the portfolio's risk thresholds
       description: >-
-        Risk policy and channels are user-owned, so this resource is not nested
-        under a portfolio. Each bot token is write-only and the response reports
-        only whether one is stored.
+        Thresholds belong to one portfolio. The response carries the documented
+        defaults with version zero when nothing is saved yet.
+      parameters:
+        - $ref: "#/components/parameters/PortfolioID"
       responses:
         "200":
-          description: Risk policy and channels, or the defaults when nothing is saved.
+          description: Portfolio thresholds, or the defaults when nothing is saved.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RiskConfig"
+                $ref: "#/components/schemas/RiskThresholds"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: putPortfolioRiskThresholds
+      tags:
+        - risk
+      summary: Save the portfolio's risk thresholds
+      description: >-
+        Saves the eight thresholds at the expected edit version. Alert channels
+        are a separate user-level resource and are not part of this request.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - $ref: "#/components/parameters/PortfolioID"
+        - $ref: "#/components/parameters/EditVersion"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutRiskThresholdsRequest"
+      responses:
+        "200":
+          description: Saved thresholds with the next edit version.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskThresholds"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "500":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/risk/channels:
+    get:
+      operationId: getRiskChannels
+      tags:
+        - risk
+      summary: Read the user's alert channels
+      description: >-
+        Alert channels are user-owned and shared by every portfolio. Each bot
+        token is write-only and the response reports only whether one is stored.
+      responses:
+        "200":
+          description: Alert channels, or the disabled defaults when nothing is saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskChannelSettings"
         "401":
           $ref: "#/components/responses/Problem"
         "500":
@@ -2338,10 +2405,10 @@ paths:
         default:
           $ref: "#/components/responses/Problem"
     put:
-      operationId: putRiskConfig
+      operationId: putRiskChannels
       tags:
         - risk
-      summary: Save the owner's risk policy
+      summary: Save the user's alert channels
       description: >-
         Omit a channel's token, or send an empty string, to keep that channel's
         stored token. A version of zero expects no saved row yet.
@@ -2356,14 +2423,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PutRiskConfigRequest"
+              $ref: "#/components/schemas/PutRiskChannelSettingsRequest"
       responses:
         "200":
-          description: Saved settings; the stored token is never echoed.
+          description: Saved channels; the stored token is never echoed.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RiskConfig"
+                $ref: "#/components/schemas/RiskChannelSettings"
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -2380,7 +2447,7 @@ paths:
           $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
-  /api/v1/risk/config/channels/{alertType}/test:
+  /api/v1/risk/channels/{alertType}/test:
     post:
       operationId: postRiskChannelTest
       tags:
@@ -2572,8 +2639,9 @@ components:
       description:
         Expected edit version from the resource being edited. Portfolio,
         identity and capital flow use version; asset mapping uses mappingVersion;
-        exclusion uses exclusionVersion; manual balances use the ledger version. Only
-        exclusion and risk config permit zero.
+        exclusion uses exclusionVersion; manual balances use the ledger version.
+        Only exclusion, portfolio risk thresholds, and user alert channels permit
+        zero.
   responses:
     Problem:
       description: Problem details.
@@ -5619,19 +5687,31 @@ components:
           $ref: "#/components/schemas/RiskChannelConfig"
         critical:
           $ref: "#/components/schemas/RiskChannelConfig"
-    RiskConfig:
+    RiskThresholds:
       type: object
       additionalProperties: false
-      required: [metrics, channels, version]
+      required: [metrics, version]
       properties:
         metrics:
           $ref: "#/components/schemas/RiskMetrics"
+        version:
+          type: integer
+          minimum: 0
+          description: Edit version of this portfolio's thresholds; zero when nothing is saved yet.
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+    RiskChannelSettings:
+      type: object
+      additionalProperties: false
+      required: [channels, version]
+      properties:
         channels:
           $ref: "#/components/schemas/RiskChannels"
         version:
           type: integer
           minimum: 0
-          description: Edit version; zero when nothing is saved yet.
+          description: Edit version of the user's alert channels; zero when nothing is saved yet.
         updatedAt:
           type: [string, "null"]
           format: date-time
@@ -5658,13 +5738,18 @@ components:
           $ref: "#/components/schemas/PutRiskChannel"
         critical:
           $ref: "#/components/schemas/PutRiskChannel"
-    PutRiskConfigRequest:
+    PutRiskThresholdsRequest:
       type: object
       additionalProperties: false
-      required: [metrics, channels]
+      required: [metrics]
       properties:
         metrics:
           $ref: "#/components/schemas/RiskMetrics"
+    PutRiskChannelSettingsRequest:
+      type: object
+      additionalProperties: false
+      required: [channels]
+      properties:
         channels:
           $ref: "#/components/schemas/PutRiskChannels"
     RiskChannelTestRequest:

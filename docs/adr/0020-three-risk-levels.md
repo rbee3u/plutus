@@ -9,6 +9,8 @@ The owner could set one high-leverage threshold and one Telegram target
 separate "watch this" from "act now", and the maintenance margin ratio — the
 measure closest to liquidation — never alerted. The owner asked for three
 account risk levels, two alert levels, and separate delivery per alert level.
+Portfolios can hold different risk appetites, so thresholds must vary by
+portfolio while the Telegram channels remain one user-level delivery concern.
 
 ## Decision
 
@@ -27,10 +29,10 @@ liquidation. A zero-equity account with a known positive position notional is
 no metric reaches a threshold: it has no exposure and no liability, so the rule
 must not turn an empty wallet into a critical alert.
 
-One policy applies to every portfolio of a user. Leverage thresholds accept 0.1
-to 100 with two decimals and default to 2 and 3; maintenance margin ratio
-thresholds accept 0.0001 to 10 with four decimals and default to 0.025 and 0.1.
-The medium threshold must stay strictly below the high threshold. Binance
+Each portfolio has its own threshold pair for every metric. Leverage thresholds
+accept 0.1 to 100 with two decimals and default to 2 and 3; maintenance margin
+ratio thresholds accept 0.0001 to 10 with four decimals and default to 0.025 and
+0.1. The medium threshold must stay strictly below the high threshold. Binance
 classic USDⓈ-M futures in both asset modes and Kraken's separate Multi-M wallet
 join the rated scopes. Binance classic COIN-M reports no account-level equity or
 maintenance margin, and classic spot cross-margin and isolated-margin wallets
@@ -42,9 +44,10 @@ then carries no level, never alerts, and is named in a read-side disclosure. A
 confirmed empty zero-equity account is rated `NORMAL` without a metric.
 
 `MEDIUM` is delivered only to a warning channel and `HIGH` only to a critical
-channel. The channels are independent, may use the same bot token and chat ID,
-and each has its own enable switch, write-only sealed token, chat ID, and
-delivery test. Alerts repeat after every completed cycle while a level holds;
+channel. The channels are independent, user-owned, and shared by every
+portfolio; they may use the same bot token and chat ID, and each has its own
+enable switch, write-only sealed token, chat ID, and delivery test. Alerts
+repeat after every completed cycle while a level holds;
 [ADR 0016](./0016-telegram-risk-alerts.md)'s no-dedup, no-delivery-state, and
 best-effort trade-offs are unchanged. A channel sends one or more messages per
 portfolio per cycle when the account list is long; each lists the accounts at
@@ -74,23 +77,26 @@ leave the level empty because History presents no current warning.
   the rated scopes. Classic COIN-M, spot cross margin, and isolated margin do
   not expose an account-level maintenance margin requirement and remain outside
   the rating rather than being approximated.
-- One policy for every portfolio keeps the bot token and risk appetite in one
-  place, at the cost of not varying thresholds per portfolio.
+- Thresholds are portfolio-owned, so each portfolio can hold a different risk
+  appetite. Alert channels stay user-owned, so one bot token and chat ID cover
+  every portfolio; changing a channel affects every portfolio.
 - Two channels can use the same bot and chat, but the token is entered per
   channel. Changing a shared token means replacing it twice.
-- The configuration API and the Overview account fields are breaking changes;
-  there is no compatibility layer.
+- Thresholds and alert channels are separate configuration resources with
+  independent edit versions. The configuration API and the Overview account
+  fields are breaking changes; there is no compatibility layer.
 - The rating is not a margin call, liquidation prediction, or delivery
   guarantee. Options remain uncollected and can hide exposure.
 
 ## Alternatives
 
 Keeping one threshold and deriving `MEDIUM` from a fraction of it would hide the
-policy and could not express the maintenance margin ratio. Per-portfolio or
-per-account thresholds would duplicate tokens and split one risk appetite.
-Sending `HIGH` to both channels would duplicate messages whenever the owner uses
-one group for both. Change-only notifications with recovery messages need
-per-account delivery state and were deferred.
+policy and could not express the maintenance margin ratio. Per-portfolio alert
+channels would duplicate tokens and split one delivery configuration;
+per-account thresholds would split a portfolio's risk appetite further than the
+owner's portfolio boundary. Sending `HIGH` to both channels would duplicate
+messages whenever the owner uses one group for both. Change-only notifications
+with recovery messages need per-account delivery state and were deferred.
 
 [Domain rules](../domain-rules.md#account-risk-levels) own rating and delivery
 behavior, [presentation](../presentation.md#risk-configuration) owns display,

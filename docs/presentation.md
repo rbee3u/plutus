@@ -482,13 +482,16 @@ level.
 `Capital`. It has two subviews: `Exposure` (default) at
 `/p/{portfolioId}/risk/exposure` and `Config` at `/p/{portfolioId}/risk/config`.
 
-`Config` has two in-page tabs, `Thresholds` (default) and `Alert channels`,
-remembered as `?tab=channels`. One form and one Save apply to both. An inactive
-tab with unsaved edits shows a dot; a save that finds an invalid field on the
-other tab switches there and focuses the first error. The policy applies to
-every portfolio.
+`Config` has two in-page tabs, `Portfolio thresholds` (default) and
+`User alert channels`, remembered as `?tab=channels`. Thresholds belong to the
+current portfolio; alert channels belong to the user and apply to every
+portfolio. The page states both scopes, and each tab loads and saves its own
+resource. Changing tabs keeps the unsaved draft in each tab; an inactive tab
+with unsaved edits shows a dot. Each tab has its own Save and version, and a
+version conflict blocks only that tab's Save and offers Reload without
+discarding the other tab's draft.
 
-`Thresholds` is a matrix with one row per metric (`Real leverage`,
+`Portfolio thresholds` is a matrix with one row per metric (`Real leverage`,
 `Maintenance margin ratio (MMR)`, `Liquidation distance`, `Loan LTV`) and two
 columns (`Medium threshold`, `High threshold`). Each row names its comparison
 direction (`At or above` or, for liquidation distance, `At or below`) because
@@ -499,18 +502,22 @@ metrics keep the medium value strictly below the high value; liquidation
 distance keeps it strictly above. The level legend names the three levels and
 their channels without implying a direction, and the adjusted-equity rule sits
 below it. `What is rated` lists the covered scopes, the
-closest-reported-position distance rule, and the highest-reported-loan rule.
+closest-reported-position distance rule, and the highest-reported-loan rule. The
+tab's card heading is `Portfolio thresholds`; its only scope explanation is
+`These thresholds apply only to <portfolio>.` The Save action is
+`Save thresholds`.
 
-`Alert channels` shows one card per level: `Warning channel` (`WARNING`,
-`MEDIUM`) and `Critical channel` (`CRITICAL`, `HIGH`). Each has an enable
-switch, a bot token, a chat ID, and `Send test message`. A stored token renders
-as a `Configured` row with `Replace`; it is never echoed, and replacing it
-requires the full new token. A switch controls delivery only. Both channels may
-use the same token and chat ID. The test uses the form's current values, saves
-nothing, works while the channel is off, and reports the bot username, chat
-title, and message id. Validation errors appear beside their field, and the
-first invalid field receives focus. A version conflict blocks Save and offers
-Reload.
+`User alert channels` states
+`These alert channels apply to every portfolio you own.` and shows one card per
+level: `Warning channel` (`WARNING`, `MEDIUM`) and `Critical channel`
+(`CRITICAL`, `HIGH`). Each has an enable switch, a bot token, a chat ID, and
+`Send test message`. A stored token renders as a `Configured` row with
+`Replace`; it is never echoed, and replacing it requires the full new token. A
+switch controls delivery only. Both channels may use the same token and chat ID.
+The test uses the form's current values, saves nothing, works while the channel
+is off, and reports the bot username, chat title, and message id. Validation
+errors appear beside their field, and the first invalid field receives focus.
+The Save action is `Save channels`.
 
 ## Holding tables
 
@@ -631,8 +638,8 @@ Symbol details do not repeat leverage; margin provenance, conversion facts, and
 unavailable reasons remain in the API. Mode and leverage belong together while
 the visible row prioritizes `Unrealized PnL` and the margin amount.
 
-An eligible short linear perpetual's `Unrealized PnL` cell is also the target
-of a dotted underline disclosure for single-coin leverage. The PnL value, unit,
+An eligible short linear perpetual's `Unrealized PnL` cell is also the target of
+a dotted underline disclosure for single-coin leverage. The PnL value, unit,
 sign, and profit/loss color do not change. Pointer hover, keyboard focus, and
 click or touch open a tooltip with the label and value on one line separated by
 one space, for example `Single-coin leverage 1.32x`, never a wide gap or
@@ -644,8 +651,8 @@ plain PnL cell without an underline or tooltip.
 
 History never shows the single-coin leverage underline or tooltip, including
 when a historical point happens to match the latest stored factor. The same
-account detail component suppresses it whenever `historical` is set. Other
-views keep unavailable `—` with its reason where the API reports it.
+account detail component suppresses it whenever `historical` is set. Other views
+keep unavailable `—` with its reason where the API reports it.
 
 Issues remains quiet (`—`) when healthy, exposing stale or data issue badges on
 hover. Badges identify stale data and missing position mode, size, or USD

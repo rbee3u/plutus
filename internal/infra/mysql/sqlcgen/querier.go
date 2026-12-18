@@ -66,6 +66,7 @@ type Querier interface {
 	DeletePortfolioManualRevisions(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioPositions(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioPriceObservations(ctx context.Context, portfolioID []byte) (int64, error)
+	DeletePortfolioRiskThresholds(ctx context.Context, portfolioID []byte) (int64, error)
 	DeletePortfolioValuationPoints(ctx context.Context, portfolioID []byte) (int64, error)
 	// Preserve adopted prices and the source-time quote window of every account's
 	// last successful report, even outside the boundary: future stale valuation
@@ -120,12 +121,16 @@ type Querier interface {
 	// A canonical symbol is valid for a portfolio when any catalog asset maps to it.
 	GetPortfolioCanonicalAsset(ctx context.Context, arg GetPortfolioCanonicalAssetParams) ([]byte, error)
 	GetPortfolioHistoryBoundary(ctx context.Context, portfolioID []byte) (sql.NullTime, error)
+	// Risk thresholds are portfolio-owned. An absent row means the documented
+	// defaults, so only the first save inserts a row.
+	GetPortfolioRiskThresholds(ctx context.Context, portfolioID []byte) (PortfolioRiskThreshold, error)
 	GetPriceObservation(ctx context.Context, arg GetPriceObservationParams) (PriceObservation, error)
 	// A superseded revision is removable once no retained report references it.
 	GetPrunableManualRevision(ctx context.Context, arg GetPrunableManualRevisionParams) (GetPrunableManualRevisionRow, error)
 	GetReport(ctx context.Context, arg GetReportParams) (GetReportRow, error)
 	GetRetainedSnapshotBefore(ctx context.Context, arg GetRetainedSnapshotBeforeParams) (ValuationPoint, error)
-	// Risk settings are user-owned, so every statement keys on user_id alone.
+	// Telegram alert channels are user-owned, so every statement keys on user_id
+	// alone. Thresholds live in portfolio_risk_thresholds.
 	GetRiskSettings(ctx context.Context, userID []byte) (GetRiskSettingsRow, error)
 	GetSessionByID(ctx context.Context, id []byte) (Session, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetSessionByTokenHashRow, error)
@@ -157,6 +162,7 @@ type Querier interface {
 	InsertManualRevision(ctx context.Context, arg InsertManualRevisionParams) error
 	InsertManualRevisionBalance(ctx context.Context, arg InsertManualRevisionBalanceParams) error
 	InsertPortfolio(ctx context.Context, arg InsertPortfolioParams) error
+	InsertPortfolioRiskThresholds(ctx context.Context, arg InsertPortfolioRiskThresholdsParams) error
 	InsertPosition(ctx context.Context, arg InsertPositionParams) error
 	InsertPriceObservation(ctx context.Context, arg InsertPriceObservationParams) error
 	InsertRiskSettings(ctx context.Context, arg InsertRiskSettingsParams) error
@@ -349,6 +355,7 @@ type Querier interface {
 	UpdateCapitalFlow(ctx context.Context, arg UpdateCapitalFlowParams) (int64, error)
 	UpdateIdentity(ctx context.Context, arg UpdateIdentityParams) (int64, error)
 	UpdatePortfolio(ctx context.Context, arg UpdatePortfolioParams) (int64, error)
+	UpdatePortfolioRiskThresholds(ctx context.Context, arg UpdatePortfolioRiskThresholdsParams) (int64, error)
 	UpdateRiskSettings(ctx context.Context, arg UpdateRiskSettingsParams) (int64, error)
 	UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPasswordHashParams) error
 	UpsertAsset(ctx context.Context, arg UpsertAssetParams) error

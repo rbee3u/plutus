@@ -64,10 +64,11 @@ without a reference price. Create a new portfolio to inspect empty state.
 Binance portfolio-margin account reports 1,000 USD adjusted equity and one 4,000
 USD position, so Real leverage is about 4x and the account is HIGH at the
 default thresholds (medium 2, high 3). Select the portfolio after login; it is
-synthetic data and does not affect `default`. A medium leverage threshold above
-4x, with the high threshold above the medium, leaves this account NORMAL. When
-Telegram is configured, collecting this portfolio sends one or more messages to
-each active channel per cycle while the condition holds.
+synthetic data and does not affect `default`. Setting this portfolio's medium
+leverage threshold above 4x, with the high threshold above the medium, leaves
+this account NORMAL. When Telegram is configured, collecting this portfolio
+sends one or more messages to each active channel per cycle while the condition
+holds.
 
 The table uses `D` for the rounded UTC seed anchor. Find exact timestamps in
 capital or Activity; History labels use the portfolio timezone.

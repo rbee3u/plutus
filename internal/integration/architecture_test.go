@@ -16,12 +16,13 @@ import (
 	"github.com/rbee3u/plutus/internal/service/catalog"
 	"github.com/rbee3u/plutus/internal/service/identity"
 	"github.com/rbee3u/plutus/internal/service/portfolio"
+	"github.com/rbee3u/plutus/internal/service/risk"
 )
 
 // Keep this inventory independent of the implementation. A new scoped table
 // needs an explicit lifecycle decision and a populated deletion scenario.
 var portfolioTables = []string{
-	"account_collateral_factors", "account_reports", "account_valuations", "accounts", "asset_exclusion_versions", "assets", "audit_events", "balance_valuations", "balances", "boundary_events", "calculated_asset_changes", "capital_flows", "collection_cycles", "dual_positions", "earn_positions", "exposure_average_costs", "futures_contracts", "futures_positions", "identities", "loan_positions", "manual_balance_changes", "manual_revision_balances", "manual_revisions", "price_observations", "valuation_points",
+	"account_collateral_factors", "account_reports", "account_valuations", "accounts", "asset_exclusion_versions", "assets", "audit_events", "balance_valuations", "balances", "boundary_events", "calculated_asset_changes", "capital_flows", "collection_cycles", "dual_positions", "earn_positions", "exposure_average_costs", "futures_contracts", "futures_positions", "identities", "loan_positions", "manual_balance_changes", "manual_revision_balances", "manual_revisions", "portfolio_risk_thresholds", "price_observations", "valuation_points",
 }
 
 // Exercise the complete owned graph in a dedicated temporary database.
@@ -76,6 +77,14 @@ func populatedPortfolio(t *testing.T, base *harness, name string) (*harness, por
 	}
 	if _, err := h.services.Idempotency.Run(h.ctx, h.userID, "POST", "/lifecycle", name, nil, func(context.Context) (idempotency.Record, error) {
 		return idempotency.Record{Status: 201, Body: []byte(`{}`)}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.services.Risk.PutThresholds(h.ctx, p.ID, 0, risk.ThresholdInput{
+		LeverageMedium: "2", LeverageHigh: "3",
+		MMRMedium: "0.025", MMRHigh: "0.1",
+		LiquidationDistanceMedium: "0.5", LiquidationDistanceHigh: "0.2",
+		LoanLTVMedium: "0.7", LoanLTVHigh: "0.8",
 	}); err != nil {
 		t.Fatal(err)
 	}

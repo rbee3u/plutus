@@ -94,7 +94,9 @@ export const keys = {
   authSessions: (userId?: string) => ["auth", "sessions", userId] as const,
   platforms: (userId?: string) => ["platforms", userId] as const,
   portfolios: (userId?: string) => ["portfolios", userId] as const,
-  riskConfig: (userId?: string) => ["risk", "config", userId] as const,
+  riskThresholds: (userId?: string, portfolioId?: string) =>
+    ["risk", "thresholds", userId, portfolioId] as const,
+  riskChannels: (userId?: string) => ["risk", "channels", userId] as const,
   ...portfolioKeys,
 };
 

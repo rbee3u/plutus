@@ -23,9 +23,10 @@ func (s *captureSender) Send(_ context.Context, text string) error {
 	return nil
 }
 
-// TestTelegramNotifierRoutesByStoredRiskLevel locks the database-backed
-// per-user policy seam: the notifier rates the point, routes MEDIUM to the
-// warning channel and HIGH to the critical channel, and honors each switch.
+// TestTelegramNotifierRoutesByStoredRiskLevel locks the database-backed seam:
+// the notifier rates the point with the portfolio's thresholds, routes MEDIUM
+// to the warning channel and HIGH to the critical channel, and honors each
+// user-level switch.
 func TestTelegramNotifierRoutesByStoredRiskLevel(t *testing.T) {
 	t.Parallel()
 
@@ -42,9 +43,14 @@ func TestTelegramNotifierRoutesByStoredRiskLevel(t *testing.T) {
 	const chatID = "@plutus_alerts"
 	// The seeded account is about 4x. MMR and distance thresholds are
 	// neutralized so the cases isolate leverage routing.
-	settings, err := h.services.Risk.Put(h.ctx, h.userID, 0, risk.Input{
+	thresholds, err := h.services.Risk.PutThresholds(h.ctx, h.portfolioID, 0, risk.ThresholdInput{
 		LeverageMedium: "2", LeverageHigh: "5", MMRMedium: "1", MMRHigh: "10",
 		LiquidationDistanceMedium: "0.0002", LiquidationDistanceHigh: "0.0001", LoanLTVMedium: "0.7", LoanLTVHigh: "0.8",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	channels, err := h.services.Risk.PutChannels(h.ctx, h.userID, 0, risk.ChannelsInput{
 		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID, Token: &token},
 		Critical: risk.ChannelInput{Enabled: true, ChatID: chatID, Token: &token},
 	})
@@ -96,13 +102,10 @@ func TestTelegramNotifierRoutesByStoredRiskLevel(t *testing.T) {
 		t.Fatalf("medium level reached the critical channel:\n%s", message)
 	}
 
-	settings, err = h.services.Risk.Put(h.ctx, h.userID, settings.Version, risk.Input{
+	if _, err := h.services.Risk.PutThresholds(h.ctx, h.portfolioID, thresholds.Version, risk.ThresholdInput{
 		LeverageMedium: "2", LeverageHigh: "3", MMRMedium: "1", MMRHigh: "10",
 		LiquidationDistanceMedium: "0.0002", LiquidationDistanceHigh: "0.0001", LoanLTVMedium: "0.7", LoanLTVHigh: "0.8",
-		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID},
-		Critical: risk.ChannelInput{Enabled: true, ChatID: chatID},
-	})
-	if err != nil {
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := notifier.NotifyCycle(h.ctx, h.portfolioID, cycleID); err != nil {
@@ -127,9 +130,7 @@ func TestTelegramNotifierRoutesByStoredRiskLevel(t *testing.T) {
 
 	// A disabled critical channel drops the HIGH account; the warning channel
 	// must not receive an account rated HIGH.
-	if _, err := h.services.Risk.Put(h.ctx, h.userID, settings.Version, risk.Input{
-		LeverageMedium: "2", LeverageHigh: "3", MMRMedium: "1", MMRHigh: "10",
-		LiquidationDistanceMedium: "0.0002", LiquidationDistanceHigh: "0.0001", LoanLTVMedium: "0.7", LoanLTVHigh: "0.8",
+	if _, err := h.services.Risk.PutChannels(h.ctx, h.userID, channels.Version, risk.ChannelsInput{
 		Warning:  risk.ChannelInput{Enabled: true, ChatID: chatID},
 		Critical: risk.ChannelInput{Enabled: false, ChatID: chatID},
 	}); err != nil {

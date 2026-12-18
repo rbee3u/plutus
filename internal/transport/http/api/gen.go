@@ -2331,16 +2331,20 @@ type PutRiskChannel struct {
 	Token *string `json:"token,omitempty"`
 }
 
+// PutRiskChannelSettingsRequest defines model for PutRiskChannelSettingsRequest.
+type PutRiskChannelSettingsRequest struct {
+	Channels PutRiskChannels `json:"channels"`
+}
+
 // PutRiskChannels defines model for PutRiskChannels.
 type PutRiskChannels struct {
 	Critical PutRiskChannel `json:"critical"`
 	Warning  PutRiskChannel `json:"warning"`
 }
 
-// PutRiskConfigRequest defines model for PutRiskConfigRequest.
-type PutRiskConfigRequest struct {
-	Channels PutRiskChannels `json:"channels"`
-	Metrics  RiskMetrics     `json:"metrics"`
+// PutRiskThresholdsRequest defines model for PutRiskThresholdsRequest.
+type PutRiskThresholdsRequest struct {
+	Metrics RiskMetrics `json:"metrics"`
 }
 
 // ReadContext The valuation point supplying collected financial data. Both cycleId and evaluatedAt are null before the first point. Current manual edits and configuration are not immutable point facts.
@@ -2365,6 +2369,15 @@ type RiskChannelConfig struct {
 	TokenSetAt      *time.Time `json:"tokenSetAt,omitempty"`
 }
 
+// RiskChannelSettings defines model for RiskChannelSettings.
+type RiskChannelSettings struct {
+	Channels  RiskChannels `json:"channels"`
+	UpdatedAt *time.Time   `json:"updatedAt,omitempty"`
+
+	// Version Edit version of the user's alert channels; zero when nothing is saved yet.
+	Version int `json:"version"`
+}
+
 // RiskChannelTestRequest defines model for RiskChannelTestRequest.
 type RiskChannelTestRequest struct {
 	ChatId string `json:"chatId"`
@@ -2385,16 +2398,6 @@ type RiskChannelTestResult struct {
 type RiskChannels struct {
 	Critical RiskChannelConfig `json:"critical"`
 	Warning  RiskChannelConfig `json:"warning"`
-}
-
-// RiskConfig defines model for RiskConfig.
-type RiskConfig struct {
-	Channels  RiskChannels `json:"channels"`
-	Metrics   RiskMetrics  `json:"metrics"`
-	UpdatedAt *time.Time   `json:"updatedAt,omitempty"`
-
-	// Version Edit version; zero when nothing is saved yet.
-	Version int `json:"version"`
 }
 
 // RiskFactor defines model for RiskFactor.
@@ -2424,6 +2427,15 @@ type RiskMetrics struct {
 	LoanLtv                LoanLTVThresholds                `json:"loanLtv"`
 	MaintenanceMarginRatio MaintenanceMarginRatioThresholds `json:"maintenanceMarginRatio"`
 	RealLeverage           LeverageThresholds               `json:"realLeverage"`
+}
+
+// RiskThresholds defines model for RiskThresholds.
+type RiskThresholds struct {
+	Metrics   RiskMetrics `json:"metrics"`
+	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
+
+	// Version Edit version of this portfolio's thresholds; zero when nothing is saved yet.
+	Version int `json:"version"`
 }
 
 // Session defines model for Session.
@@ -2672,7 +2684,7 @@ type CreatePortfolioParams struct {
 
 // DeletePortfolioParams defines parameters for DeletePortfolio.
 type DeletePortfolioParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2681,7 +2693,7 @@ type DeletePortfolioParams struct {
 
 // PatchPortfolioParams defines parameters for PatchPortfolio.
 type PatchPortfolioParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2755,7 +2767,7 @@ type CreateCapitalFlowParams struct {
 
 // DeleteCapitalFlowParams defines parameters for DeleteCapitalFlow.
 type DeleteCapitalFlowParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2764,7 +2776,7 @@ type DeleteCapitalFlowParams struct {
 
 // PatchCapitalFlowParams defines parameters for PatchCapitalFlow.
 type PatchCapitalFlowParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2785,7 +2797,7 @@ type ListAssetsParamsStatus string
 
 // PutAssetExclusionParams defines parameters for PutAssetExclusion.
 type PutAssetExclusionParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2794,7 +2806,7 @@ type PutAssetExclusionParams struct {
 
 // PutAssetMappingParams defines parameters for PutAssetMapping.
 type PutAssetMappingParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2905,7 +2917,7 @@ type CreateIdentityParams struct {
 
 // PatchIdentityParams defines parameters for PatchIdentity.
 type PatchIdentityParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2914,7 +2926,7 @@ type PatchIdentityParams struct {
 
 // ArchiveIdentityParams defines parameters for ArchiveIdentity.
 type ArchiveIdentityParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2923,7 +2935,7 @@ type ArchiveIdentityParams struct {
 
 // DeleteIdentityCredentialsParams defines parameters for DeleteIdentityCredentials.
 type DeleteIdentityCredentialsParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2932,7 +2944,7 @@ type DeleteIdentityCredentialsParams struct {
 
 // PutIdentityCredentialsParams defines parameters for PutIdentityCredentials.
 type PutIdentityCredentialsParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2941,7 +2953,7 @@ type PutIdentityCredentialsParams struct {
 
 // DisableIdentityConnectionParams defines parameters for DisableIdentityConnection.
 type DisableIdentityConnectionParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2950,7 +2962,7 @@ type DisableIdentityConnectionParams struct {
 
 // EnableIdentityConnectionParams defines parameters for EnableIdentityConnection.
 type EnableIdentityConnectionParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2965,7 +2977,7 @@ type ValidateIdentityConnectionParams struct {
 
 // CreateManualBalanceParams defines parameters for CreateManualBalance.
 type CreateManualBalanceParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2974,7 +2986,7 @@ type CreateManualBalanceParams struct {
 
 // DeleteManualBalanceParams defines parameters for DeleteManualBalance.
 type DeleteManualBalanceParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -2983,7 +2995,7 @@ type DeleteManualBalanceParams struct {
 
 // UpdateManualBalanceParams defines parameters for UpdateManualBalance.
 type UpdateManualBalanceParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -3027,6 +3039,15 @@ type ListPositionsParams struct {
 
 	// CycleId Immutable valuation point to read; omitted to resolve the latest point once per request. The current point remains readable after the public history cutoff. Unknown points return 404; expired detail returns 410 without substituting another point.
 	CycleId *ReadCycleID `form:"cycleId,omitempty" json:"cycleId,omitempty"`
+}
+
+// PutPortfolioRiskThresholdsParams defines parameters for PutPortfolioRiskThresholds.
+type PutPortfolioRiskThresholdsParams struct {
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
+	IfEditVersion EditVersion `json:"If-Edit-Version"`
+
+	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
+	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
 }
 
 // ListValuationPointPageParams defines parameters for ListValuationPointPage.
@@ -3079,9 +3100,9 @@ type GetCustomValueChangeParams struct {
 	To   time.Time `form:"to" json:"to"`
 }
 
-// PutRiskConfigParams defines parameters for PutRiskConfig.
-type PutRiskConfigParams struct {
-	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion and risk config permit zero.
+// PutRiskChannelsParams defines parameters for PutRiskChannels.
+type PutRiskChannelsParams struct {
+	// IfEditVersion Expected edit version from the resource being edited. Portfolio, identity and capital flow use version; asset mapping uses mappingVersion; exclusion uses exclusionVersion; manual balances use the ledger version. Only exclusion, portfolio risk thresholds, and user alert channels permit zero.
 	IfEditVersion EditVersion `json:"If-Edit-Version"`
 
 	// XCSRFToken Required by the operation security requirement. Missing or invalid tokens return 403 csrf_invalid; the shared browser transport attaches the token.
@@ -3139,8 +3160,11 @@ type CreateManualBalanceJSONRequestBody = CreateManualBalance
 // UpdateManualBalanceJSONRequestBody defines body for UpdateManualBalance for application/json ContentType.
 type UpdateManualBalanceJSONRequestBody = UpdateManualBalance
 
-// PutRiskConfigJSONRequestBody defines body for PutRiskConfig for application/json ContentType.
-type PutRiskConfigJSONRequestBody = PutRiskConfigRequest
+// PutPortfolioRiskThresholdsJSONRequestBody defines body for PutPortfolioRiskThresholds for application/json ContentType.
+type PutPortfolioRiskThresholdsJSONRequestBody = PutRiskThresholdsRequest
+
+// PutRiskChannelsJSONRequestBody defines body for PutRiskChannels for application/json ContentType.
+type PutRiskChannelsJSONRequestBody = PutRiskChannelSettingsRequest
 
 // PostRiskChannelTestJSONRequestBody defines body for PostRiskChannelTest for application/json ContentType.
 type PostRiskChannelTestJSONRequestBody = RiskChannelTestRequest
@@ -3309,6 +3333,12 @@ type ServerInterface interface {
 	// ListPositions Flat position list across the boundary at a selected valuation point
 	// (GET /api/v1/portfolios/{portfolioId}/positions)
 	ListPositions(c *gin.Context, portfolioId PortfolioID, params ListPositionsParams)
+	// GetPortfolioRiskThresholds Read the portfolio's risk thresholds
+	// (GET /api/v1/portfolios/{portfolioId}/risk/thresholds)
+	GetPortfolioRiskThresholds(c *gin.Context, portfolioId PortfolioID)
+	// PutPortfolioRiskThresholds Save the portfolio's risk thresholds
+	// (PUT /api/v1/portfolios/{portfolioId}/risk/thresholds)
+	PutPortfolioRiskThresholds(c *gin.Context, portfolioId PortfolioID, params PutPortfolioRiskThresholdsParams)
 	// ListValuationPointPage Raw valuation points, newest first
 	// (GET /api/v1/portfolios/{portfolioId}/valuation-points)
 	ListValuationPointPage(c *gin.Context, portfolioId PortfolioID, params ListValuationPointPageParams)
@@ -3327,14 +3357,14 @@ type ServerInterface interface {
 	// GetCustomValueChange One value change between the last points at or before two instants
 	// (GET /api/v1/portfolios/{portfolioId}/value-changes/range)
 	GetCustomValueChange(c *gin.Context, portfolioId PortfolioID, params GetCustomValueChangeParams)
-	// GetRiskConfig Read the owner's risk policy
-	// (GET /api/v1/risk/config)
-	GetRiskConfig(c *gin.Context)
-	// PutRiskConfig Save the owner's risk policy
-	// (PUT /api/v1/risk/config)
-	PutRiskConfig(c *gin.Context, params PutRiskConfigParams)
+	// GetRiskChannels Read the user's alert channels
+	// (GET /api/v1/risk/channels)
+	GetRiskChannels(c *gin.Context)
+	// PutRiskChannels Save the user's alert channels
+	// (PUT /api/v1/risk/channels)
+	PutRiskChannels(c *gin.Context, params PutRiskChannelsParams)
 	// PostRiskChannelTest Send one test message to one alert channel
-	// (POST /api/v1/risk/config/channels/{alertType}/test)
+	// (POST /api/v1/risk/channels/{alertType}/test)
 	PostRiskChannelTest(c *gin.Context, alertType PostRiskChannelTestParamsAlertType, params PostRiskChannelTestParams)
 	// GetHealthLive Process liveness
 	// (GET /health/live)
@@ -6459,6 +6489,102 @@ func (siw *ServerInterfaceWrapper) ListPositions(c *gin.Context) {
 	siw.Handler.ListPositions(c, portfolioId, params)
 }
 
+// GetPortfolioRiskThresholds operation middleware
+func (siw *ServerInterfaceWrapper) GetPortfolioRiskThresholds(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "portfolioId" -------------
+	var portfolioId PortfolioID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "portfolioId", c.Param("portfolioId"), &portfolioId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter portfolioId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetPortfolioRiskThresholds(c, portfolioId)
+}
+
+// PutPortfolioRiskThresholds operation middleware
+func (siw *ServerInterfaceWrapper) PutPortfolioRiskThresholds(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "portfolioId" -------------
+	var portfolioId PortfolioID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "portfolioId", c.Param("portfolioId"), &portfolioId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter portfolioId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PutPortfolioRiskThresholdsParams
+
+	headers := c.Request.Header
+
+	// ------------- Required header parameter "If-Edit-Version" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Edit-Version")]; found {
+		var IfEditVersion EditVersion
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for If-Edit-Version, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Edit-Version", valueList[0], &IfEditVersion, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter If-Edit-Version: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.IfEditVersion = IfEditVersion
+
+	} else {
+		siw.ErrorHandler(c, fmt.Errorf("Header parameter If-Edit-Version is required, but not found"), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRFToken
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandler(c, fmt.Errorf("Expected one value for X-CSRF-Token, got %d", n), http.StatusBadRequest)
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter X-CSRF-Token: %w", err), http.StatusBadRequest)
+			return
+		}
+
+		params.XCSRFToken = &XCSRFToken
+
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PutPortfolioRiskThresholds(c, portfolioId, params)
+}
+
 // ListValuationPointPage operation middleware
 func (siw *ServerInterfaceWrapper) ListValuationPointPage(c *gin.Context) {
 
@@ -6745,8 +6871,8 @@ func (siw *ServerInterfaceWrapper) GetCustomValueChange(c *gin.Context) {
 	siw.Handler.GetCustomValueChange(c, portfolioId, params)
 }
 
-// GetRiskConfig operation middleware
-func (siw *ServerInterfaceWrapper) GetRiskConfig(c *gin.Context) {
+// GetRiskChannels operation middleware
+func (siw *ServerInterfaceWrapper) GetRiskChannels(c *gin.Context) {
 
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
@@ -6755,17 +6881,17 @@ func (siw *ServerInterfaceWrapper) GetRiskConfig(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.GetRiskConfig(c)
+	siw.Handler.GetRiskChannels(c)
 }
 
-// PutRiskConfig operation middleware
-func (siw *ServerInterfaceWrapper) PutRiskConfig(c *gin.Context) {
+// PutRiskChannels operation middleware
+func (siw *ServerInterfaceWrapper) PutRiskChannels(c *gin.Context) {
 
 	var err error
 	_ = err
 
 	// Parameter object where we will unmarshal all parameters from the context
-	var params PutRiskConfigParams
+	var params PutRiskChannelsParams
 
 	headers := c.Request.Header
 
@@ -6817,7 +6943,7 @@ func (siw *ServerInterfaceWrapper) PutRiskConfig(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.PutRiskConfig(c, params)
+	siw.Handler.PutRiskChannels(c, params)
 }
 
 // PostRiskChannelTest operation middleware
@@ -6984,9 +7110,11 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.DELETE(options.BaseURL+"/api/v1/portfolios/:portfolioId/identities/:identityId/manual-balances/:assetSymbol", wrapper.DeleteManualBalance)
 	router.PATCH(options.BaseURL+"/api/v1/portfolios/:portfolioId/identities/:identityId/manual-balances/:assetSymbol", wrapper.UpdateManualBalance)
 	router.GET(options.BaseURL+"/api/v1/portfolios/:portfolioId/accounts/:accountId/report", wrapper.GetAccountReport)
-	router.GET(options.BaseURL+"/api/v1/risk/config", wrapper.GetRiskConfig)
-	router.PUT(options.BaseURL+"/api/v1/risk/config", wrapper.PutRiskConfig)
-	router.POST(options.BaseURL+"/api/v1/risk/config/channels/:alertType/test", wrapper.PostRiskChannelTest)
+	router.GET(options.BaseURL+"/api/v1/portfolios/:portfolioId/risk/thresholds", wrapper.GetPortfolioRiskThresholds)
+	router.PUT(options.BaseURL+"/api/v1/portfolios/:portfolioId/risk/thresholds", wrapper.PutPortfolioRiskThresholds)
+	router.GET(options.BaseURL+"/api/v1/risk/channels", wrapper.GetRiskChannels)
+	router.PUT(options.BaseURL+"/api/v1/risk/channels", wrapper.PutRiskChannels)
+	router.POST(options.BaseURL+"/api/v1/risk/channels/:alertType/test", wrapper.PostRiskChannelTest)
 }
 
 type ProblemApplicationProblemPlusJSONResponse Problem
@@ -13290,6 +13418,216 @@ func (response ListPositions500ApplicationProblemPlusJSONResponse) VisitListPosi
 	return err
 }
 
+type GetPortfolioRiskThresholdsRequestObject struct {
+	PortfolioId PortfolioID `json:"portfolioId"`
+}
+
+type GetPortfolioRiskThresholdsResponseObject interface {
+	VisitGetPortfolioRiskThresholdsResponse(w http.ResponseWriter) error
+}
+
+type GetPortfolioRiskThresholds200JSONResponse RiskThresholds
+
+func (response GetPortfolioRiskThresholds200JSONResponse) VisitGetPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPortfolioRiskThresholds401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetPortfolioRiskThresholds401ApplicationProblemPlusJSONResponse) VisitGetPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPortfolioRiskThresholds404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPortfolioRiskThresholds404ApplicationProblemPlusJSONResponse) VisitGetPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPortfolioRiskThresholds500ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPortfolioRiskThresholds500ApplicationProblemPlusJSONResponse) VisitGetPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPortfolioRiskThresholdsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetPortfolioRiskThresholdsdefaultApplicationProblemPlusJSONResponse) VisitGetPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPortfolioRiskThresholdsRequestObject struct {
+	PortfolioId PortfolioID `json:"portfolioId"`
+	Params      PutPortfolioRiskThresholdsParams
+	Body        *PutPortfolioRiskThresholdsJSONRequestBody
+}
+
+type PutPortfolioRiskThresholdsResponseObject interface {
+	VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error
+}
+
+type PutPortfolioRiskThresholds200JSONResponse RiskThresholds
+
+func (response PutPortfolioRiskThresholds200JSONResponse) VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPortfolioRiskThresholds400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PutPortfolioRiskThresholds400ApplicationProblemPlusJSONResponse) VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPortfolioRiskThresholds401ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPortfolioRiskThresholds401ApplicationProblemPlusJSONResponse) VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPortfolioRiskThresholds403ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPortfolioRiskThresholds403ApplicationProblemPlusJSONResponse) VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPortfolioRiskThresholds404ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPortfolioRiskThresholds404ApplicationProblemPlusJSONResponse) VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPortfolioRiskThresholds412ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPortfolioRiskThresholds412ApplicationProblemPlusJSONResponse) VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(412)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPortfolioRiskThresholds500ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPortfolioRiskThresholds500ApplicationProblemPlusJSONResponse) VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPortfolioRiskThresholdsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PutPortfolioRiskThresholdsdefaultApplicationProblemPlusJSONResponse) VisitPutPortfolioRiskThresholdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListValuationPointPageRequestObject struct {
 	PortfolioId PortfolioID `json:"portfolioId"`
 	Params      ListValuationPointPageParams
@@ -13959,16 +14297,16 @@ func (response GetCustomValueChangedefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
-type GetRiskConfigRequestObject struct {
+type GetRiskChannelsRequestObject struct {
 }
 
-type GetRiskConfigResponseObject interface {
-	VisitGetRiskConfigResponse(w http.ResponseWriter) error
+type GetRiskChannelsResponseObject interface {
+	VisitGetRiskChannelsResponse(w http.ResponseWriter) error
 }
 
-type GetRiskConfig200JSONResponse RiskConfig
+type GetRiskChannels200JSONResponse RiskChannelSettings
 
-func (response GetRiskConfig200JSONResponse) VisitGetRiskConfigResponse(w http.ResponseWriter) error {
+func (response GetRiskChannels200JSONResponse) VisitGetRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -13980,11 +14318,11 @@ func (response GetRiskConfig200JSONResponse) VisitGetRiskConfigResponse(w http.R
 	return err
 }
 
-type GetRiskConfig401ApplicationProblemPlusJSONResponse struct {
+type GetRiskChannels401ApplicationProblemPlusJSONResponse struct {
 	ProblemApplicationProblemPlusJSONResponse
 }
 
-func (response GetRiskConfig401ApplicationProblemPlusJSONResponse) VisitGetRiskConfigResponse(w http.ResponseWriter) error {
+func (response GetRiskChannels401ApplicationProblemPlusJSONResponse) VisitGetRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -13996,9 +14334,9 @@ func (response GetRiskConfig401ApplicationProblemPlusJSONResponse) VisitGetRiskC
 	return err
 }
 
-type GetRiskConfig500ApplicationProblemPlusJSONResponse Problem
+type GetRiskChannels500ApplicationProblemPlusJSONResponse Problem
 
-func (response GetRiskConfig500ApplicationProblemPlusJSONResponse) VisitGetRiskConfigResponse(w http.ResponseWriter) error {
+func (response GetRiskChannels500ApplicationProblemPlusJSONResponse) VisitGetRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14010,12 +14348,12 @@ func (response GetRiskConfig500ApplicationProblemPlusJSONResponse) VisitGetRiskC
 	return err
 }
 
-type GetRiskConfigdefaultApplicationProblemPlusJSONResponse struct {
+type GetRiskChannelsdefaultApplicationProblemPlusJSONResponse struct {
 	Body       Problem
 	StatusCode int
 }
 
-func (response GetRiskConfigdefaultApplicationProblemPlusJSONResponse) VisitGetRiskConfigResponse(w http.ResponseWriter) error {
+func (response GetRiskChannelsdefaultApplicationProblemPlusJSONResponse) VisitGetRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -14027,18 +14365,18 @@ func (response GetRiskConfigdefaultApplicationProblemPlusJSONResponse) VisitGetR
 	return err
 }
 
-type PutRiskConfigRequestObject struct {
-	Params PutRiskConfigParams
-	Body   *PutRiskConfigJSONRequestBody
+type PutRiskChannelsRequestObject struct {
+	Params PutRiskChannelsParams
+	Body   *PutRiskChannelsJSONRequestBody
 }
 
-type PutRiskConfigResponseObject interface {
-	VisitPutRiskConfigResponse(w http.ResponseWriter) error
+type PutRiskChannelsResponseObject interface {
+	VisitPutRiskChannelsResponse(w http.ResponseWriter) error
 }
 
-type PutRiskConfig200JSONResponse RiskConfig
+type PutRiskChannels200JSONResponse RiskChannelSettings
 
-func (response PutRiskConfig200JSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannels200JSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14050,11 +14388,11 @@ func (response PutRiskConfig200JSONResponse) VisitPutRiskConfigResponse(w http.R
 	return err
 }
 
-type PutRiskConfig400ApplicationProblemPlusJSONResponse struct {
+type PutRiskChannels400ApplicationProblemPlusJSONResponse struct {
 	ProblemApplicationProblemPlusJSONResponse
 }
 
-func (response PutRiskConfig400ApplicationProblemPlusJSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannels400ApplicationProblemPlusJSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14066,9 +14404,9 @@ func (response PutRiskConfig400ApplicationProblemPlusJSONResponse) VisitPutRiskC
 	return err
 }
 
-type PutRiskConfig401ApplicationProblemPlusJSONResponse Problem
+type PutRiskChannels401ApplicationProblemPlusJSONResponse Problem
 
-func (response PutRiskConfig401ApplicationProblemPlusJSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannels401ApplicationProblemPlusJSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14080,9 +14418,9 @@ func (response PutRiskConfig401ApplicationProblemPlusJSONResponse) VisitPutRiskC
 	return err
 }
 
-type PutRiskConfig403ApplicationProblemPlusJSONResponse Problem
+type PutRiskChannels403ApplicationProblemPlusJSONResponse Problem
 
-func (response PutRiskConfig403ApplicationProblemPlusJSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannels403ApplicationProblemPlusJSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14094,9 +14432,9 @@ func (response PutRiskConfig403ApplicationProblemPlusJSONResponse) VisitPutRiskC
 	return err
 }
 
-type PutRiskConfig412ApplicationProblemPlusJSONResponse Problem
+type PutRiskChannels412ApplicationProblemPlusJSONResponse Problem
 
-func (response PutRiskConfig412ApplicationProblemPlusJSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannels412ApplicationProblemPlusJSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14108,9 +14446,9 @@ func (response PutRiskConfig412ApplicationProblemPlusJSONResponse) VisitPutRiskC
 	return err
 }
 
-type PutRiskConfig422ApplicationProblemPlusJSONResponse Problem
+type PutRiskChannels422ApplicationProblemPlusJSONResponse Problem
 
-func (response PutRiskConfig422ApplicationProblemPlusJSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannels422ApplicationProblemPlusJSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14122,9 +14460,9 @@ func (response PutRiskConfig422ApplicationProblemPlusJSONResponse) VisitPutRiskC
 	return err
 }
 
-type PutRiskConfig500ApplicationProblemPlusJSONResponse Problem
+type PutRiskChannels500ApplicationProblemPlusJSONResponse Problem
 
-func (response PutRiskConfig500ApplicationProblemPlusJSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannels500ApplicationProblemPlusJSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14136,9 +14474,9 @@ func (response PutRiskConfig500ApplicationProblemPlusJSONResponse) VisitPutRiskC
 	return err
 }
 
-type PutRiskConfig503ApplicationProblemPlusJSONResponse Problem
+type PutRiskChannels503ApplicationProblemPlusJSONResponse Problem
 
-func (response PutRiskConfig503ApplicationProblemPlusJSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannels503ApplicationProblemPlusJSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14150,12 +14488,12 @@ func (response PutRiskConfig503ApplicationProblemPlusJSONResponse) VisitPutRiskC
 	return err
 }
 
-type PutRiskConfigdefaultApplicationProblemPlusJSONResponse struct {
+type PutRiskChannelsdefaultApplicationProblemPlusJSONResponse struct {
 	Body       Problem
 	StatusCode int
 }
 
-func (response PutRiskConfigdefaultApplicationProblemPlusJSONResponse) VisitPutRiskConfigResponse(w http.ResponseWriter) error {
+func (response PutRiskChannelsdefaultApplicationProblemPlusJSONResponse) VisitPutRiskChannelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -14514,6 +14852,12 @@ type StrictServerInterface interface {
 	// ListPositions Flat position list across the boundary at a selected valuation point
 	// (GET /api/v1/portfolios/{portfolioId}/positions)
 	ListPositions(ctx context.Context, request ListPositionsRequestObject) (ListPositionsResponseObject, error)
+	// GetPortfolioRiskThresholds Read the portfolio's risk thresholds
+	// (GET /api/v1/portfolios/{portfolioId}/risk/thresholds)
+	GetPortfolioRiskThresholds(ctx context.Context, request GetPortfolioRiskThresholdsRequestObject) (GetPortfolioRiskThresholdsResponseObject, error)
+	// PutPortfolioRiskThresholds Save the portfolio's risk thresholds
+	// (PUT /api/v1/portfolios/{portfolioId}/risk/thresholds)
+	PutPortfolioRiskThresholds(ctx context.Context, request PutPortfolioRiskThresholdsRequestObject) (PutPortfolioRiskThresholdsResponseObject, error)
 	// ListValuationPointPage Raw valuation points, newest first
 	// (GET /api/v1/portfolios/{portfolioId}/valuation-points)
 	ListValuationPointPage(ctx context.Context, request ListValuationPointPageRequestObject) (ListValuationPointPageResponseObject, error)
@@ -14532,14 +14876,14 @@ type StrictServerInterface interface {
 	// GetCustomValueChange One value change between the last points at or before two instants
 	// (GET /api/v1/portfolios/{portfolioId}/value-changes/range)
 	GetCustomValueChange(ctx context.Context, request GetCustomValueChangeRequestObject) (GetCustomValueChangeResponseObject, error)
-	// GetRiskConfig Read the owner's risk policy
-	// (GET /api/v1/risk/config)
-	GetRiskConfig(ctx context.Context, request GetRiskConfigRequestObject) (GetRiskConfigResponseObject, error)
-	// PutRiskConfig Save the owner's risk policy
-	// (PUT /api/v1/risk/config)
-	PutRiskConfig(ctx context.Context, request PutRiskConfigRequestObject) (PutRiskConfigResponseObject, error)
+	// GetRiskChannels Read the user's alert channels
+	// (GET /api/v1/risk/channels)
+	GetRiskChannels(ctx context.Context, request GetRiskChannelsRequestObject) (GetRiskChannelsResponseObject, error)
+	// PutRiskChannels Save the user's alert channels
+	// (PUT /api/v1/risk/channels)
+	PutRiskChannels(ctx context.Context, request PutRiskChannelsRequestObject) (PutRiskChannelsResponseObject, error)
 	// PostRiskChannelTest Send one test message to one alert channel
-	// (POST /api/v1/risk/config/channels/{alertType}/test)
+	// (POST /api/v1/risk/channels/{alertType}/test)
 	PostRiskChannelTest(ctx context.Context, request PostRiskChannelTestRequestObject) (PostRiskChannelTestResponseObject, error)
 	// GetHealthLive Process liveness
 	// (GET /health/live)
@@ -16158,6 +16502,66 @@ func (sh *strictHandler) ListPositions(ctx *gin.Context, portfolioId PortfolioID
 	}
 }
 
+// GetPortfolioRiskThresholds operation middleware
+func (sh *strictHandler) GetPortfolioRiskThresholds(ctx *gin.Context, portfolioId PortfolioID) {
+	var request GetPortfolioRiskThresholdsRequestObject
+
+	request.PortfolioId = portfolioId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPortfolioRiskThresholds(ctx, request.(GetPortfolioRiskThresholdsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPortfolioRiskThresholds")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetPortfolioRiskThresholdsResponseObject); ok {
+		if err := validResponse.VisitGetPortfolioRiskThresholdsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutPortfolioRiskThresholds operation middleware
+func (sh *strictHandler) PutPortfolioRiskThresholds(ctx *gin.Context, portfolioId PortfolioID, params PutPortfolioRiskThresholdsParams) {
+	var request PutPortfolioRiskThresholdsRequestObject
+
+	request.PortfolioId = portfolioId
+	request.Params = params
+
+	var body PutPortfolioRiskThresholdsJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PutPortfolioRiskThresholds(ctx, request.(PutPortfolioRiskThresholdsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutPortfolioRiskThresholds")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PutPortfolioRiskThresholdsResponseObject); ok {
+		if err := validResponse.VisitPutPortfolioRiskThresholdsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListValuationPointPage operation middleware
 func (sh *strictHandler) ListValuationPointPage(ctx *gin.Context, portfolioId PortfolioID, params ListValuationPointPageParams) {
 	var request ListValuationPointPageRequestObject
@@ -16320,23 +16724,23 @@ func (sh *strictHandler) GetCustomValueChange(ctx *gin.Context, portfolioId Port
 	}
 }
 
-// GetRiskConfig operation middleware
-func (sh *strictHandler) GetRiskConfig(ctx *gin.Context) {
-	var request GetRiskConfigRequestObject
+// GetRiskChannels operation middleware
+func (sh *strictHandler) GetRiskChannels(ctx *gin.Context) {
+	var request GetRiskChannelsRequestObject
 
 	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
-		return sh.ssi.GetRiskConfig(ctx, request.(GetRiskConfigRequestObject))
+		return sh.ssi.GetRiskChannels(ctx, request.(GetRiskChannelsRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetRiskConfig")
+		handler = middleware(handler, "GetRiskChannels")
 	}
 
 	response, err := handler(ctx, request)
 
 	if err != nil {
 		sh.options.HandlerErrorFunc(ctx, err)
-	} else if validResponse, ok := response.(GetRiskConfigResponseObject); ok {
-		if err := validResponse.VisitGetRiskConfigResponse(ctx.Writer); err != nil {
+	} else if validResponse, ok := response.(GetRiskChannelsResponseObject); ok {
+		if err := validResponse.VisitGetRiskChannelsResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -16344,13 +16748,13 @@ func (sh *strictHandler) GetRiskConfig(ctx *gin.Context) {
 	}
 }
 
-// PutRiskConfig operation middleware
-func (sh *strictHandler) PutRiskConfig(ctx *gin.Context, params PutRiskConfigParams) {
-	var request PutRiskConfigRequestObject
+// PutRiskChannels operation middleware
+func (sh *strictHandler) PutRiskChannels(ctx *gin.Context, params PutRiskChannelsParams) {
+	var request PutRiskChannelsRequestObject
 
 	request.Params = params
 
-	var body PutRiskConfigJSONRequestBody
+	var body PutRiskChannelsJSONRequestBody
 	if err := ctx.ShouldBindJSON(&body); err != nil {
 		sh.options.RequestErrorHandlerFunc(ctx, err)
 		return
@@ -16358,18 +16762,18 @@ func (sh *strictHandler) PutRiskConfig(ctx *gin.Context, params PutRiskConfigPar
 	request.Body = &body
 
 	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
-		return sh.ssi.PutRiskConfig(ctx, request.(PutRiskConfigRequestObject))
+		return sh.ssi.PutRiskChannels(ctx, request.(PutRiskChannelsRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "PutRiskConfig")
+		handler = middleware(handler, "PutRiskChannels")
 	}
 
 	response, err := handler(ctx, request)
 
 	if err != nil {
 		sh.options.HandlerErrorFunc(ctx, err)
-	} else if validResponse, ok := response.(PutRiskConfigResponseObject); ok {
-		if err := validResponse.VisitPutRiskConfigResponse(ctx.Writer); err != nil {
+	} else if validResponse, ok := response.(PutRiskChannelsResponseObject); ok {
+		if err := validResponse.VisitPutRiskChannelsResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -16464,295 +16868,299 @@ func (sh *strictHandler) GetHealthReady(ctx *gin.Context) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"zVm7S6SQ+ejF6Mno06+f/v8BAA==",
+	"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",
+	"0HEoa4V6kwDiCI9n7YRIIfPRi9GT0ecPn///AQA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

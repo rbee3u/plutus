@@ -341,6 +341,21 @@ type Portfolio struct {
 	UpdatedAt                 time.Time
 }
 
+type PortfolioRiskThreshold struct {
+	PortfolioID                        []byte
+	LeverageMediumThreshold            string
+	LeverageHighThreshold              string
+	MmrMediumThreshold                 string
+	MmrHighThreshold                   string
+	LiquidationDistanceMediumThreshold string
+	LiquidationDistanceHighThreshold   string
+	LtvMediumThreshold                 string
+	LtvHighThreshold                   string
+	Version                            uint64
+	CreatedAt                          time.Time
+	UpdatedAt                          time.Time
+}
+
 type PriceObservation struct {
 	PortfolioID                   []byte
 	ID                            []byte
@@ -356,30 +371,22 @@ type PriceObservation struct {
 }
 
 type RiskSetting struct {
-	UserID                             []byte
-	Version                            uint64
-	CreatedAt                          time.Time
-	UpdatedAt                          time.Time
-	LeverageHighThreshold              string
-	CriticalTelegramEnabled            bool
-	CriticalTelegramChatID             sql.NullString
-	CriticalTelegramTokenCiphertext    []byte
-	CriticalTelegramTokenNonce         []byte
-	CriticalTelegramTokenKeyVersion    sql.NullInt16
-	CriticalTelegramTokenSetAt         sql.NullTime
-	LeverageMediumThreshold            string
-	MmrMediumThreshold                 string
-	MmrHighThreshold                   string
-	WarningTelegramEnabled             bool
-	WarningTelegramChatID              sql.NullString
-	WarningTelegramTokenCiphertext     []byte
-	WarningTelegramTokenNonce          []byte
-	WarningTelegramTokenKeyVersion     sql.NullInt16
-	WarningTelegramTokenSetAt          sql.NullTime
-	LiquidationDistanceMediumThreshold string
-	LiquidationDistanceHighThreshold   string
-	LtvMediumThreshold                 string
-	LtvHighThreshold                   string
+	UserID                          []byte
+	Version                         uint64
+	CreatedAt                       time.Time
+	UpdatedAt                       time.Time
+	CriticalTelegramEnabled         bool
+	CriticalTelegramChatID          sql.NullString
+	CriticalTelegramTokenCiphertext []byte
+	CriticalTelegramTokenNonce      []byte
+	CriticalTelegramTokenKeyVersion sql.NullInt16
+	CriticalTelegramTokenSetAt      sql.NullTime
+	WarningTelegramEnabled          bool
+	WarningTelegramChatID           sql.NullString
+	WarningTelegramTokenCiphertext  []byte
+	WarningTelegramTokenNonce       []byte
+	WarningTelegramTokenKeyVersion  sql.NullInt16
+	WarningTelegramTokenSetAt       sql.NullTime
 }
 
 type Session struct {

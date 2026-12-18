@@ -13,10 +13,7 @@ import (
 
 const getRiskSettings = `-- name: GetRiskSettings :one
 
-SELECT user_id, leverage_medium_threshold, leverage_high_threshold,
-       mmr_medium_threshold, mmr_high_threshold,
-       liquidation_distance_medium_threshold, liquidation_distance_high_threshold,
-       ltv_medium_threshold, ltv_high_threshold,
+SELECT user_id,
        warning_telegram_enabled, warning_telegram_chat_id,
        warning_telegram_token_ciphertext, warning_telegram_token_nonce,
        warning_telegram_token_key_version, warning_telegram_token_set_at,
@@ -29,46 +26,31 @@ WHERE user_id = ?
 `
 
 type GetRiskSettingsRow struct {
-	UserID                             []byte
-	LeverageMediumThreshold            string
-	LeverageHighThreshold              string
-	MmrMediumThreshold                 string
-	MmrHighThreshold                   string
-	LiquidationDistanceMediumThreshold string
-	LiquidationDistanceHighThreshold   string
-	LtvMediumThreshold                 string
-	LtvHighThreshold                   string
-	WarningTelegramEnabled             bool
-	WarningTelegramChatID              sql.NullString
-	WarningTelegramTokenCiphertext     []byte
-	WarningTelegramTokenNonce          []byte
-	WarningTelegramTokenKeyVersion     sql.NullInt16
-	WarningTelegramTokenSetAt          sql.NullTime
-	CriticalTelegramEnabled            bool
-	CriticalTelegramChatID             sql.NullString
-	CriticalTelegramTokenCiphertext    []byte
-	CriticalTelegramTokenNonce         []byte
-	CriticalTelegramTokenKeyVersion    sql.NullInt16
-	CriticalTelegramTokenSetAt         sql.NullTime
-	Version                            uint64
-	CreatedAt                          time.Time
-	UpdatedAt                          time.Time
+	UserID                          []byte
+	WarningTelegramEnabled          bool
+	WarningTelegramChatID           sql.NullString
+	WarningTelegramTokenCiphertext  []byte
+	WarningTelegramTokenNonce       []byte
+	WarningTelegramTokenKeyVersion  sql.NullInt16
+	WarningTelegramTokenSetAt       sql.NullTime
+	CriticalTelegramEnabled         bool
+	CriticalTelegramChatID          sql.NullString
+	CriticalTelegramTokenCiphertext []byte
+	CriticalTelegramTokenNonce      []byte
+	CriticalTelegramTokenKeyVersion sql.NullInt16
+	CriticalTelegramTokenSetAt      sql.NullTime
+	Version                         uint64
+	CreatedAt                       time.Time
+	UpdatedAt                       time.Time
 }
 
-// Risk settings are user-owned, so every statement keys on user_id alone.
+// Telegram alert channels are user-owned, so every statement keys on user_id
+// alone. Thresholds live in portfolio_risk_thresholds.
 func (q *Queries) GetRiskSettings(ctx context.Context, userID []byte) (GetRiskSettingsRow, error) {
 	row := q.db.QueryRowContext(ctx, getRiskSettings, userID)
 	var i GetRiskSettingsRow
 	err := row.Scan(
 		&i.UserID,
-		&i.LeverageMediumThreshold,
-		&i.LeverageHighThreshold,
-		&i.MmrMediumThreshold,
-		&i.MmrHighThreshold,
-		&i.LiquidationDistanceMediumThreshold,
-		&i.LiquidationDistanceHighThreshold,
-		&i.LtvMediumThreshold,
-		&i.LtvHighThreshold,
 		&i.WarningTelegramEnabled,
 		&i.WarningTelegramChatID,
 		&i.WarningTelegramTokenCiphertext,
@@ -90,10 +72,7 @@ func (q *Queries) GetRiskSettings(ctx context.Context, userID []byte) (GetRiskSe
 
 const insertRiskSettings = `-- name: InsertRiskSettings :exec
 INSERT INTO risk_settings (
-    user_id, leverage_medium_threshold, leverage_high_threshold,
-    mmr_medium_threshold, mmr_high_threshold,
-    liquidation_distance_medium_threshold, liquidation_distance_high_threshold,
-    ltv_medium_threshold, ltv_high_threshold,
+    user_id,
     warning_telegram_enabled, warning_telegram_chat_id,
     warning_telegram_token_ciphertext, warning_telegram_token_nonce,
     warning_telegram_token_key_version, warning_telegram_token_set_at,
@@ -102,10 +81,7 @@ INSERT INTO risk_settings (
     critical_telegram_token_key_version, critical_telegram_token_set_at,
     version, created_at, updated_at
 ) VALUES (
-    ?, ?, ?,
-    ?, ?,
-    ?, ?,
-    ?, ?,
+    ?,
     ?, ?,
     ?, ?,
     ?, ?,
@@ -117,43 +93,27 @@ INSERT INTO risk_settings (
 `
 
 type InsertRiskSettingsParams struct {
-	UserID                             []byte
-	LeverageMediumThreshold            string
-	LeverageHighThreshold              string
-	MmrMediumThreshold                 string
-	MmrHighThreshold                   string
-	LiquidationDistanceMediumThreshold string
-	LiquidationDistanceHighThreshold   string
-	LtvMediumThreshold                 string
-	LtvHighThreshold                   string
-	WarningTelegramEnabled             bool
-	WarningTelegramChatID              sql.NullString
-	WarningTelegramTokenCiphertext     []byte
-	WarningTelegramTokenNonce          []byte
-	WarningTelegramTokenKeyVersion     sql.NullInt16
-	WarningTelegramTokenSetAt          sql.NullTime
-	CriticalTelegramEnabled            bool
-	CriticalTelegramChatID             sql.NullString
-	CriticalTelegramTokenCiphertext    []byte
-	CriticalTelegramTokenNonce         []byte
-	CriticalTelegramTokenKeyVersion    sql.NullInt16
-	CriticalTelegramTokenSetAt         sql.NullTime
-	Version                            uint64
-	CreatedAt                          time.Time
-	UpdatedAt                          time.Time
+	UserID                          []byte
+	WarningTelegramEnabled          bool
+	WarningTelegramChatID           sql.NullString
+	WarningTelegramTokenCiphertext  []byte
+	WarningTelegramTokenNonce       []byte
+	WarningTelegramTokenKeyVersion  sql.NullInt16
+	WarningTelegramTokenSetAt       sql.NullTime
+	CriticalTelegramEnabled         bool
+	CriticalTelegramChatID          sql.NullString
+	CriticalTelegramTokenCiphertext []byte
+	CriticalTelegramTokenNonce      []byte
+	CriticalTelegramTokenKeyVersion sql.NullInt16
+	CriticalTelegramTokenSetAt      sql.NullTime
+	Version                         uint64
+	CreatedAt                       time.Time
+	UpdatedAt                       time.Time
 }
 
 func (q *Queries) InsertRiskSettings(ctx context.Context, arg InsertRiskSettingsParams) error {
 	_, err := q.db.ExecContext(ctx, insertRiskSettings,
 		arg.UserID,
-		arg.LeverageMediumThreshold,
-		arg.LeverageHighThreshold,
-		arg.MmrMediumThreshold,
-		arg.MmrHighThreshold,
-		arg.LiquidationDistanceMediumThreshold,
-		arg.LiquidationDistanceHighThreshold,
-		arg.LtvMediumThreshold,
-		arg.LtvHighThreshold,
 		arg.WarningTelegramEnabled,
 		arg.WarningTelegramChatID,
 		arg.WarningTelegramTokenCiphertext,
@@ -175,15 +135,7 @@ func (q *Queries) InsertRiskSettings(ctx context.Context, arg InsertRiskSettings
 
 const updateRiskSettings = `-- name: UpdateRiskSettings :execrows
 UPDATE risk_settings
-SET leverage_medium_threshold = ?,
-    leverage_high_threshold = ?,
-    mmr_medium_threshold = ?,
-    mmr_high_threshold = ?,
-    liquidation_distance_medium_threshold = ?,
-    liquidation_distance_high_threshold = ?,
-    ltv_medium_threshold = ?,
-    ltv_high_threshold = ?,
-    warning_telegram_enabled = ?,
+SET warning_telegram_enabled = ?,
     warning_telegram_chat_id = ?,
     warning_telegram_token_ciphertext = ?,
     warning_telegram_token_nonce = ?,
@@ -201,41 +153,25 @@ WHERE user_id = ? AND version = ?
 `
 
 type UpdateRiskSettingsParams struct {
-	LeverageMediumThreshold            string
-	LeverageHighThreshold              string
-	MmrMediumThreshold                 string
-	MmrHighThreshold                   string
-	LiquidationDistanceMediumThreshold string
-	LiquidationDistanceHighThreshold   string
-	LtvMediumThreshold                 string
-	LtvHighThreshold                   string
-	WarningTelegramEnabled             bool
-	WarningTelegramChatID              sql.NullString
-	WarningTelegramTokenCiphertext     []byte
-	WarningTelegramTokenNonce          []byte
-	WarningTelegramTokenKeyVersion     sql.NullInt16
-	WarningTelegramTokenSetAt          sql.NullTime
-	CriticalTelegramEnabled            bool
-	CriticalTelegramChatID             sql.NullString
-	CriticalTelegramTokenCiphertext    []byte
-	CriticalTelegramTokenNonce         []byte
-	CriticalTelegramTokenKeyVersion    sql.NullInt16
-	CriticalTelegramTokenSetAt         sql.NullTime
-	UpdatedAt                          time.Time
-	UserID                             []byte
-	Version                            uint64
+	WarningTelegramEnabled          bool
+	WarningTelegramChatID           sql.NullString
+	WarningTelegramTokenCiphertext  []byte
+	WarningTelegramTokenNonce       []byte
+	WarningTelegramTokenKeyVersion  sql.NullInt16
+	WarningTelegramTokenSetAt       sql.NullTime
+	CriticalTelegramEnabled         bool
+	CriticalTelegramChatID          sql.NullString
+	CriticalTelegramTokenCiphertext []byte
+	CriticalTelegramTokenNonce      []byte
+	CriticalTelegramTokenKeyVersion sql.NullInt16
+	CriticalTelegramTokenSetAt      sql.NullTime
+	UpdatedAt                       time.Time
+	UserID                          []byte
+	Version                         uint64
 }
 
 func (q *Queries) UpdateRiskSettings(ctx context.Context, arg UpdateRiskSettingsParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, updateRiskSettings,
-		arg.LeverageMediumThreshold,
-		arg.LeverageHighThreshold,
-		arg.MmrMediumThreshold,
-		arg.MmrHighThreshold,
-		arg.LiquidationDistanceMediumThreshold,
-		arg.LiquidationDistanceHighThreshold,
-		arg.LtvMediumThreshold,
-		arg.LtvHighThreshold,
 		arg.WarningTelegramEnabled,
 		arg.WarningTelegramChatID,
 		arg.WarningTelegramTokenCiphertext,

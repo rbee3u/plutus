@@ -221,13 +221,14 @@ liquidation level.
 value, the level, and the threshold reached. _Avoid_: warning reason, alert
 cause.
 
-**risk policy**: The per-user medium and high thresholds for every risk metric,
-edited under `Risk > Config` and applied to every portfolio of that user.
-_Avoid_: risk settings, preferences, per-portfolio thresholds.
+**risk policy**: The medium and high thresholds for every risk metric for one
+portfolio, edited under `Risk > Config` and applied only to that portfolio.
+_Avoid_: risk settings, preferences, shared thresholds.
 
 **risk channel**: One alert level's Telegram delivery: the warning channel for
 `MEDIUM` and the critical channel for `HIGH`. Channels are independent and may
-share a bot token and chat ID. _Avoid_: alert group, notification target.
+share a bot token and chat ID. They are user-owned and apply to every portfolio
+of that user. _Avoid_: alert group, notification target.
 
 **risk alert**: An optional Telegram message after a completed collection cycle
 that lists the accounts at one alert level and the thresholds their factors

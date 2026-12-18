@@ -29,10 +29,11 @@ Implemented capabilities:
   its visible identity and platform rows. Negative adjusted equity, and zero
   equity with a known open position, is high immediately; a known empty
   zero-equity account stays normal unless a metric reaches a threshold.
-- Owner risk policy under Risk > Config: medium and high thresholds for all four
-  metrics, and two independent alert channels (warning for medium, critical for
-  high), each with a sealed, write-only bot token, its chat id, and a real
-  delivery test.
+- Portfolio risk thresholds under Risk > Config > Portfolio thresholds: medium
+  and high thresholds for all four metrics. User alert channels under Risk >
+  Config > User alert channels: two independent channels (warning for medium,
+  critical for high), each with a sealed, write-only bot token, its chat id, and
+  a real delivery test.
 - Per-asset risk exposure on supported unified-account balance rows;
   contract-only coins appear as zero-spot rows.
 - Holdings > Futures discloses single-coin short-hedge leverage on eligible

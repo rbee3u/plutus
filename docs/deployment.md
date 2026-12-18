@@ -209,14 +209,15 @@ existing database, retain its original credential encryption master key.
 ## Telegram alerts
 
 Optional risk alerts are configured in the browser under
-`Risk > Config > Alert channels`. The bot must be a member of each target group
-with permission to send messages. Each alert level has its own channel: the
-warning channel receives `MEDIUM` accounts and the critical channel receives
+`Risk > Config > User alert channels`. The bot must be a member of each target
+group with permission to send messages. Each alert level has its own channel:
+the warning channel receives `MEDIUM` accounts and the critical channel receives
 `HIGH` accounts; both may use the same bot token and chat id. Each channel has
 an enable switch, a chat id, and a write-only bot token that is never returned.
 A channel with its switch off or a missing token or chat id stays disabled
-without failing startup. The notifier reads the policy after every completed
-collection cycle, so changing it does not require a restart.
+without failing startup. The notifier reads the portfolio thresholds and user
+channels after every completed collection cycle, so changing either does not
+require a restart.
 
 The test and prod hosts normally reach `api.telegram.org` directly. If egress is
 restricted, configure [`telegram.proxy`](./development.md#telegram-risk-alerts)
@@ -260,5 +261,13 @@ without the owner editing the policy, and selected loans accounts gain a level
 from their reported LTV. A missing LTV leaves that account unrated and names it
 in the Overview notice. A position whose reported liquidation price is at or
 past Mark now rates `HIGH`, so the first cycle after the upgrade can send a
-critical alert for an already-crossed position. Review `Risk > Config` before
-enabling the warning or critical channel.
+critical alert for an already-crossed position. Review each portfolio's
+thresholds under `Risk > Config > Portfolio thresholds` before enabling the
+warning or critical channel.
+
+Upgrading to per-portfolio thresholds: the applied migration copies every
+owner's saved threshold set to each existing portfolio and keeps the two
+Telegram channels on the owner row. A portfolio without a saved set keeps the
+defaults. Thresholds now use `/api/v1/portfolios/{portfolioId}/risk/thresholds`
+and channels use `/api/v1/risk/channels`; deploy the server and embedded SPA
+together.

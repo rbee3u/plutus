@@ -7,9 +7,59 @@ import (
 	"github.com/rbee3u/plutus/internal/transport/http/api"
 )
 
-// GetRiskConfig reads the signed-in owner's risk policy and channels. The
-// resource is user-owned, so it is not nested under a portfolio.
-func (a *API) GetRiskConfig(ctx context.Context, _ api.GetRiskConfigRequestObject) (api.GetRiskConfigResponseObject, error) {
+// GetPortfolioRiskThresholds reads the signed-in owner's thresholds for one
+// owned portfolio.
+func (a *API) GetPortfolioRiskThresholds(ctx context.Context, request api.GetPortfolioRiskThresholdsRequestObject) (api.GetPortfolioRiskThresholdsResponseObject, error) {
+	sc, err := a.scoped(ctx, request.PortfolioId)
+	if err != nil {
+		return nil, err
+	}
+	if a.Risk == nil {
+		return nil, ErrNotImplemented
+	}
+	thresholds, err := a.Risk.GetThresholds(ctx, sc.portfolio.ID)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetPortfolioRiskThresholds200JSONResponse(toAPIRiskThresholds(thresholds)), nil
+}
+
+// PutPortfolioRiskThresholds saves one owned portfolio's thresholds at the
+// expected edit version.
+func (a *API) PutPortfolioRiskThresholds(ctx context.Context, request api.PutPortfolioRiskThresholdsRequestObject) (api.PutPortfolioRiskThresholdsResponseObject, error) {
+	sc, err := a.mutating(ctx, request.PortfolioId, request.Params.XCSRFToken)
+	if err != nil {
+		return nil, err
+	}
+	if a.Risk == nil {
+		return nil, ErrNotImplemented
+	}
+	version, ok := parseEditVersion(request.Params.IfEditVersion, true)
+	if !ok {
+		return nil, validationError("If-Edit-Version must be a valid edit version.")
+	}
+	if request.Body == nil {
+		return nil, validationError("A request body is required.")
+	}
+	thresholds, err := a.Risk.PutThresholds(ctx, sc.portfolio.ID, version, risk.ThresholdInput{
+		LeverageMedium:            request.Body.Metrics.RealLeverage.MediumThreshold,
+		LeverageHigh:              request.Body.Metrics.RealLeverage.HighThreshold,
+		MMRMedium:                 request.Body.Metrics.MaintenanceMarginRatio.MediumThreshold,
+		MMRHigh:                   request.Body.Metrics.MaintenanceMarginRatio.HighThreshold,
+		LiquidationDistanceMedium: request.Body.Metrics.LiquidationDistance.MediumThreshold,
+		LiquidationDistanceHigh:   request.Body.Metrics.LiquidationDistance.HighThreshold,
+		LoanLTVMedium:             request.Body.Metrics.LoanLtv.MediumThreshold,
+		LoanLTVHigh:               request.Body.Metrics.LoanLtv.HighThreshold,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return api.PutPortfolioRiskThresholds200JSONResponse(toAPIRiskThresholds(thresholds)), nil
+}
+
+// GetRiskChannels reads the signed-in user's alert channels. Alert channels are
+// user-owned, so this resource is not nested under a portfolio.
+func (a *API) GetRiskChannels(ctx context.Context, _ api.GetRiskChannelsRequestObject) (api.GetRiskChannelsResponseObject, error) {
 	user, _, err := a.currentSession(ctx)
 	if err != nil {
 		return nil, err
@@ -17,15 +67,16 @@ func (a *API) GetRiskConfig(ctx context.Context, _ api.GetRiskConfigRequestObjec
 	if a.Risk == nil {
 		return nil, ErrNotImplemented
 	}
-	settings, err := a.Risk.Get(ctx, user.ID)
+	settings, err := a.Risk.GetChannels(ctx, user.ID)
 	if err != nil {
 		return nil, err
 	}
-	return api.GetRiskConfig200JSONResponse(toAPIRiskConfig(settings)), nil
+	return api.GetRiskChannels200JSONResponse(toAPIRiskChannelSettings(settings)), nil
 }
 
-// PutRiskConfig saves the owner's risk settings at the expected edit version.
-func (a *API) PutRiskConfig(ctx context.Context, request api.PutRiskConfigRequestObject) (api.PutRiskConfigResponseObject, error) {
+// PutRiskChannels saves the signed-in user's alert channels at the expected
+// edit version.
+func (a *API) PutRiskChannels(ctx context.Context, request api.PutRiskChannelsRequestObject) (api.PutRiskChannelsResponseObject, error) {
 	user, session, err := a.currentSession(ctx)
 	if err != nil {
 		return nil, err
@@ -43,15 +94,7 @@ func (a *API) PutRiskConfig(ctx context.Context, request api.PutRiskConfigReques
 	if request.Body == nil {
 		return nil, validationError("A request body is required.")
 	}
-	settings, err := a.Risk.Put(ctx, user.ID, version, risk.Input{
-		LeverageMedium:            request.Body.Metrics.RealLeverage.MediumThreshold,
-		LeverageHigh:              request.Body.Metrics.RealLeverage.HighThreshold,
-		MMRMedium:                 request.Body.Metrics.MaintenanceMarginRatio.MediumThreshold,
-		MMRHigh:                   request.Body.Metrics.MaintenanceMarginRatio.HighThreshold,
-		LiquidationDistanceMedium: request.Body.Metrics.LiquidationDistance.MediumThreshold,
-		LiquidationDistanceHigh:   request.Body.Metrics.LiquidationDistance.HighThreshold,
-		LoanLTVMedium:             request.Body.Metrics.LoanLtv.MediumThreshold,
-		LoanLTVHigh:               request.Body.Metrics.LoanLtv.HighThreshold,
+	settings, err := a.Risk.PutChannels(ctx, user.ID, version, risk.ChannelsInput{
 		Warning: risk.ChannelInput{
 			Enabled: request.Body.Channels.Warning.Enabled,
 			ChatID:  request.Body.Channels.Warning.ChatId,
@@ -66,7 +109,7 @@ func (a *API) PutRiskConfig(ctx context.Context, request api.PutRiskConfigReques
 	if err != nil {
 		return nil, err
 	}
-	return api.PutRiskConfig200JSONResponse(toAPIRiskConfig(settings)), nil
+	return api.PutRiskChannels200JSONResponse(toAPIRiskChannelSettings(settings)), nil
 }
 
 // PostRiskChannelTest sends one real message and saves nothing.
@@ -115,26 +158,36 @@ func riskAlertType(value api.PostRiskChannelTestParamsAlertType) (risk.AlertType
 	}
 }
 
-func toAPIRiskConfig(settings risk.Settings) api.RiskConfig {
-	out := api.RiskConfig{
+func toAPIRiskThresholds(thresholds risk.Thresholds) api.RiskThresholds {
+	out := api.RiskThresholds{
 		Metrics: api.RiskMetrics{
 			RealLeverage: api.LeverageThresholds{
-				MediumThreshold: settings.LeverageMedium,
-				HighThreshold:   settings.LeverageHigh,
+				MediumThreshold: thresholds.LeverageMedium,
+				HighThreshold:   thresholds.LeverageHigh,
 			},
 			MaintenanceMarginRatio: api.MaintenanceMarginRatioThresholds{
-				MediumThreshold: settings.MMRMedium,
-				HighThreshold:   settings.MMRHigh,
+				MediumThreshold: thresholds.MMRMedium,
+				HighThreshold:   thresholds.MMRHigh,
 			},
 			LiquidationDistance: api.LiquidationDistanceThresholds{
-				MediumThreshold: settings.LiquidationDistanceMedium,
-				HighThreshold:   settings.LiquidationDistanceHigh,
+				MediumThreshold: thresholds.LiquidationDistanceMedium,
+				HighThreshold:   thresholds.LiquidationDistanceHigh,
 			},
 			LoanLtv: api.LoanLTVThresholds{
-				MediumThreshold: settings.LoanLTVMedium,
-				HighThreshold:   settings.LoanLTVHigh,
+				MediumThreshold: thresholds.LoanLTVMedium,
+				HighThreshold:   thresholds.LoanLTVHigh,
 			},
 		},
+		Version: int(thresholds.Version), //nolint:gosec // edit versions are bounded small counters
+	}
+	if thresholds.UpdatedAt != nil {
+		out.UpdatedAt = thresholds.UpdatedAt
+	}
+	return out
+}
+
+func toAPIRiskChannelSettings(settings risk.ChannelSettings) api.RiskChannelSettings {
+	out := api.RiskChannelSettings{
 		Channels: api.RiskChannels{
 			Warning:  toAPIRiskChannel(settings.Warning),
 			Critical: toAPIRiskChannel(settings.Critical),

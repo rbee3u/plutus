@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ArchiveIdentityData, ArchiveIdentityErrors, ArchiveIdentityResponses, CreateCapitalFlowData, CreateCapitalFlowErrors, CreateCapitalFlowResponses, CreateCollectionCycleData, CreateCollectionCycleErrors, CreateCollectionCycleResponses, CreateIdentityData, CreateIdentityErrors, CreateIdentityResponses, CreateManualBalanceData, CreateManualBalanceErrors, CreateManualBalanceResponses, CreatePortfolioData, CreatePortfolioErrors, CreatePortfolioResponses, DeleteAuthSessionData, DeleteAuthSessionErrors, DeleteAuthSessionResponses, DeleteCapitalFlowData, DeleteCapitalFlowErrors, DeleteCapitalFlowResponses, DeleteIdentityCredentialsData, DeleteIdentityCredentialsErrors, DeleteIdentityCredentialsResponses, DeleteManualBalanceData, DeleteManualBalanceErrors, DeleteManualBalanceResponses, DeletePortfolioData, DeletePortfolioErrors, DeletePortfolioResponses, DisableIdentityConnectionData, DisableIdentityConnectionErrors, DisableIdentityConnectionResponses, EnableIdentityConnectionData, EnableIdentityConnectionErrors, EnableIdentityConnectionResponses, GetAccountReportData, GetAccountReportErrors, GetAccountReportResponses, GetAuthCsrfData, GetAuthCsrfErrors, GetAuthCsrfResponses, GetAuthMeData, GetAuthMeErrors, GetAuthMeResponses, GetAuthSessionsData, GetAuthSessionsErrors, GetAuthSessionsResponses, GetCapitalFlowData, GetCapitalFlowErrors, GetCapitalFlowResponses, GetCollectionCycleData, GetCollectionCycleErrors, GetCollectionCycleResponses, GetCustomValueChangeData, GetCustomValueChangeErrors, GetCustomValueChangeResponses, GetExposureDetailData, GetExposureDetailErrors, GetExposureDetailResponses, GetHealthLiveData, GetHealthLiveResponses, GetHealthReadyData, GetHealthReadyErrors, GetHealthReadyResponses, GetHistoryWindowData, GetHistoryWindowErrors, GetHistoryWindowResponses, GetIdentityData, GetIdentityErrors, GetIdentityResponses, GetManualBalancesData, GetManualBalancesErrors, GetManualBalancesResponses, GetOverviewData, GetOverviewErrors, GetOverviewResponses, GetPortfolioData, GetPortfolioErrors, GetPortfolioResponses, GetRiskConfigData, GetRiskConfigErrors, GetRiskConfigResponses, GetValuationPointData, GetValuationPointErrors, GetValuationPointResponses, GetValuationSnapshotData, GetValuationSnapshotErrors, GetValuationSnapshotResponses, ListAssetsData, ListAssetsErrors, ListAssetsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListBalancesData, ListBalancesErrors, ListBalancesResponses, ListBoundaryEventsData, ListBoundaryEventsErrors, ListBoundaryEventsResponses, ListCapitalFlowsData, ListCapitalFlowsErrors, ListCapitalFlowsResponses, ListCollectionCyclesData, ListCollectionCyclesErrors, ListCollectionCyclesResponses, ListDualPositionsData, ListDualPositionsErrors, ListDualPositionsResponses, ListEarnPositionsData, ListEarnPositionsErrors, ListEarnPositionsResponses, ListExposureData, ListExposureErrors, ListExposureResponses, ListFuturesContractsData, ListFuturesContractsErrors, ListFuturesContractsResponses, ListIdentitiesData, ListIdentitiesErrors, ListIdentitiesResponses, ListLoansData, ListLoansErrors, ListLoansResponses, ListPeriodClosesData, ListPeriodClosesErrors, ListPeriodClosesResponses, ListPlatformsData, ListPlatformsErrors, ListPlatformsResponses, ListPortfoliosData, ListPortfoliosErrors, ListPortfoliosResponses, ListPositionsData, ListPositionsErrors, ListPositionsResponses, ListValuationPointPageData, ListValuationPointPageErrors, ListValuationPointPageResponses, ListValuationPointsData, ListValuationPointsErrors, ListValuationPointsResponses, ListValueChangesData, ListValueChangesErrors, ListValueChangesResponses, PatchCapitalFlowData, PatchCapitalFlowErrors, PatchCapitalFlowResponses, PatchIdentityData, PatchIdentityErrors, PatchIdentityResponses, PatchPortfolioData, PatchPortfolioErrors, PatchPortfolioResponses, PostAuthLoginData, PostAuthLoginErrors, PostAuthLoginResponses, PostAuthLogoutAllData, PostAuthLogoutAllErrors, PostAuthLogoutAllResponses, PostAuthLogoutData, PostAuthLogoutErrors, PostAuthLogoutResponses, PostRiskChannelTestData, PostRiskChannelTestErrors, PostRiskChannelTestResponses, PutAssetExclusionData, PutAssetExclusionErrors, PutAssetExclusionResponses, PutAssetMappingData, PutAssetMappingErrors, PutAssetMappingResponses, PutAuthPasswordData, PutAuthPasswordErrors, PutAuthPasswordResponses, PutExposureAverageCostData, PutExposureAverageCostErrors, PutExposureAverageCostResponses, PutIdentityCredentialsData, PutIdentityCredentialsErrors, PutIdentityCredentialsResponses, PutRiskConfigData, PutRiskConfigErrors, PutRiskConfigResponses, UpdateManualBalanceData, UpdateManualBalanceErrors, UpdateManualBalanceResponses, ValidateIdentityConnectionData, ValidateIdentityConnectionErrors, ValidateIdentityConnectionResponses } from './types.gen';
+import type { ArchiveIdentityData, ArchiveIdentityErrors, ArchiveIdentityResponses, CreateCapitalFlowData, CreateCapitalFlowErrors, CreateCapitalFlowResponses, CreateCollectionCycleData, CreateCollectionCycleErrors, CreateCollectionCycleResponses, CreateIdentityData, CreateIdentityErrors, CreateIdentityResponses, CreateManualBalanceData, CreateManualBalanceErrors, CreateManualBalanceResponses, CreatePortfolioData, CreatePortfolioErrors, CreatePortfolioResponses, DeleteAuthSessionData, DeleteAuthSessionErrors, DeleteAuthSessionResponses, DeleteCapitalFlowData, DeleteCapitalFlowErrors, DeleteCapitalFlowResponses, DeleteIdentityCredentialsData, DeleteIdentityCredentialsErrors, DeleteIdentityCredentialsResponses, DeleteManualBalanceData, DeleteManualBalanceErrors, DeleteManualBalanceResponses, DeletePortfolioData, DeletePortfolioErrors, DeletePortfolioResponses, DisableIdentityConnectionData, DisableIdentityConnectionErrors, DisableIdentityConnectionResponses, EnableIdentityConnectionData, EnableIdentityConnectionErrors, EnableIdentityConnectionResponses, GetAccountReportData, GetAccountReportErrors, GetAccountReportResponses, GetAuthCsrfData, GetAuthCsrfErrors, GetAuthCsrfResponses, GetAuthMeData, GetAuthMeErrors, GetAuthMeResponses, GetAuthSessionsData, GetAuthSessionsErrors, GetAuthSessionsResponses, GetCapitalFlowData, GetCapitalFlowErrors, GetCapitalFlowResponses, GetCollectionCycleData, GetCollectionCycleErrors, GetCollectionCycleResponses, GetCustomValueChangeData, GetCustomValueChangeErrors, GetCustomValueChangeResponses, GetExposureDetailData, GetExposureDetailErrors, GetExposureDetailResponses, GetHealthLiveData, GetHealthLiveResponses, GetHealthReadyData, GetHealthReadyErrors, GetHealthReadyResponses, GetHistoryWindowData, GetHistoryWindowErrors, GetHistoryWindowResponses, GetIdentityData, GetIdentityErrors, GetIdentityResponses, GetManualBalancesData, GetManualBalancesErrors, GetManualBalancesResponses, GetOverviewData, GetOverviewErrors, GetOverviewResponses, GetPortfolioData, GetPortfolioErrors, GetPortfolioResponses, GetPortfolioRiskThresholdsData, GetPortfolioRiskThresholdsErrors, GetPortfolioRiskThresholdsResponses, GetRiskChannelsData, GetRiskChannelsErrors, GetRiskChannelsResponses, GetValuationPointData, GetValuationPointErrors, GetValuationPointResponses, GetValuationSnapshotData, GetValuationSnapshotErrors, GetValuationSnapshotResponses, ListAssetsData, ListAssetsErrors, ListAssetsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListBalancesData, ListBalancesErrors, ListBalancesResponses, ListBoundaryEventsData, ListBoundaryEventsErrors, ListBoundaryEventsResponses, ListCapitalFlowsData, ListCapitalFlowsErrors, ListCapitalFlowsResponses, ListCollectionCyclesData, ListCollectionCyclesErrors, ListCollectionCyclesResponses, ListDualPositionsData, ListDualPositionsErrors, ListDualPositionsResponses, ListEarnPositionsData, ListEarnPositionsErrors, ListEarnPositionsResponses, ListExposureData, ListExposureErrors, ListExposureResponses, ListFuturesContractsData, ListFuturesContractsErrors, ListFuturesContractsResponses, ListIdentitiesData, ListIdentitiesErrors, ListIdentitiesResponses, ListLoansData, ListLoansErrors, ListLoansResponses, ListPeriodClosesData, ListPeriodClosesErrors, ListPeriodClosesResponses, ListPlatformsData, ListPlatformsErrors, ListPlatformsResponses, ListPortfoliosData, ListPortfoliosErrors, ListPortfoliosResponses, ListPositionsData, ListPositionsErrors, ListPositionsResponses, ListValuationPointPageData, ListValuationPointPageErrors, ListValuationPointPageResponses, ListValuationPointsData, ListValuationPointsErrors, ListValuationPointsResponses, ListValueChangesData, ListValueChangesErrors, ListValueChangesResponses, PatchCapitalFlowData, PatchCapitalFlowErrors, PatchCapitalFlowResponses, PatchIdentityData, PatchIdentityErrors, PatchIdentityResponses, PatchPortfolioData, PatchPortfolioErrors, PatchPortfolioResponses, PostAuthLoginData, PostAuthLoginErrors, PostAuthLoginResponses, PostAuthLogoutAllData, PostAuthLogoutAllErrors, PostAuthLogoutAllResponses, PostAuthLogoutData, PostAuthLogoutErrors, PostAuthLogoutResponses, PostRiskChannelTestData, PostRiskChannelTestErrors, PostRiskChannelTestResponses, PutAssetExclusionData, PutAssetExclusionErrors, PutAssetExclusionResponses, PutAssetMappingData, PutAssetMappingErrors, PutAssetMappingResponses, PutAuthPasswordData, PutAuthPasswordErrors, PutAuthPasswordResponses, PutExposureAverageCostData, PutExposureAverageCostErrors, PutExposureAverageCostResponses, PutIdentityCredentialsData, PutIdentityCredentialsErrors, PutIdentityCredentialsResponses, PutPortfolioRiskThresholdsData, PutPortfolioRiskThresholdsErrors, PutPortfolioRiskThresholdsResponses, PutRiskChannelsData, PutRiskChannelsErrors, PutRiskChannelsResponses, UpdateManualBalanceData, UpdateManualBalanceErrors, UpdateManualBalanceResponses, ValidateIdentityConnectionData, ValidateIdentityConnectionErrors, ValidateIdentityConnectionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -891,32 +891,66 @@ export const getAccountReport = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
- * Read the owner's risk policy
+ * Read the portfolio's risk thresholds
  *
- * Risk policy and channels are user-owned, so this resource is not nested under a portfolio. Each bot token is write-only and the response reports only whether one is stored.
+ * Thresholds belong to one portfolio. The response carries the documented defaults with version zero when nothing is saved yet.
  */
-export const getRiskConfig = <ThrowOnError extends boolean = false>(options?: Options<GetRiskConfigData, ThrowOnError>): RequestResult<GetRiskConfigResponses, GetRiskConfigErrors, ThrowOnError> => (options?.client ?? client).get<GetRiskConfigResponses, GetRiskConfigErrors, ThrowOnError>({
+export const getPortfolioRiskThresholds = <ThrowOnError extends boolean = false>(options: Options<GetPortfolioRiskThresholdsData, ThrowOnError>): RequestResult<GetPortfolioRiskThresholdsResponses, GetPortfolioRiskThresholdsErrors, ThrowOnError> => (options.client ?? client).get<GetPortfolioRiskThresholdsResponses, GetPortfolioRiskThresholdsErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: 'plutus_session',
             type: 'apiKey'
         }],
-    url: '/api/v1/risk/config',
+    url: '/api/v1/portfolios/{portfolioId}/risk/thresholds',
     ...options
 });
 
 /**
- * Save the owner's risk policy
+ * Save the portfolio's risk thresholds
  *
- * Omit a channel's token, or send an empty string, to keep that channel's stored token. A version of zero expects no saved row yet.
+ * Saves the eight thresholds at the expected edit version. Alert channels are a separate user-level resource and are not part of this request.
  */
-export const putRiskConfig = <ThrowOnError extends boolean = false>(options: Options<PutRiskConfigData, ThrowOnError>): RequestResult<PutRiskConfigResponses, PutRiskConfigErrors, ThrowOnError> => (options.client ?? client).put<PutRiskConfigResponses, PutRiskConfigErrors, ThrowOnError>({
+export const putPortfolioRiskThresholds = <ThrowOnError extends boolean = false>(options: Options<PutPortfolioRiskThresholdsData, ThrowOnError>): RequestResult<PutPortfolioRiskThresholdsResponses, PutPortfolioRiskThresholdsErrors, ThrowOnError> => (options.client ?? client).put<PutPortfolioRiskThresholdsResponses, PutPortfolioRiskThresholdsErrors, ThrowOnError>({
     security: [{
             in: 'cookie',
             name: 'plutus_session',
             type: 'apiKey'
         }, { name: 'X-CSRF-Token', type: 'apiKey' }],
-    url: '/api/v1/risk/config',
+    url: '/api/v1/portfolios/{portfolioId}/risk/thresholds',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read the user's alert channels
+ *
+ * Alert channels are user-owned and shared by every portfolio. Each bot token is write-only and the response reports only whether one is stored.
+ */
+export const getRiskChannels = <ThrowOnError extends boolean = false>(options?: Options<GetRiskChannelsData, ThrowOnError>): RequestResult<GetRiskChannelsResponses, GetRiskChannelsErrors, ThrowOnError> => (options?.client ?? client).get<GetRiskChannelsResponses, GetRiskChannelsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'plutus_session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/risk/channels',
+    ...options
+});
+
+/**
+ * Save the user's alert channels
+ *
+ * Omit a channel's token, or send an empty string, to keep that channel's stored token. A version of zero expects no saved row yet.
+ */
+export const putRiskChannels = <ThrowOnError extends boolean = false>(options: Options<PutRiskChannelsData, ThrowOnError>): RequestResult<PutRiskChannelsResponses, PutRiskChannelsErrors, ThrowOnError> => (options.client ?? client).put<PutRiskChannelsResponses, PutRiskChannelsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'plutus_session',
+            type: 'apiKey'
+        }, { name: 'X-CSRF-Token', type: 'apiKey' }],
+    url: '/api/v1/risk/channels',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -935,7 +969,7 @@ export const postRiskChannelTest = <ThrowOnError extends boolean = false>(option
             name: 'plutus_session',
             type: 'apiKey'
         }, { name: 'X-CSRF-Token', type: 'apiKey' }],
-    url: '/api/v1/risk/config/channels/{alertType}/test',
+    url: '/api/v1/risk/channels/{alertType}/test',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -81,11 +81,12 @@ merge with `config/local.env`. The MySQL DSN comes only from `PLUTUS_DSN` or
 `PLUTUS_DSN_FILE`, never TOML. The credential encryption master key stays in
 `PLUTUS_MASTER_KEY` or `PLUTUS_MASTER_KEY_FILE` and must not appear in TOML.
 Without a key, credential writes, validation, and enabling return 503. Seed
-commands require a master key. Owner risk policy — the medium and high
-thresholds for all four risk metrics and the two Telegram channels — are stored
-in the database and edited in the browser under `Risk > Config`; they are not
-TOML or environment values. Each bot token is sealed under this key, so without
-a key token writes are unavailable while the thresholds and chat ids still save.
+commands require a master key. Portfolio risk thresholds — the medium and high
+thresholds for all four risk metrics — and user alert channels — the two
+Telegram channels — are stored in the database and edited in the browser under
+`Risk > Config`; they are not TOML or environment values. Each bot token is
+sealed under this key, so without a key token writes are unavailable while the
+thresholds and chat ids still save.
 
 The environment examples contain deployment differences and explicit environment
 permissions, rather than every default. Keep their listener, port, cookie
@@ -208,11 +209,11 @@ synthetic and agent verification coverage and remaining deployment gaps.
 ### Telegram risk alerts
 
 Configure the optional risk alerts in the browser under
-`Risk > Config > Alert channels`, not in TOML or the env file. The bot must be a
-member of each target group with permission to send messages. Each alert level
-has its own channel: the warning channel receives `MEDIUM` accounts and the
-critical channel receives `HIGH` accounts; both may use the same bot token and
-chat id. Each channel has an enable switch, a chat id, and a write-only bot
+`Risk > Config > User alert channels`, not in TOML or the env file. The bot must
+be a member of each target group with permission to send messages. Each alert
+level has its own channel: the warning channel receives `MEDIUM` accounts and
+the critical channel receives `HIGH` accounts; both may use the same bot token
+and chat id. Each channel has an enable switch, a chat id, and a write-only bot
 token; a stored token is never returned. A channel with its switch off or a
 missing token or chat id stays disabled without failing startup.
 `Send test message` proves one channel before it is enabled, saves nothing, and
@@ -287,7 +288,7 @@ fails rather than silently switching routes. Other secrets and stored data do
 not need migration.
 
 `TG_RISK_TOKEN` is retired; remove it from the env file and enter the token in
-`Risk > Config > Alert channels` (the old token belongs to the critical
+`Risk > Config > User alert channels` (the old token belongs to the critical
 channel). The Telegram chat id is no longer TOML; remove `telegram.chat_id` and
 enter it in the browser. An unknown `telegram.chat_id` field fails startup.
 
@@ -305,7 +306,7 @@ enter it in the browser. An unknown `telegram.chat_id` field fails startup.
 | `jobs.lease_duration`                                 | Remove; the worker lease is 2 minutes and renews during long cycles                     |
 | `collection.default_interval`                         | Remove; new portfolios start at 30 minutes; edit each portfolio's interval in settings  |
 | `collection.stagger`                                  | Remove; collection cycles wait 3 seconds between identities                             |
-| `telegram.chat_id`                                    | Remove; enter the chat id in `Risk > Config > Alert channels`                           |
+| `telegram.chat_id`                                    | Remove; enter the chat id in `Risk > Config > User alert channels`                      |
 
 Existing portfolio intervals and financial history are unaffected. Both CLI user
 creation and subsequent portfolio creation use the same 30-minute initial

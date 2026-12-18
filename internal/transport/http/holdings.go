@@ -22,7 +22,7 @@ func (a *API) GetOverview(ctx context.Context, request api.GetOverviewRequestObj
 	if a.Risk == nil {
 		return nil, ErrNotImplemented
 	}
-	policy, policyIssue := a.riskPolicy(ctx, sc.user.ID)
+	policy, policyIssue := a.riskPolicy(ctx, sc.portfolio.ID)
 	view, err := a.Financial.Overview(ctx, sc.portfolioContext(), policy)
 	if err != nil {
 		return nil, err
@@ -47,17 +47,17 @@ func (a *API) GetOverview(ctx context.Context, request api.GetOverviewRequestObj
 	return api.GetOverview200JSONResponse{Context: toAPIContext(&view.Context), Point: toAPIPointPtr(view.Point), Platforms: platforms, Issues: toAPIIssues(view.Issues)}, nil
 }
 
-// riskPolicy reads the owner's thresholds. A failed or malformed policy leaves
-// every account unrated and reports one issue instead of silently applying the
-// documented defaults.
-func (a *API) riskPolicy(ctx context.Context, userID uuid.UUID) (*sharedrisk.Policy, *valuation.Issue) {
-	settings, err := a.Risk.Get(ctx, userID)
+// riskPolicy reads the portfolio's thresholds. A failed or malformed policy
+// leaves every account unrated and reports one issue instead of silently
+// applying the documented defaults.
+func (a *API) riskPolicy(ctx context.Context, portfolioID uuid.UUID) (*sharedrisk.Policy, *valuation.Issue) {
+	thresholds, err := a.Risk.GetThresholds(ctx, portfolioID)
 	if err != nil {
-		return nil, &valuation.Issue{Code: "risk_policy_unavailable", Detail: "Risk policy could not be read; accounts are not rated at this valuation point."}
+		return nil, &valuation.Issue{Code: "risk_policy_unavailable", Detail: "Portfolio thresholds could not be read; accounts are not rated at this valuation point."}
 	}
-	policy, err := settings.Policy()
+	policy, err := thresholds.Policy()
 	if err != nil {
-		return nil, &valuation.Issue{Code: "risk_policy_unavailable", Detail: "Risk policy is invalid; accounts are not rated at this valuation point."}
+		return nil, &valuation.Issue{Code: "risk_policy_unavailable", Detail: "Portfolio thresholds are invalid; accounts are not rated at this valuation point."}
 	}
 	return &policy, nil
 }

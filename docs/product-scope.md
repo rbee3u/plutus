@@ -39,18 +39,18 @@ offered. Balances show a per-asset risk exposure for supported unified accounts;
 contract-only assets appear as zero-spot rows. Futures Unrealized PnL discloses
 single-coin short-hedge leverage for eligible linear perpetual shorts in those
 unified accounts; it is a display-only derivation and never appears in History.
-Loans show platform-reported loan
-positions and LTV; LTV is never calculated, summed, or averaged, and it rates
-only its own loans account under the owner's loan-LTV thresholds. Risk has
-Exposure and Config views, with Exposure as the default. Exposure shows the
-signed coin quantity by canonical asset summed across every selected account and
-platform, with account contributions, partial and unknown rows, and stale or
-missing coverage disclosed. It adds a gross USD composition of stablecoin,
-non-stablecoin, and total exposure value; the composition is a display
-reference, not a valuation, net-worth total, liquidation measure, or margin
-ratio. The owner can enter one average cost per canonical asset to estimate a
-signed holding PnL beside the gross composition; assets without a cost are left
-out.
+Loans show platform-reported loan positions and LTV; LTV is never calculated,
+summed, or averaged, and it rates only its own loans account under the
+portfolio's loan-LTV thresholds. Config sets each portfolio's thresholds and the
+user's shared alert channels. Risk has Exposure and Config views, with Exposure
+as the default. Exposure shows the signed coin quantity by canonical asset
+summed across every selected account and platform, with account contributions,
+partial and unknown rows, and stale or missing coverage disclosed. It adds a
+gross USD composition of stablecoin, non-stablecoin, and total exposure value;
+the composition is a display reference, not a valuation, net-worth total,
+liquidation measure, or margin ratio. The owner can enter one average cost per
+canonical asset to estimate a signed holding PnL beside the gross composition;
+assets without a cost are left out.
 
 ## History presentation
 

@@ -17,7 +17,8 @@ describe("Collection cache policy", () => {
       keys.manualEditor("alice", "main", "identity", "editor"),
       keys.capitalFlow("alice", "main", "flow"),
       keys.portfolios("alice"),
-      keys.riskConfig("alice"),
+      keys.riskThresholds("alice", "main"),
+      keys.riskChannels("alice"),
     ];
     for (const key of [...reads, ...separate]) client.setQueryData(key, { version: 7 });
     await invalidatePortfolioReads(client, "alice", "main");
