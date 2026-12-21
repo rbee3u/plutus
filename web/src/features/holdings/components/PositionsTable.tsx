@@ -250,19 +250,8 @@ export function liquidationDistance(item: PositionRow): {
 export function liquidationPriceDescription(item: PositionRow): string | null {
   const distance = liquidationDistance(item);
   if (!distance) return null;
-  if (distance.direction === "at") return "Liquidation price is at Mark.";
-  return `Liquidation price is ${distance.percent} ${distance.direction} Mark.`;
-}
-
-/** Cross and portfolio margin can liquidate shared collateral, not one position alone. */
-export function liquidationPriceCaveat(item: PositionRow): string | null {
-  if (item.portfolioMargin && item.marginSetting !== "isolated") {
-    return "Portfolio margin liquidates at the risk-unit or account level; this value is the platform's estimate.";
-  }
-  if (item.marginSetting === "cross") {
-    return "Cross margin uses shared collateral; this estimate can move with other positions.";
-  }
-  return null;
+  if (distance.direction === "at") return "At Mark";
+  return `${distance.percent} ${distance.direction} Mark`;
 }
 
 /** Why a successful report has no positive liquidation price. */
@@ -291,12 +280,6 @@ export function liquidationPriceUnavailableReason(item: PositionRow): string {
   return "The platform reported no liquidation price for this position.";
 }
 
-function liquidationPriceSource(item: PositionRow): string {
-  return item.platform === "kraken"
-    ? "Reported by Kraken's open-positions feed."
-    : "Platform-reported liquidation price.";
-}
-
 function liquidationPriceCell(item: PositionRow) {
   const price = liquidationPriceValue(item);
   if (!price) {
@@ -313,24 +296,13 @@ function liquidationPriceCell(item: PositionRow) {
   }
   const priceText = presentNumber(item.liquidationPrice, "price").text;
   const distance = liquidationPriceDescription(item);
-  const caveat = liquidationPriceCaveat(item);
+  if (!distance) return <NumericText>{priceText}</NumericText>;
   return (
     <HoverDetails
       label={<NumericText>{priceText}</NumericText>}
-      name={`Liquidation price for ${item.futuresSymbol}: ${plainNumberText(priceText)}${
-        distance ? `. ${distance}` : ""
-      }`}
+      name={`Liquidation price for ${item.futuresSymbol}: ${plainNumberText(priceText)}. ${distance}`}
     >
-      <p>
-        {liquidationPriceSource(item)}
-        {distance ? (
-          <>
-            <br />
-            {distance}
-          </>
-        ) : null}
-      </p>
-      {caveat ? <p className={shared.cellMeta}>{caveat}</p> : null}
+      <p>{distance}</p>
     </HoverDetails>
   );
 }

@@ -224,11 +224,10 @@ test("Position details work with hover, keyboard, click, scroll, and narrow tabl
   await expect(details).toHaveText("Notional: $200");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Liquidation price for BTC-USD-SWAP: 48,000/ }).click();
-  await expect(details).toContainText("Platform-reported liquidation price.");
-  await expect(details).toContainText("Liquidation price is 4% below Mark.");
-  await expect(details).toContainText(
-    "Cross margin uses shared collateral; this estimate can move with other positions.",
-  );
+  await expect(details).toHaveText("4% below Mark");
+  await expect(details).not.toContainText("Liquidation price is");
+  await expect(details).not.toContainText("Platform-reported liquidation price.");
+  await expect(details).not.toContainText("Cross margin uses shared collateral");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Liquidation price unavailable for BTCUSDT:/ }).click();
   await expect(details).toContainText("Liquidation price unavailable.");

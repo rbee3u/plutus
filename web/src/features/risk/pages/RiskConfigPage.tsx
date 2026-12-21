@@ -15,7 +15,7 @@ import shared from "@/shared/styles/page.module.css";
 type ConfigTab = "thresholds" | "channels";
 
 const LEAD =
-  "Portfolio thresholds set when an account in this portfolio counts as medium or high risk. User alert channels set where alerts for every portfolio are delivered. Each section saves separately: threshold changes reach this portfolio's Overview on its next read, and channel changes reach the next Telegram alert.";
+  "Thresholds are per portfolio; alert channels are per user. Each saves separately; changes apply on next Overview read or alert.";
 
 export function RiskConfigPage() {
   const { portfolioId = "" } = useParams();

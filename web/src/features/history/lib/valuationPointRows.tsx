@@ -65,28 +65,25 @@ function pointChangeCell(
   const delta = deltaChangeCell(current?.totalUsd, previous?.totalUsd);
   if (!current || !previous) return delta;
 
-  const reasons = [];
-  if (previous.completeness === "incomplete") {
-    reasons.push("The previous valuation point is incomplete.");
-  }
-  if (current.completeness === "incomplete") {
-    reasons.push("The current valuation point is incomplete.");
-  }
-  if (reasons.length === 0) return delta;
+  const previousIncomplete = previous.completeness === "incomplete";
+  const currentIncomplete = current.completeness === "incomplete";
+  if (!previousIncomplete && !currentIncomplete) return delta;
+  const both = previousIncomplete && currentIncomplete;
+  const points = both
+    ? "previous and current valuation points are"
+    : previousIncomplete
+      ? "previous valuation point is"
+      : "current valuation point is";
+  const description = `The ${points} incomplete; this change uses known totals and may include recovered missing value.`;
 
   return (
     <span className={shared.cellStack} style={{ alignItems: "flex-end" }}>
       {delta}
       <HoverDetails
-        name={`Incomplete change: ${reasons.join(" ")}`}
+        name={`Incomplete change: ${description}`}
         label={<Badge tone="warn">Incomplete</Badge>}
       >
-        <div className={shared.metaStack}>
-          {reasons.map((reason) => (
-            <p key={reason}>{reason}</p>
-          ))}
-          <p>The difference uses known totals and may include recovered missing value.</p>
-        </div>
+        <p>{description}</p>
       </HoverDetails>
     </span>
   );

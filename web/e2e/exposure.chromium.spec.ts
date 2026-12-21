@@ -417,15 +417,63 @@ test("Exposure shares one filterable header between summary and contribution row
     "false",
   );
 
-  await page.getByRole("button", { name: "How it works" }).click();
-  await expect(page.getByRole("dialog")).toContainText(
-    "Portfolio exposure is the signed coin quantity",
+  await expect(page.getByRole("button", { name: "How it works" })).toHaveCount(0);
+});
+
+test("Exposure uses the shortened disclosures and has no How it works entry", async ({ page }) => {
+  const contractList: ExposureList = {
+    ...list,
+    items: list.items.map((item) =>
+      item.canonicalAssetSymbol === "BTC"
+        ? {
+            ...item,
+            priceSource: "contract",
+            priceSourceSymbol: "BTC-USDT-SWAP",
+            priceSourcePlatform: "binance",
+          }
+        : item,
+    ),
+  };
+  await fixture(page, async (route, path) => {
+    if (path === `/api/v1/portfolios/${portfolioId}/exposure`) {
+      await route.fulfill({ json: contractList });
+      return true;
+    }
+    return false;
+  });
+  await page.goto(`/p/${portfolioId}/risk/exposure`);
+  await expect(page.getByRole("button", { name: "How it works" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "BTC reference price" }).click();
+  await expect(page.getByRole("tooltip")).toHaveText("from Binance BTC-USDT-SWAP (contract mark)");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "ETH reference price" }).click();
+  await expect(page.getByRole("tooltip")).toHaveText("from Binance ETH (spot)");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Average cost definition" }).click();
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "Entered by hand and saved for this portfolio",
   );
-  await expect(page.getByRole("dialog")).toContainText("Options are not collected");
-  await expect(page.getByRole("dialog")).toContainText(
-    "The three USD amounts are a gross display composition",
+  await page.keyboard.press("Escape");
+
+  const holdingPnl = page.getByRole("button", { name: "Holding PnL definition" });
+  await expect(holdingPnl).toHaveCount(2);
+  await holdingPnl.first().click();
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "(Current price − Average cost) × Net exposure",
   );
-  await expect(page.getByRole("dialog")).toContainText("This view classifies: USDT");
+  await page.keyboard.press("Escape");
+  await holdingPnl.last().click();
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "(Current price − Average cost) × Net exposure",
+  );
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: /^Gross USD value details:/ }).click();
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "Unpriced rows, partial rows, and missing accounts leave totals incomplete; known inputs are still summed.",
+  );
   await page.keyboard.press("Escape");
 });
 

@@ -170,6 +170,12 @@ for (const responseEtag of ["99", 'W/"portfolio:1"', undefined]) {
       return route.fallback();
     });
     await page.goto(`/p/${original.id}/settings/portfolio`);
+    await expect(
+      page.getByText(
+        "Deletes this portfolio and all identities, cycles, valuation points, and capital flows permanently. Type its name to confirm.",
+        { exact: true },
+      ),
+    ).toBeVisible();
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Renamed");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("Portfolio settings saved.");

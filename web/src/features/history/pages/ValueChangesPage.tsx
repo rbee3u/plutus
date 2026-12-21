@@ -92,8 +92,7 @@ export function ValueChangesPage() {
       <HistoryFilters state={history} />
       <ValueChangeSummary window={window} />
       <p className={shared.muted}>
-        The summary compares valuation points at or before the selected endpoints. The chart and
-        table show whole calendar periods, so their changes may not add up to the summary.
+        The summary uses points at or before each endpoint; the chart and table use whole periods.
       </p>
       <QueryRecovery query={changes} fallback="Value changes could not be loaded." />
       {changes.isPending && !data ? <p className={shared.muted}>Loading value changes.</p> : null}

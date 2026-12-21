@@ -190,6 +190,11 @@ test("Risk config loads and saves thresholds and channels independently", async 
   const thresholdsTab = page.getByRole("tab", { name: /Portfolio thresholds/ });
   await expect(thresholdsTab).toHaveAttribute("aria-selected", "true");
   await expect(
+    page.getByText(
+      "Thresholds are per portfolio; alert channels are per user. Each saves separately; changes apply on next Overview read or alert.",
+    ),
+  ).toBeVisible();
+  await expect(
     page.getByText("These thresholds apply only to Risk check.", { exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel("Real leverage medium threshold")).toHaveValue("2");

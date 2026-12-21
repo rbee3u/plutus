@@ -70,7 +70,6 @@ export function LoansPage() {
         <LoansSummary
           context={data.context}
           total={data.page.total}
-          platforms={data.filteredPlatforms}
           completeness={data.filteredTotalCompleteness}
           freshness={data.filteredTotalFreshness}
         />

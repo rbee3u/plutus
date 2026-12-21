@@ -7,7 +7,6 @@ import {
   contractDetailRows,
   entryNotionalUsd,
   liquidationDistance,
-  liquidationPriceCaveat,
   liquidationPriceDescription,
   liquidationPriceUnavailableReason,
   liquidationPriceValue,
@@ -216,9 +215,12 @@ describe("Liquidation price", () => {
     };
     const html = renderToStaticMarkup(<>{positionRow(item).liquidationPrice}</>);
     expect(html.replace(/<[^>]*>/g, "")).toBe("48,910");
+    expect(html).toContain(
+      'aria-label="Liquidation price for BTC-USD-SWAP: 48,910. 20.19% below Mark"',
+    );
     expect(liquidationPriceValue(item)?.toString()).toBe("48910");
     expect(liquidationDistance(item)).toEqual({ percent: "20.19%", direction: "below" });
-    expect(liquidationPriceDescription(item)).toBe("Liquidation price is 20.19% below Mark.");
+    expect(liquidationPriceDescription(item)).toBe("20.19% below Mark");
   });
   it("reports above, at Mark, and no distance when Mark is unavailable", () => {
     const above: PositionRow = {
@@ -226,12 +228,19 @@ describe("Liquidation price", () => {
       liquidationPrice: "3215.6",
       markPrice: "2944.25",
     };
-    expect(liquidationPriceDescription(above)).toBe("Liquidation price is 9.22% above Mark.");
+    expect(liquidationPriceDescription(above)).toBe("9.22% above Mark");
     const at: PositionRow = { ...position, liquidationPrice: "2944.25", markPrice: "2944.25" };
     expect(liquidationDistance(at)).toEqual({ percent: "0.00%", direction: "at" });
-    expect(liquidationPriceDescription(at)).toBe("Liquidation price is at Mark.");
+    expect(liquidationPriceDescription(at)).toBe("At Mark");
     expect(liquidationPriceDescription({ ...at, markPrice: null })).toBeNull();
     expect(liquidationPriceDescription({ ...at, markPrice: "0" })).toBeNull();
+    const withoutMark = renderToStaticMarkup(
+      <>
+        {positionRow({ ...position, liquidationPrice: "48910", markPrice: null }).liquidationPrice}
+      </>,
+    );
+    expect(withoutMark).not.toContain("<button");
+    expect(withoutMark.replace(/<[^>]*>/g, "")).toBe("48,910");
   });
   it("treats zero, negative, and malformed prices as unavailable", () => {
     for (const value of ["0", "-1", "not-a-number", null]) {
@@ -299,38 +308,6 @@ describe("Liquidation price", () => {
     expect(html).toContain(
       `aria-label="Liquidation price unavailable for BTC-USD-SWAP: ${expected}"`,
     );
-  });
-  it("qualifies cross and portfolio margin estimates", () => {
-    expect(
-      liquidationPriceCaveat({
-        ...position,
-        marginSetting: "cross",
-        portfolioMargin: false,
-      }),
-    ).toBe("Cross margin uses shared collateral; this estimate can move with other positions.");
-    expect(
-      liquidationPriceCaveat({
-        ...position,
-        marginSetting: "cross",
-        portfolioMargin: true,
-      }),
-    ).toBe(
-      "Portfolio margin liquidates at the risk-unit or account level; this value is the platform's estimate.",
-    );
-    expect(
-      liquidationPriceCaveat({
-        ...position,
-        marginSetting: "isolated",
-        portfolioMargin: false,
-      }),
-    ).toBeNull();
-    expect(
-      liquidationPriceCaveat({
-        ...position,
-        marginSetting: "isolated",
-        portfolioMargin: true,
-      }),
-    ).toBeNull();
   });
   it("names the compact visible header while exposing the full accessible column name", () => {
     const html = render(position);

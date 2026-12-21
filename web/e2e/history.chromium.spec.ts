@@ -633,6 +633,11 @@ test("Value changes shares the applied range with its summary, independently of 
 }) => {
   const state = await fixture(page);
   await page.goto(`${historyPath}/value-changes`);
+  await expect(
+    page.getByText(
+      "The summary uses points at or before each endpoint; the chart and table use whole periods.",
+    ),
+  ).toBeVisible();
   const table = page.getByRole("table", { name: "Value change per day values" });
   const summary = page.getByRole("region", { name: "Selected range summary" });
   await expect(summary).toContainText("+$500");

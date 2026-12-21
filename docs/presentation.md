@@ -344,7 +344,7 @@ and loss colors, and shows `$0` in the neutral color. Its label carries a dotted
 disclosure that defines the estimate. The four amounts sit in one row of four
 columns; below 900px they reflow to two rows, and below 768px they stack as
 label/value rows with the holding PnL after the rule. Below 1240px the evaluated
-point and `How it works` move below the amounts.
+point moves below the amounts.
 
 The summary is gross; the table is not. `Net exposure`, `Value (USD)`, and
 `Holding PnL (USD)` keep their signs, and Total equals the sum of the absolute
@@ -356,17 +356,18 @@ canonical asset on different accounts offset.
 
 When a value is missing, a 12px note under the amounts begins
 `Gross USD value is partial` and names unpriced assets, partial rows, missing
-accounts, or unattributed positions; a dotted disclosure lists every unpriced
-canonical symbol. The `Incomplete` badge remains. The note is absent when the
-amounts are complete.
+accounts, or unattributed positions. Its disclosure lists the causes that apply
+among unpriced rows, partial rows, missing accounts, and unattributed positions,
+and states that they leave totals incomplete while known inputs are still
+summed. The `Incomplete` badge remains. The note is absent when the amounts are
+complete.
 
 A missing average cost never adds the `Incomplete` badge and never adds a note:
 it is an unfilled estimate, not missing market data. The `Holding PnL`
-disclosure states, in plain language, that only assets with an average cost and
-a known quantity and price count, so the total can be partial, and that fees,
-funding, and realized profit are excluded. `How it works` names the stablecoins
-present in the view and explains the gross composition, the parity rule, the
-signed table values, and the unknown/zero behavior.
+disclosure states the estimate as
+`(Current price − Average cost) × Net exposure`. There is no separate exposure
+explanation dialog; the summary labels and row disclosures describe the gross
+composition, parity rule, signed table values, and unknown/zero behavior.
 
 Filters sit in the table header, so the summary and its account details share
 one header and no separate filter bar or detail header. `Asset` uses a search
@@ -395,17 +396,20 @@ contribution. Its `Net exposure` is the signed quantity, right aligned, with
 quantity precision and no leading `+`; a known zero is `0` and a fully unknown
 total is `—`. `Price (USD)` is the reference price; a dotted disclosure names
 the contributing platform, native symbol, and whether it is a spot or contract
-mark price. `Value (USD)` is the net quantity times that reference price and
-keeps its sign without profit colors; a known zero is `$0` and an unavailable
-value is `—`. `Average cost (USD)` is the owner-entered price, right aligned,
-with a pencil affordance that appears on hover or focus and stays visible on a
-coarse pointer; an asset without one shows a muted `—` and the cell is still the
-edit trigger. The header carries a dotted disclosure with the definition.
-`Holding PnL (USD)` is `(Price (USD) − Average cost) × Net exposure`, keeps its
-sign with a leading `+` for a gain, and uses the app's profit and loss colors; a
-known zero is `$0` in the neutral color, and an unavailable value is `—`. The
-header carries a dotted disclosure. `Issues` stays `—` when healthy and
-otherwise discloses stale or unknown-input badges.
+mark price, as `from <platform> <symbol> (spot)` or
+`from <platform> <symbol> (contract mark)`. `Value (USD)` is the net quantity
+times that reference price and keeps its sign without profit colors; a known
+zero is `$0` and an unavailable value is `—`. `Average cost (USD)` is the
+owner-entered price, right aligned, with a pencil affordance that appears on
+hover or focus and stays visible on a coarse pointer; an asset without one shows
+a muted `—` and the cell is still the edit trigger. The header disclosure reads
+`Entered by hand and saved for this portfolio`. `Holding PnL (USD)` is
+`(Price (USD) − Average cost) × Net exposure`, keeps its sign with a leading `+`
+for a gain, and uses the app's profit and loss colors; a known zero is `$0` in
+the neutral color, and an unavailable value is `—`. The header disclosure reads
+`(Current price − Average cost) × Net exposure`; the summary's `Holding PnL`
+label uses the same disclosure. `Issues` stays `—` when healthy and otherwise
+discloses stale or unknown-input badges.
 
 `Average cost` is the only editable exposure cell. Clicking or tapping it turns
 the cell into a right-aligned decimal input with the current value selected.
@@ -438,8 +442,8 @@ line, as in the Overview tree. A narrow screen scrolls the table wrapper
 horizontally rather than replacing it with cards or letting the page overflow.
 The `Asset` column stays pinned to the wrapper's left edge while it scrolls, so
 the row stays identifiable next to `Average cost` and `Holding PnL`. The summary
-amounts stack as label/value rows on narrow screens, and the evaluated point and
-`How it works` follow them.
+amounts stack as label/value rows on narrow screens, and the evaluated point
+follows them.
 
 Empty states distinguish no valuation point, an incomplete account set, no
 filter match, and a complete absence of exposure. A partial or unknown row is
@@ -567,14 +571,15 @@ that report no per-asset unrealized PnL — spot, funding, earn, dual investment
 manual, and classic margin balances — show `—` with a disclosure naming the
 reason, as does a row whose equity is unknown. A known zero is `0`. The value
 keeps its sign without a leading `+`, uses quantity precision, and takes no
-profit color. The header discloses the formula and the excluded account types.
+profit color. The `Cash` header is plain and has no definition disclosure.
 
 Risk exposure shows the account-level signed coin quantity defined by the
 [domain rule](./domain-rules.md#account-level-risk-exposure). It is right
 aligned, uses quantity precision, and keeps its sign without a leading `+`; a
 known zero is `0`. Profit colors do not apply. Unavailable values are `—` with a
 disclosure naming the reason: not a unified account, platform pending, or
-unavailable position inputs. The header discloses the formula and exclusions.
+unavailable position inputs. The `Risk exposure` header is plain and has no
+definition disclosure.
 
 Known values disclose their USD value on pointer hover, keyboard focus, or
 click/touch: the signed coin quantity multiplied by the row's displayed Price
@@ -589,8 +594,9 @@ Rows for assets with contracts but no nonzero spot balance have zero Equity,
 Liability, and Equity (USD) and disclose `Contract only` from the Asset symbol
 on hover, focus, or click; their Unrealized PnL is the actual coin-settled
 result, with a zero contribution from positions settled in another coin. A
-contract mark price fallback is shown with a dotted disclosure on Price and is
-not used for valuation.
+contract mark price fallback is shown with a dotted disclosure on Price that
+reads
+`No spot price; mark price from <symbol>, shown for reference, not used for valuation.`
 
 ### Futures
 
@@ -606,16 +612,16 @@ notionals display `Notional: —`.
 Liquidation price is the platform-reported mark price at which a position or
 account may be liquidated. It is displayed only when positive; zero, negative,
 and absent values display `—` with a hover, focus, or click explanation. Plutus
-never calculates this price. Cross margin values are estimates that move with
-shared collateral; portfolio margin values are risk-unit or account-level
-estimates, except an actual isolated position. The explanation states that
-limitation. The same disclosure reports `Liquidation price is 12.4% above Mark.`
-or `below Mark.`, using the displayed Mark price; at equality it reads
-`at Mark.` The percentage is a display derivation, not a risk score, and is
-omitted when either price is missing or nonpositive. The visible header is
-`Liq. price`; its accessible name is `Liquidation price`. Missing values do not
-enter Issues and do not make the notional totals incomplete. The compact account
-table uses the same column and disclosure.
+never calculates this price.
+
+A positive value's disclosure shows only its distance from the displayed Mark:
+`12.4% above Mark`, `9.2% below Mark`, or `At Mark` when equal. The percentage
+is a display derivation, not a risk score. The disclosure carries neither the
+reported source nor cross or portfolio margin caveats. When Mark is missing or
+nonpositive, the price stays plain text with no disclosure. The visible header
+is `Liq. price`; its accessible name is `Liquidation price`. Missing values do
+not enter Issues and do not make the notional totals incomplete. The compact
+account table uses the same column and disclosure.
 
 Symbol disclosures reuse the Catalog futures values in column order: base,
 quote, settle, delivery expiry as a portfolio-local time without a timezone
@@ -699,8 +705,8 @@ own source-field interpretation.
 ### Loans
 
 Loans has one summary bar and one table. The summary shows the number of
-positions, `N platforms · <names>`, the evaluated point and timezone, and a
-small `How it works` disclosure. It has no USD total: Binance does not report a
+positions, the evaluated point and timezone, and any state badges. It has no
+platform list, explanation disclosure, or USD total: Binance does not report a
 loan USD value, and platform collateral bases are not comparable. Healthy
 summaries show no badges; incomplete and stale states remain visible.
 
@@ -722,11 +728,9 @@ names, without letter marks. There are no row disclosures or detail rows.
 
 LTV, margin call LTV, and liquidation LTV are shown as reported percentages. LTV
 is the only current risk value; the other two are platform thresholds. A missing
-value is `—`, never 0%. `How it works` defines LTV as current debt divided by
-platform collateral value, margin call LTV as the warning line, and liquidation
-LTV as the forced-liquidation line, and states that Plutus neither calculates
-them nor compares them across platforms. Values are not colored by risk: the
-account row and the account-detail risk line carry the level.
+value is `—`, never 0%. The table has no explanation disclosure. Values are not
+colored by risk: the account row and the account-detail risk line carry the
+level.
 
 Expanded Loans accounts in Overview and History use the standard account-detail
 Balances table and the same Loans table without the `Platform`, `Identity`, and

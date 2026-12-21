@@ -465,8 +465,8 @@ function SettingsForms({
         >
           <h2>Delete portfolio</h2>
           <p className={shared.muted}>
-            Permanently deletes this portfolio and every identity, collection cycle, valuation
-            point, and capital flow scoped to it. Type the current name to confirm.
+            Deletes this portfolio and all identities, cycles, valuation points, and capital flows
+            permanently. Type its name to confirm.
           </p>
           {deleteError ? (
             <p className={shared.alert} role="alert">

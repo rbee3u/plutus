@@ -55,17 +55,19 @@ describe("valuationPointRows", () => {
         rawPointRow(current, previous, "UTC", "", () => {}),
         periodCloseRow(close(current), close(previous), "UTC"),
       ];
+      const description =
+        affected.length === 0
+          ? null
+          : affected.length === 2
+            ? "The previous and current valuation points are incomplete; this change uses known totals and may include recovered missing value."
+            : `The ${affected[0]} valuation point is incomplete; this change uses known totals and may include recovered missing value.`;
       for (const row of rows) {
         const html = renderToStaticMarkup(<>{row.change}</>);
         expect(html).toContain("+61,560.29");
         expect(html).not.toContain("+$");
         expect(html).toContain("(+589.69%)");
-        expect(html.includes("Incomplete")).toBe(affected.length > 0);
-        for (const endpoint of ["previous", "current"] as const) {
-          expect(html.includes(`The ${endpoint} valuation point is incomplete.`)).toBe(
-            affected.some((value) => value === endpoint),
-          );
-        }
+        expect(html.includes("Incomplete")).toBe(description !== null);
+        if (description) expect(html).toContain(description);
       }
       // A missing predecessor is not a zero or an incomplete numeric difference.
       const first = renderToStaticMarkup(

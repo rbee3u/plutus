@@ -76,6 +76,14 @@ describe("shared balance cells", () => {
     expect(html).toContain("Stale</span>");
   });
 
+  it("leaves Cash and Risk exposure headers as plain labels", () => {
+    const html = render(balance);
+    expect(html).toContain(">Cash</th>");
+    expect(html).toContain(">Risk exposure</th>");
+    expect(html).not.toContain("Cash definition");
+    expect(html).not.toContain("Risk exposure definition");
+  });
+
   it("discloses unpaid interest inside the liability and never adds a column", () => {
     const row = balanceRow({ ...balance, liability: "10.5", interest: "0.5" }, "Asia/Shanghai");
     const html = renderToStaticMarkup(<>{row.liability}</>);

@@ -172,7 +172,8 @@ test("Loans keeps multiasset positions and reported LTV on mobile", async ({ pag
     "Issues",
   ]);
   await expect(page.getByRole("row")).toHaveCount(3);
-  await expect(page.getByText("2 platforms · Binance, OKX", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 platforms · Binance, OKX", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "How it works" })).toHaveCount(0);
   const table = page.getByRole("table", { name: "Loan positions", exact: true });
   for (const text of ["16,250", "0.5", "50%", "75%", "83%", "8,000", "2,000", "0.3", "1.84"]) {
     await expect(table.getByText(text, { exact: true }).first()).toBeVisible();
@@ -592,16 +593,13 @@ test("Risk exposure discloses a contract-only row and its mark price", async ({ 
   await expect(page.getByRole("tooltip")).toContainText("-$25,000");
   await page.keyboard.press("Escape");
   const header = page.getByRole("button", { name: "Risk exposure definition" });
-  await header.focus();
-  await expect(page.getByRole("tooltip")).toContainText("Spot equity plus");
-  await expect(page.getByRole("tooltip")).toContainText(
-    "Hover, focus, or tap a value for its USD value",
-  );
-  await page.keyboard.press("Escape");
+  expect(await header.count()).toBe(0);
+  expect(await page.getByRole("button", { name: "Cash definition" }).count()).toBe(0);
   const price = page.getByRole("button", { name: "BTC contract mark price source" });
   await price.focus();
-  await expect(page.getByRole("tooltip")).toContainText("BTCUSDT");
-  await expect(page.getByRole("tooltip")).toContainText("not used for valuation");
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "No spot price; mark price from BTCUSDT, shown for reference, not used for valuation.",
+  );
   expect(state.mutations).toHaveLength(0);
 });
 
@@ -727,12 +725,7 @@ test("Risk exposure discloses the signed USD value for spot prices", async ({ pa
   await ada.click();
   await expect(page.getByRole("tooltip")).toBeHidden();
 
-  const header = page.getByRole("button", { name: "Risk exposure definition" });
-  await header.focus();
-  await expect(page.getByRole("tooltip")).toContainText(
-    "Hover, focus, or tap a value for its USD value",
-  );
-  await page.keyboard.press("Escape");
+  expect(await page.getByRole("button", { name: "Risk exposure definition" }).count()).toBe(0);
   expect(state.mutations).toHaveLength(0);
 });
 

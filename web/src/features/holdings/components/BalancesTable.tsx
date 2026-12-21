@@ -1,4 +1,4 @@
-import { Info, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { ManualActions, type ManualTarget } from "../dialogs/manual";
 import { IconButton } from "@/shared/ui/IconButton";
 import { iconSize } from "@/shared/icons/iconSizes";
@@ -94,29 +94,6 @@ export function BalancesTable({
   );
 }
 
-const CASH_HEADER = (
-  <HoverDetails
-    name="Cash definition"
-    className={styles.columnHeaderTrigger}
-    label={
-      <span className={styles.columnHeaderLabel}>
-        Cash
-        <Info size={iconSize.xs} aria-hidden="true" />
-      </span>
-    }
-  >
-    <p>Equity minus Unrealized PnL: the coin amount held before unrealized profit and loss.</p>
-    <p>
-      Debt the platform already deducts from Equity stays deducted, so a borrowed coin shows the net
-      amount.
-    </p>
-    <p>
-      A value appears only where the account reports a per-asset unrealized PnL. Spot, funding,
-      earn, dual investment, manual, and classic margin balances show —.
-    </p>
-  </HoverDetails>
-);
-
 const CASH_UNAVAILABLE: Record<string, string> = {
   no_unrealized_pnl:
     "This account type reports no per-asset unrealized PnL, so the cash balance is unavailable.",
@@ -124,29 +101,6 @@ const CASH_UNAVAILABLE: Record<string, string> = {
   invalid_input:
     "The cash balance could not be computed from this row's equity and Unrealized PnL.",
 };
-
-const RISK_EXPOSURE_HEADER = (
-  <HoverDetails
-    name="Risk exposure definition"
-    className={styles.columnHeaderTrigger}
-    label={
-      <span className={styles.columnHeaderLabel}>
-        Risk exposure
-        <Info size={iconSize.xs} aria-hidden="true" />
-      </span>
-    }
-  >
-    <p>
-      Spot equity plus the signed coin quantity of open linear and inverse contracts in this
-      account. Positive is net long; negative is net short. Inverse contracts use their mark price.
-    </p>
-    <p>
-      Funding, earn, dual investment, other accounts, and options are not included. Available for
-      supported unified accounts.
-    </p>
-    <p>Hover, focus, or tap a value for its USD value at the displayed Price (USD).</p>
-  </HoverDetails>
-);
 
 const RISK_EXPOSURE_UNAVAILABLE: Record<string, string> = {
   not_unified: "Risk exposure is available for unified accounts only.",
@@ -161,7 +115,6 @@ export const BALANCE_COLUMNS = [
   {
     key: "cashBalance",
     header: "Cash",
-    headerContent: CASH_HEADER,
     numeric: true,
     width: "130px",
   },
@@ -172,7 +125,6 @@ export const BALANCE_COLUMNS = [
   {
     key: "riskExposure",
     header: "Risk exposure",
-    headerContent: RISK_EXPOSURE_HEADER,
     numeric: true,
     width: "150px",
   },
@@ -275,10 +227,7 @@ function priceCell(item: BalanceRow) {
         name={`${item.assetSymbol} contract mark price source`}
         label={<NumericText>{formatPrice(item.priceUsd)}</NumericText>}
       >
-        <p>
-          No spot price is available. This is the mark price{source}, shown for reference; it is not
-          used for valuation.
-        </p>
+        <p>No spot price; mark price{source}, shown for reference, not used for valuation.</p>
       </HoverDetails>
     );
   }

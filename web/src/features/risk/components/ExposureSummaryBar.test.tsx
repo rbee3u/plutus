@@ -60,6 +60,7 @@ describe("ExposureSummaryBar", () => {
     expect(html).toContain("Holding PnL");
     expect(html).not.toContain("Gross USD value is partial");
     expect(html).not.toContain("Incomplete");
+    expect(html).not.toContain("How it works");
   });
 
   it("marks a class with no known value as unknown and names the value omissions", () => {
@@ -77,6 +78,7 @@ describe("ExposureSummaryBar", () => {
         complete: false,
         missingAccountCount: 1,
         missingAccountIds: ["account"],
+        unattributedPositionCount: 1,
       },
     );
     expect(html).toContain("—");
@@ -87,6 +89,19 @@ describe("ExposureSummaryBar", () => {
     expect(html).toContain("2 assets without a USD value (USD, USDT)");
     expect(html).toContain("1 partial row");
     expect(html).toContain("1 account missing");
+    expect(html).toContain("1 position unattributed");
+    expect(html).toContain(
+      'aria-label="Gross USD value details: Unpriced rows, partial rows, missing accounts, and unattributed positions leave totals incomplete; known inputs are still summed."',
+    );
+  });
+
+  it("names only the active cause in the value-note disclosure", () => {
+    const html = render(summary({ partialCount: 1 }));
+    expect(html).toContain("1 partial row");
+    expect(html).toContain(
+      'aria-label="Gross USD value details: Partial rows leave totals incomplete; known inputs are still summed."',
+    );
+    expect(html).not.toContain("Unpriced rows");
   });
 
   it("keeps known zero distinct from unknown without adding a sign", () => {

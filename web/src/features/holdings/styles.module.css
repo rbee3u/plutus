@@ -419,13 +419,6 @@
   margin: -4px 0;
 }
 
-/* A column header that opens a definition disclosure from its info icon. */
-.columnHeaderLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
 /* Expand the pointer target to 24px without changing the row height. */
 .assetSymbolTrigger {
   position: relative;
@@ -435,14 +428,6 @@
   content: "";
   position: absolute;
   inset: -2px -4px;
-}
-
-.columnHeaderTrigger {
-  text-decoration: none;
-}
-
-.columnHeaderTrigger:hover:not(:disabled) {
-  text-decoration: none;
 }
 
 /* The account-valuation tree keeps its cards readable inside a historical row. */
@@ -472,19 +457,4 @@
 .loanAmountLines {
   justify-items: end;
   font-variant-numeric: tabular-nums;
-}
-
-.loanSummaryPlatforms {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.loanHelp {
-  color: var(--accent-strong);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-}
-
-.loanHelp:hover {
-  text-decoration: underline;
 }

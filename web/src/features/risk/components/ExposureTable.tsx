@@ -58,9 +58,8 @@ function priceCell(row: ExposureRow, platforms?: Platform[]) {
       label={<NumericText>{formatPrice(row.priceUsd)}</NumericText>}
     >
       <p>
-        Reference price from {platform} {symbol} ({source}).
+        from {platform} {symbol} ({source})
       </p>
-      <p className={shared.muted}>Display-only; it is not a valuation or liquidation value.</p>
     </HoverDetails>
   );
 }
@@ -199,10 +198,7 @@ function exposureColumns(filters?: HoldingsFilters): DataColumn[] {
         definitionHeader(
           "Average cost (USD)",
           "Average cost definition",
-          <>
-            <p>Average purchase price per unit, entered by hand and saved for this portfolio.</p>
-            <p>It only estimates Holding PnL. Empty shows — and leaves the asset out.</p>
-          </>,
+          <p>Entered by hand and saved for this portfolio</p>,
         ),
       ),
     },
@@ -215,13 +211,7 @@ function exposureColumns(filters?: HoldingsFilters): DataColumn[] {
         definitionHeader(
           "Holding PnL (USD)",
           "Holding PnL definition",
-          <>
-            <p>
-              (Current price − Average cost) × Net exposure. A short position gains when the price
-              falls.
-            </p>
-            <p>An estimate: fees, funding, and realized profit are not included.</p>
-          </>,
+          <p>(Current price − Average cost) × Net exposure</p>,
         ),
       ),
     },
