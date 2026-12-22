@@ -12,6 +12,7 @@ import {
 } from "@/shared/lib/amount";
 import { formatContractSize } from "@/shared/lib/contract";
 import { formatInstant } from "@/shared/lib/datetime";
+import { positionAccountModeToken } from "@/shared/lib/usePlatforms";
 import { Badge } from "@/shared/ui/Badge";
 import { HoverCard, HoverDetails } from "@/shared/ui/HoverDetails";
 import type { DataRow } from "@/shared/ui/DataTable";
@@ -155,14 +156,13 @@ function pnlCell(
 
 export function positionMarginDescription(item: PositionRow): string {
   const leverage = item.displayLeverage;
-  if (item.marginSetting === "isolated") {
-    return leverage == null ? "isolated" : `${formatLeverage(leverage)} isolated`;
-  }
-  if (item.portfolioMargin) return "portfolio margin";
-  if (item.marginSetting === "cross") {
-    return leverage == null ? "cross" : `${formatLeverage(leverage)} cross`;
-  }
-  return "margin mode unavailable";
+  const accountToken = positionAccountModeToken(item.accountStructure, item.accountMarginMode);
+  const mode =
+    item.marginSetting === "isolated" || item.marginSetting === "cross" ? item.marginSetting : null;
+  const positionPart =
+    mode == null ? null : leverage == null ? mode : `${formatLeverage(leverage)} ${mode}`;
+  if (positionPart && accountToken) return `${positionPart} · ${accountToken}`;
+  return positionPart ?? accountToken ?? "margin mode unavailable";
 }
 
 /** Contract facts in Catalog futures column order, with the Catalog values. */

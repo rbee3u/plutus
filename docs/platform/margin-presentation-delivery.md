@@ -6,6 +6,10 @@ portfolio margin futures initial requirements, verifies OKX inverse source
 units, and uses a single-line margin amount with supporting details in its
 disclosure. No exchange integration is declared complete.
 
+The [account mode and leverage follow-up](#account-mode-and-leverage-follow-up)
+supersedes the single `portfolio margin` label and the portfolio-margin leverage
+suppression described below.
+
 ## Financial behavior
 
 Verified reported amounts take precedence. Supported Binance cross futures,
@@ -128,6 +132,40 @@ leverage, margin calculation, and API facts intact.
   `git diff --check` passed. Existing staged changes were preserved. The agent
   script and child processes were stopped; its health request failed afterward,
   with no :8081 or :4173 listeners. No live exchange verification was performed.
+
+### Account mode and leverage follow-up
+
+The position margin disclosure now separates the position margin setting from
+the account's compact margin-mode or structure token. A line such as
+`5x cross · PM` combines the displayed leverage, the cross or isolated setting,
+and the account token; missing parts are omitted. Binance portfolio margin uses
+its reported initial leverage instead of withholding it. Cross positions expose
+any positive reported leverage, including portfolio margin; isolated positions
+keep the allocated-margin derivation. OKX and Bybit portfolio margin cross
+positions still have no multiplier because their responses report no positive
+position leverage. Kraken cross positions have no mapped position leverage;
+isolated positions keep the allocated-margin derivation.
+
+- The ordered `make format && make web && make build && make test && make lint`
+  gates passed. All Go packages and 43 frontend files with 478 tests passed;
+  golangci-lint, TypeScript, and ESLint reported no issues.
+- The full Chromium suite passed: 125 tests. The positions test asserts
+  `3x cross · MCM`, `3x cross · PM`, `cross · PM`, and `1.88x isolated · PM`,
+  along with the existing hover, keyboard, click, Escape, width, alignment, and
+  narrow-table checks.
+- The :8081 fake walkthrough verified the aggregate Futures table after the
+  seed: Binance Unified rows showed `3x cross · PM`, `5x cross · PM`, and
+  `4x cross · PM`; Binance Classic rows showed `5x cross · Classic` and
+  `3x cross · Classic`; OKX portfolio margin rows showed `cross · PM`; OKX
+  multi-currency rows showed `3x cross · MCM`; Kraken structure tokens appeared
+  as `Unified` and `Classic`.
+- The fake seed supplies synthetic Kraken leverage and a cross setting for Bybit
+  portfolio margin rows; real adapters do not. Unit tests cover the actual
+  no-leverage Kraken cross and unknown Bybit portfolio position-setting cases.
+- No new exchange credentials or recordings were used. Evidence relies on the
+  existing [Binance](./binance/verification.md) position recordings and the
+  platform mappings. The agent server process was stopped; health failed and
+  :8081 and :4173 had no listeners.
 
 ## Evidence and remaining gaps
 

@@ -612,6 +612,8 @@ test("Stale futures and dual investment remain visible and a failed initial bala
       accountId: "spot",
       accountName: "Spot",
       accountType: "spot",
+      accountStructure: "binance_classic",
+      accountMarginMode: null,
       identityId: "owner",
       identityName: state.ownerName,
       platform: "binance",

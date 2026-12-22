@@ -121,6 +121,31 @@ const ACCOUNT_NAME_ALIASES: Record<string, string> = {
   "Dual investment": "Dual",
 };
 
+// The position margin disclosure names the account's margin regime. Binance's
+// portfolio margin structure uses PM here while identity lists keep Unified.
+const POSITION_ACCOUNT_MODE_TOKENS: Record<string, string> = {
+  binance_classic: "Classic",
+  binance_pm: "PM",
+  okx_spot: "Spot",
+  okx_futures: "Futures",
+  okx_mcm: "MCM",
+  okx_pm: "PM",
+  bybit_isolated: "ISO",
+  bybit_cross: "MCM",
+  bybit_pm: "PM",
+  kraken_separate: "Classic",
+  kraken_unified: "Unified",
+};
+
+/** Compact account token for the position margin disclosure; null when unknown. */
+export function positionAccountModeToken(
+  structure: string,
+  marginMode?: string | null,
+): string | null {
+  const id = marginMode || structure;
+  return Object.hasOwn(POSITION_ACCOUNT_MODE_TOKENS, id) ? POSITION_ACCOUNT_MODE_TOKENS[id] : null;
+}
+
 /** Compact account structure alias for dense table presentation. */
 export function accountAlias(accountName: string): string {
   return ACCOUNT_NAME_ALIASES[accountName] ?? accountName;

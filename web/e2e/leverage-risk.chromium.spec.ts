@@ -90,6 +90,17 @@ function position(item: AccountValuation): PositionRow {
     accountId: item.accountId,
     accountName: item.accountName,
     accountType: item.accountType,
+    accountStructure:
+      item.platform === "binance"
+        ? item.accountType === "portfolio_margin"
+          ? "binance_pm"
+          : "binance_classic"
+        : item.platform === "okx"
+          ? "okx_unified"
+          : item.platform === "bybit"
+            ? "bybit_uta_2_0"
+            : "kraken_unified",
+    accountMarginMode: item.platform === "okx" ? "okx_mcm" : null,
     identityId: item.identityId,
     identityName: item.identityName,
     platform: item.platform,

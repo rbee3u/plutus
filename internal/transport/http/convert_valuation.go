@@ -199,6 +199,8 @@ func toAPIPositionRows(rows []financial.PositionRow) []api.PositionRow {
 			AccountId:                r.AccountID,
 			AccountName:              r.AccountName,
 			AccountType:              r.AccountType,
+			AccountStructure:         r.AccountStructure,
+			AccountMarginMode:        r.AccountMarginMode,
 			IdentityId:               r.IdentityID,
 			IdentityName:             r.IdentityName,
 			Platform:                 r.Platform,

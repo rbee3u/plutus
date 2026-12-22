@@ -28,8 +28,10 @@ canonical terms, API names, identifiers, or stored data:
 The list joins structure and mode with `·`, using `Unknown` while an OKX or
 Bybit mode is unavailable. Known aliases render before the platform catalog
 loads. Unknown identifiers use the catalog name when available, otherwise the
-identifier. There is no full-name disclosure. Position margin setting labels and
-position portfolio margin descriptions use their own wording.
+identifier. There is no full-name disclosure. The position margin disclosure
+uses the account margin mode when the structure has one, otherwise the structure
+alias; it renders Binance portfolio margin as `PM` instead of the identity-list
+`Unified`. Position margin setting labels keep their own wording.
 
 Compact names improve scanning at the cost of native names and version details.
 Shared aliases imply neither identical account arrangements nor identical risk
@@ -638,11 +640,15 @@ margin, conversion, and leverage calculations.
 
 Margin displays amount and settle currency on one line. Known amounts and `—`
 share the same right edge; the content-sized column has no empty tag slot. The
-amount is one keyboard target disclosing a short line such as `1.88x isolated`,
-`3x cross`, or `portfolio margin`. Missing leverage leaves the known mode.
-Symbol details do not repeat leverage; margin provenance, conversion facts, and
-unavailable reasons remain in the API. Mode and leverage belong together while
-the visible row prioritizes `Unrealized PnL` and the margin amount.
+amount is one keyboard target disclosing a short line such as
+`1.88x isolated · PM`, `3x cross · MCM`, or `PM`. The line combines the position
+margin setting and any reported or derived leverage with the account token from
+[Account aliases](#account-aliases). Missing leverage leaves the known position
+setting; an unknown position setting leaves the known account token; both
+unknown show `margin mode unavailable`. Symbol details do not repeat leverage;
+margin provenance, conversion facts, and unavailable reasons remain in the API.
+Mode, leverage, and account token belong together while the visible row
+prioritizes `Unrealized PnL` and the margin amount.
 
 An eligible short linear perpetual's `Unrealized PnL` cell is also the target of
 a dotted underline disclosure for single-coin leverage. The PnL value, unit,

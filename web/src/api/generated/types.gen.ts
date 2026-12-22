@@ -505,7 +505,7 @@ export type PositionRow = {
      */
     singleCoinLeverageReason: 'contract_metadata_unavailable' | 'position_size_unavailable' | 'position_mark_price_unavailable' | 'position_pnl_unavailable' | 'collateral_quantity_unavailable' | 'collateral_price_unavailable' | 'collateral_rate_unavailable' | null;
     /**
-     * Display-only multiplier retaining up to 200 fractional digits to avoid double rounding at display midpoints. Source financial values remain unchanged. Cross uses positive reported leverage; isolated uses absolute USD notional divided by allocated margin in USD. Portfolio margin has no multiplier except actual isolated positions. Missing inputs return null.
+     * Display-only multiplier retaining up to 200 fractional digits to avoid double rounding at display midpoints. Source financial values remain unchanged. Cross uses positive reported leverage, including portfolio margin when the platform reports it; isolated uses absolute USD notional divided by allocated margin in USD. Missing inputs return null.
      */
     displayLeverage: string | null;
     /**
@@ -515,6 +515,14 @@ export type PositionRow = {
     accountId: Uuid;
     accountName: string;
     accountType: string;
+    /**
+     * The account structure that owns the account, such as binance_pm or kraken_unified.
+     */
+    accountStructure: string;
+    /**
+     * The account margin mode observed for the report's account; null when the structure has none or the historical report did not record one.
+     */
+    accountMarginMode: string | null;
     identityId: Uuid;
     identityName: string;
     platform: string;

@@ -10,6 +10,8 @@ const position: PositionRow = {
   accountId: "00000000-0000-7000-8000-000000000003",
   accountName: "Trading",
   accountType: "trading",
+  accountStructure: "okx_unified",
+  accountMarginMode: "okx_mcm",
   identityId: "00000000-0000-7000-8000-000000000004",
   identityName: "Owner",
   platform: "okx",
@@ -64,12 +66,14 @@ const delivery: PositionRow = {
 
 const calculated: PositionRow = {
   ...position,
-  displayLeverage: null,
+  displayLeverage: "3",
   liquidationPrice: null,
   futuresSymbol: "ZECUSDT",
   kind: "linear_perpetual",
   platform: "binance",
   accountType: "portfolio_margin",
+  accountStructure: "binance_pm",
+  accountMarginMode: null,
   positionKey: "um:ZECUSDT:BOTH",
   futuresContractId: "00000000-0000-7000-8000-000000000008",
   baseAssetSymbol: "ZEC",
@@ -103,6 +107,7 @@ const isolated: PositionRow = {
   sizeSymbol: "ETH",
   notionalUsd: "1880",
   reportedLeverage: "10",
+  accountMarginMode: "okx_pm",
   positionKey: "um:ETHUSDT:LONG",
   futuresContractId: "00000000-0000-7000-8000-000000000009",
   marginSetting: "isolated",
@@ -117,6 +122,8 @@ const isolated: PositionRow = {
 const unavailable: PositionRow = {
   ...position,
   displayLeverage: null,
+  reportedLeverage: null,
+  accountMarginMode: "okx_pm",
   liquidationPrice: null,
   marginUnavailableCode: "shared_portfolio_margin",
   futuresSymbol: "BTCUSDT",
@@ -245,13 +252,13 @@ test("Position details work with hover, keyboard, click, scroll, and narrow tabl
   await expect(details).toContainText("Position mode was not recorded.");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Margin details for BTC-USD-SWAP" }).click();
-  await expect(details).toHaveText("3x cross");
+  await expect(details).toHaveText("3x cross · MCM");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Margin details for ZECUSDT" }).click();
-  await expect(details).toHaveText("portfolio margin");
+  await expect(details).toHaveText("3x cross · PM");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Margin details for BTCUSDT" }).focus();
-  await expect(details).toHaveText("portfolio margin");
+  await expect(details).toHaveText("cross · PM");
   await page.keyboard.press("Escape");
   const amounts = page.getByRole("button", { name: /^Margin details for/ });
   const rightEdges = await amounts.evaluateAll((elements) =>
@@ -299,7 +306,7 @@ test("Position details work with hover, keyboard, click, scroll, and narrow tabl
     expect(contentOverhang).toBe(0);
   }
   await page.getByRole("button", { name: "Margin details for ETHUSDT" }).click();
-  await expect(details).toHaveText("1.88x isolated");
+  await expect(details).toHaveText("1.88x isolated · PM");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Stale report for BTC-USD-SWAP" }).click();
   await expect(details).toContainText("Temporary collection failure");

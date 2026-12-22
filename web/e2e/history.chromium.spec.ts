@@ -70,6 +70,8 @@ const position: PositionRow = {
   accountId: "00000000-0000-7000-8000-000000000101",
   accountName: "Portfolio margin",
   accountType: "portfolio_margin",
+  accountStructure: "binance_pm",
+  accountMarginMode: null,
   identityId: "00000000-0000-7000-8000-000000000201",
   identityName: "isn",
   platform: "binance",

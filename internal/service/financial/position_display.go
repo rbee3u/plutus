@@ -24,6 +24,11 @@ func completePositionFacts(row *PositionRow, account *valuation.AccountValuation
 	row.PositionMode, row.MarginSetting = nullStringPtr(metadata.mode), nullStringPtr(metadata.marginSetting)
 	row.MarginAssetSymbol, row.MarginBasis = nullStringPtr(metadata.currency), nullStringPtr(metadata.basis)
 	row.PortfolioMargin = portfolioMargin(account)
+	row.AccountStructure = account.AccountStructure
+	row.AccountMarginMode = nil
+	if account.SourceMarginMode != nil {
+		row.AccountMarginMode = new(*account.SourceMarginMode)
+	}
 	if row.Platform == string(adapter.PlatformBinance) && row.AccountType == "portfolio_margin" && row.PortfolioMargin != nil && *row.PortfolioMargin && row.MarginSetting == nil {
 		// The supported retail PM structure only has cross futures. This also
 		// establishes the setting for old PM reports without rewriting them.
@@ -54,6 +59,7 @@ func completePositionAmounts(row *PositionRow) {
 }
 
 // Display leverage follows the same retained facts as the displayed margin.
+// Portfolio margin is not itself a reason to withhold reported leverage.
 func displayPositionLeverage(row *PositionRow) *string {
 	if row.MarginSetting == nil {
 		return nil
@@ -80,9 +86,6 @@ func displayPositionLeverage(row *PositionRow) *string {
 		// rounding, including values just below a rounding midpoint.
 		value := decimal.Compact(new(big.Rat).Quo(notional, margin).FloatString(200))
 		return &value
-	}
-	if row.PortfolioMargin != nil && *row.PortfolioMargin {
-		return nil
 	}
 	if *row.MarginSetting == "cross" {
 		if _, ok := positivePositionNumber(row.Leverage); ok {

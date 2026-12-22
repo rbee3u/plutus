@@ -86,6 +86,8 @@ type PositionRow struct {
 	AccountID               uuid.UUID
 	AccountName             string
 	AccountType             string
+	AccountStructure        string
+	AccountMarginMode       *string
 	IdentityID              uuid.UUID
 	IdentityName            string
 	Platform                string

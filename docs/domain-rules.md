@@ -174,13 +174,15 @@ Margin and unrealized PnL are presented in settle currency. USD-equivalent
 amounts convert at 1:1; base settle with USD-equivalent quote can use positive
 mark. Unsupported conversions and ambiguous source units remain unknown.
 
-Displayed cross leverage is reported position leverage. Displayed isolated
-leverage is absolute USD notional divided by the USD value of allocated margin,
-using source decimals before rounding. Missing inputs leave leverage unknown.
-Actual isolated takes precedence over account portfolio margin; otherwise that
-regime has no position leverage multiplier. Display derivations do not overwrite
-source leverage or margin, and current identity settings cannot establish a
-historical report's regime.
+Displayed cross leverage is reported position leverage, including portfolio
+margin when the platform reports one. Displayed isolated leverage is absolute
+USD notional divided by the USD value of allocated margin, using source decimals
+before rounding. Missing inputs leave leverage unknown. Actual isolated takes
+precedence over account portfolio margin for the multiplier. The position margin
+setting and the account margin mode or structure are separate facts; the
+position margin disclosure names both, independent of each other. Display
+derivations do not overwrite source leverage or margin, and current identity
+settings cannot establish a historical report's regime.
 
 Real leverage is an account-level display derivation for supported accounts:
 Binance portfolio margin, Binance classic USDⓈ-M futures, OKX unified trading,

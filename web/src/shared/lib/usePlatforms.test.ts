@@ -1,6 +1,11 @@
 import type { Platform } from "@/api";
 import { describe, expect, it } from "vitest";
-import { accountAlias, marginModeLabel, structureLabel } from "./usePlatforms";
+import {
+  accountAlias,
+  marginModeLabel,
+  positionAccountModeToken,
+  structureLabel,
+} from "./usePlatforms";
 
 const platforms: Pick<Platform, "id" | "name" | "adapterAvailable" | "accountStructures">[] = [
   {
@@ -109,6 +114,28 @@ describe("Identity structure labels", () => {
     );
     expect(marginModeLabel(platforms, "okx", "okx_future_structure", null)).toBe("Unknown");
     expect(marginModeLabel(undefined, "future_platform", "future_structure", null)).toBeNull();
+  });
+
+  it.each([
+    ["binance_classic", null, "Classic"],
+    ["binance_pm", null, "PM"],
+    ["okx_unified", "okx_spot", "Spot"],
+    ["okx_unified", "okx_futures", "Futures"],
+    ["okx_unified", "okx_mcm", "MCM"],
+    ["okx_unified", "okx_pm", "PM"],
+    ["bybit_uta_2_0", "bybit_isolated", "ISO"],
+    ["bybit_uta_2_0", "bybit_cross", "MCM"],
+    ["bybit_uta_2_0", "bybit_pm", "PM"],
+    ["kraken_separate", null, "Classic"],
+    ["kraken_unified", null, "Unified"],
+  ])("maps the position account %s / %s to %s", (structure, mode, label) => {
+    expect(positionAccountModeToken(structure, mode)).toBe(label);
+  });
+
+  it("omits an unknown position account token", () => {
+    expect(positionAccountModeToken("unknown_structure", null)).toBeNull();
+    expect(positionAccountModeToken("okx_unified", "unknown_mode")).toBeNull();
+    expect(positionAccountModeToken("unknown_structure", "constructor")).toBeNull();
   });
 
   it.each(["constructor", "toString", "__proto__"])(

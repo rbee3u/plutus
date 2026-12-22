@@ -655,12 +655,13 @@ Portfolio timezones affect queries, not storage.
 The financial read model derives size, settlement-currency margin, display
 leverage, and issues from retained position facts and the source report's
 observed mode. The wire contract explicitly names reported margin and leverage,
-settlement margin, and display leverage. It exposes reported/calculated margin
-provenance and stable unavailable-reason codes with explanatory text without
-changing source amounts. Flat futures reads derive boundary notional and core
-issues before filtering, then compute optional margin and leverage only for the
-displayed page. [Domain rules](./domain-rules.md#contract-quantities-and-margin)
-own common semantics; platform mappings own source interpretation and formulas.
+settlement margin, display leverage, account structure, and account margin mode.
+It exposes reported/calculated margin provenance and stable unavailable-reason
+codes with explanatory text without changing source amounts. Flat futures reads
+derive boundary notional and core issues before filtering, then compute optional
+margin and leverage only for the displayed page.
+[Domain rules](./domain-rules.md#contract-quantities-and-margin) own common
+semantics; platform mappings own source interpretation and formulas.
 
 All account holdings reads resolve an optional `cycleId` within the same
 portfolio and account, then load only its adopted report and balance evidence.

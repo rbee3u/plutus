@@ -193,6 +193,26 @@ func TestLegacyBinancePMUsesStoredPositionFacts(t *testing.T) {
 	if stringValue(row.SettleMargin) != "250" || stringValue(row.MarginSetting) != "cross" || stringValue(row.MarginSource) != "calculated" || len(row.Issues) != 0 {
 		t.Fatalf("old PM report %+v", row)
 	}
+	if row.AccountStructure != string(adapter.StructureBinancePM) || row.AccountMarginMode != nil || stringValue(row.DisplayLeverage) != "2" {
+		t.Fatalf("old PM account context or leverage %+v", row)
+	}
+}
+
+func TestPositionRowsRetainAccountStructureAndMarginMode(t *testing.T) {
+	account := &valuation.AccountValuation{
+		AccountStructure: string(adapter.StructureOKXUnified),
+		SourceMarginMode: new(string(adapter.MarginOKXPM)),
+		Freshness:        valuation.FreshnessFresh,
+	}
+	row := PositionRow{
+		Platform: "okx", AccountType: "trading", Kind: adapter.KindLinearPerpetual,
+		SourceQuantity: "1", SourceQuantityUnit: "base", BaseAssetSymbol: new("BTC"), QuoteAssetSymbol: new("USDT"), SettlementAssetSymbol: new("USDT"),
+		MarkPrice: new("100"), Leverage: new("0"), MarginSetting: new("cross"),
+	}
+	completePosition(&row, account, positionMetadata{mode: nullString("one_way")})
+	if row.AccountStructure != string(adapter.StructureOKXUnified) || stringValue(row.AccountMarginMode) != string(adapter.MarginOKXPM) || stringValue(row.DisplayLeverage) != "" {
+		t.Fatalf("reported account context or leverage %+v", row)
+	}
 }
 
 func TestOKXInverseMarginUnitsAreVerifiedOnce(t *testing.T) {
@@ -280,7 +300,15 @@ func TestDisplayLeverageUsesRetainedAmountsWithoutDoubleRounding(t *testing.T) {
 		{"nonpositive base mark", func(r *PositionRow) { r.SettlementAssetSymbol = new("BTC"); r.MarkPrice = new("0") }, ""},
 		{"incompatible base quote", func(r *PositionRow) { r.SettlementAssetSymbol = new("BTC"); r.QuoteAssetSymbol = new("EUR") }, ""},
 		{"cross source", func(r *PositionRow) { r.MarginSetting = new("cross"); r.PortfolioMargin = new(false) }, "10"},
-		{"portfolio cross", func(r *PositionRow) { r.MarginSetting = new("cross") }, ""},
+		{"portfolio cross", func(r *PositionRow) { r.MarginSetting = new("cross") }, "10"},
+		{"portfolio cross without leverage", func(r *PositionRow) {
+			r.MarginSetting = new("cross")
+			r.Leverage = nil
+		}, ""},
+		{"portfolio cross zero leverage", func(r *PositionRow) {
+			r.MarginSetting = new("cross")
+			r.Leverage = new("0")
+		}, ""},
 		{"invalid cross source", func(r *PositionRow) {
 			r.MarginSetting = new("cross")
 			r.PortfolioMargin = new(false)
@@ -291,10 +319,11 @@ func TestDisplayLeverageUsesRetainedAmountsWithoutDoubleRounding(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			row := base
 			tc.change(&row)
+			source := stringValue(row.Leverage)
 			if got := stringValue(displayPositionLeverage(&row)); got != tc.want {
 				t.Fatalf("display leverage %q, want %q", got, tc.want)
 			}
-			if stringValue(row.Leverage) != stringValue(base.Leverage) && tc.name != "invalid cross source" {
+			if stringValue(row.Leverage) != source {
 				t.Fatal("display calculation changed the source leverage")
 			}
 		})

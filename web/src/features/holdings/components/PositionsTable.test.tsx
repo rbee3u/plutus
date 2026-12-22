@@ -26,6 +26,8 @@ const position: PositionRow = {
   accountId: "account",
   accountName: "Trading",
   accountType: "trading",
+  accountStructure: "okx_unified",
+  accountMarginMode: "okx_mcm",
   identityId: "identity",
   identityName: "Owner",
   platform: "okx",
@@ -317,32 +319,135 @@ describe("Liquidation price", () => {
 });
 
 describe("Margin mode and leverage", () => {
-  it("uses the supplied display multiplier independently of the source leverage", () => {
-    expect(positionMarginDescription(position)).toBe("3x cross");
+  it("combines the displayed multiplier, position setting, and account token", () => {
+    expect(positionMarginDescription(position)).toBe("3x cross · MCM");
     expect(
       positionMarginDescription({
         ...position,
         marginSetting: "isolated",
         portfolioMargin: true,
+        accountMarginMode: "okx_pm",
         reportedLeverage: "10",
         displayLeverage: "1.884999999999999999999999999999999",
       }),
-    ).toBe("1.88x isolated");
+    ).toBe("1.88x isolated · PM");
     expect(
       positionMarginDescription({ ...position, marginSetting: "isolated", displayLeverage: "0" }),
-    ).toBe("0x isolated");
+    ).toBe("0x isolated · MCM");
   });
-  it("preserves known modes when the multiplier is unavailable", () => {
+  it("shows the account token for each supported regime", () => {
+    expect(
+      positionMarginDescription({
+        ...position,
+        platform: "binance",
+        accountType: "um_futures",
+        accountStructure: "binance_classic",
+        accountMarginMode: null,
+        displayLeverage: "5",
+      }),
+    ).toBe("5x cross · Classic");
+    expect(
+      positionMarginDescription({
+        ...position,
+        platform: "binance",
+        accountType: "portfolio_margin",
+        accountStructure: "binance_pm",
+        accountMarginMode: null,
+        displayLeverage: "5",
+        reportedLeverage: "5",
+      }),
+    ).toBe("5x cross · PM");
+    expect(
+      positionMarginDescription({
+        ...position,
+        accountMarginMode: "okx_futures",
+        displayLeverage: "3",
+      }),
+    ).toBe("3x cross · Futures");
+    expect(
+      positionMarginDescription({
+        ...position,
+        accountMarginMode: "okx_pm",
+        displayLeverage: null,
+      }),
+    ).toBe("cross · PM");
+    expect(
+      positionMarginDescription({
+        ...position,
+        platform: "bybit",
+        accountType: "unified",
+        accountStructure: "bybit_uta_2_0",
+        accountMarginMode: "bybit_cross",
+        displayLeverage: "3",
+      }),
+    ).toBe("3x cross · MCM");
+    expect(
+      positionMarginDescription({
+        ...position,
+        platform: "bybit",
+        accountType: "unified",
+        accountStructure: "bybit_uta_2_0",
+        accountMarginMode: "bybit_isolated",
+        marginSetting: "isolated",
+        displayLeverage: null,
+      }),
+    ).toBe("isolated · ISO");
+    expect(
+      positionMarginDescription({
+        ...position,
+        platform: "kraken",
+        accountType: "main",
+        accountStructure: "kraken_unified",
+        accountMarginMode: null,
+        displayLeverage: null,
+      }),
+    ).toBe("cross · Unified");
+    expect(
+      positionMarginDescription({
+        ...position,
+        platform: "kraken",
+        accountType: "multi_m",
+        accountStructure: "kraken_separate",
+        accountMarginMode: null,
+        marginSetting: "isolated",
+        displayLeverage: "1.5",
+      }),
+    ).toBe("1.5x isolated · Classic");
+  });
+  it("omits only the unknown part of the disclosure", () => {
     expect(
       positionMarginDescription({ ...position, marginSetting: "isolated", displayLeverage: null }),
-    ).toBe("isolated");
-    expect(positionMarginDescription({ ...position, displayLeverage: null })).toBe("cross");
-    expect(positionMarginDescription({ ...position, portfolioMargin: true })).toBe(
-      "portfolio margin",
-    );
-    expect(positionMarginDescription({ ...position, marginSetting: null })).toBe(
-      "margin mode unavailable",
-    );
+    ).toBe("isolated · MCM");
+    expect(
+      positionMarginDescription({ ...position, displayLeverage: null, reportedLeverage: "10" }),
+    ).toBe("cross · MCM");
+    expect(
+      positionMarginDescription({
+        ...position,
+        platform: "bybit",
+        accountType: "unified",
+        accountStructure: "bybit_uta_2_0",
+        accountMarginMode: "bybit_pm",
+        marginSetting: null,
+        displayLeverage: null,
+      }),
+    ).toBe("PM");
+    expect(
+      positionMarginDescription({
+        ...position,
+        accountStructure: "unknown_structure",
+        accountMarginMode: null,
+        displayLeverage: null,
+      }),
+    ).toBe("cross");
+    expect(
+      positionMarginDescription({
+        ...position,
+        accountStructure: "unknown_structure",
+        accountMarginMode: null,
+        marginSetting: null,
+      }),
+    ).toBe("margin mode unavailable");
   });
 });
 

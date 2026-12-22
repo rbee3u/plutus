@@ -3716,6 +3716,8 @@ components:
           accountId,
           accountName,
           accountType,
+          accountStructure,
+          accountMarginMode,
           identityId,
           identityName,
           platform,
@@ -3788,7 +3790,7 @@ components:
         displayLeverage:
           type: [string, "null"]
           pattern: '^[0-9]+(\.[0-9]{1,200})?$'
-          description: Display-only multiplier retaining up to 200 fractional digits to avoid double rounding at display midpoints. Source financial values remain unchanged. Cross uses positive reported leverage; isolated uses absolute USD notional divided by allocated margin in USD. Portfolio margin has no multiplier except actual isolated positions. Missing inputs return null.
+          description: Display-only multiplier retaining up to 200 fractional digits to avoid double rounding at display midpoints. Source financial values remain unchanged. Cross uses positive reported leverage, including portfolio margin when the platform reports it; isolated uses absolute USD notional divided by allocated margin in USD. Missing inputs return null.
         marginUnavailableCode:
           type: [string, "null"]
           enum:
@@ -3816,6 +3818,12 @@ components:
           type: string
         accountType:
           type: string
+        accountStructure:
+          description: The account structure that owns the account, such as binance_pm or kraken_unified.
+          type: string
+        accountMarginMode:
+          description: The account margin mode observed for the report's account; null when the structure has none or the historical report did not record one.
+          type: [string, "null"]
         identityId:
           $ref: "#/components/schemas/UUID"
         identityName:
