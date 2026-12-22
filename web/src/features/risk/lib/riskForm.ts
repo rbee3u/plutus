@@ -1,3 +1,5 @@
+import { parseDecimal } from "@/shared/lib/amount";
+
 export type RiskField =
   | "leverageMedium"
   | "leverageHigh"
@@ -15,14 +17,14 @@ export type RiskField =
 export type RiskFieldErrors = Partial<Record<RiskField, string>>;
 
 export const LEVERAGE_MESSAGE = "Enter 0.1 to 100 with up to 2 decimals.";
-export const RATE_MESSAGE = "Enter 0.0001 to 10 with up to 4 decimals.";
+export const RATE_MESSAGE = "Enter 0.01 to 1000 with up to 2 decimals.";
 export const ORDER_MESSAGE = "Must be below the high threshold.";
 export const INVERTED_ORDER_MESSAGE = "Must be above the high threshold.";
 export const CHAT_ID_MESSAGE = "Enter a numeric chat ID or an @username.";
 export const TOKEN_MESSAGE = "Enter the Telegram bot token from BotFather in the form id:secret.";
 
 const LEVERAGE_PATTERN = /^\d+(?:\.\d{1,2})?$/;
-const RATE_PATTERN = /^\d+(?:\.\d{1,4})?$/;
+const RATE_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 const NUMERIC_CHAT_ID = /^-?\d{1,20}$/;
 const USERNAME_CHAT_ID = /^@[A-Za-z][A-Za-z0-9_]{4,31}$/;
 const TOKEN_PATTERN = /^\d+:[A-Za-z0-9_-]+$/;
@@ -35,12 +37,24 @@ export function leverageThresholdError(value: string): string | null {
   return parsed >= 0.1 && parsed <= 100 ? null : LEVERAGE_MESSAGE;
 }
 
-/** MMR, liquidation distance, and loan LTV accept 0.0001 to 10 with at most four decimals. */
+/** MMR, liquidation distance, and loan LTV accept 0.01 to 1000 percent with at most two decimals. */
 export function rateThresholdError(value: string): string | null {
   const trimmed = value.trim();
   if (!RATE_PATTERN.test(trimmed)) return RATE_MESSAGE;
   const parsed = Number(trimmed);
-  return parsed >= 0.0001 && parsed <= 10 ? null : RATE_MESSAGE;
+  return parsed >= 0.01 && parsed <= 1000 ? null : RATE_MESSAGE;
+}
+
+/** The API stores MMR, distance, and LTV as fractions; the editor shows percentages. */
+export function ratioToPercent(value: string): string {
+  const parsed = parseDecimal(value);
+  return parsed ? parsed.times(100).toFixed() : value;
+}
+
+/** The editor shows percentages; the API stores fractions. */
+export function percentToRatio(value: string): string {
+  const parsed = parseDecimal(value);
+  return parsed ? parsed.dividedBy(100).toFixed() : value;
 }
 
 /** The medium threshold must stay strictly below the high threshold. */

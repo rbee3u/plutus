@@ -189,31 +189,39 @@ test("Risk config loads and saves thresholds and channels independently", async 
   );
   const thresholdsTab = page.getByRole("tab", { name: /Portfolio thresholds/ });
   await expect(thresholdsTab).toHaveAttribute("aria-selected", "true");
-  await expect(
-    page.getByText(
-      "Thresholds are per portfolio; alert channels are per user. Each saves separately; changes apply on next Overview read or alert.",
-    ),
-  ).toBeVisible();
-  await expect(
-    page.getByText("These thresholds apply only to Risk check.", { exact: true }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "About portfolio thresholds" }).click();
+  await expect(page.getByRole("tooltip")).toContainText(
+    "Thresholds are per portfolio. These thresholds apply only to Risk check. Changes apply on next Overview read or alert.",
+  );
+  await page.keyboard.press("Escape");
   await expect(page.getByLabel("Real leverage medium threshold")).toHaveValue("2");
   await expect(page.getByLabel("Real leverage high threshold")).toHaveValue("3");
-  await expect(page.getByLabel("Maintenance margin ratio medium threshold")).toHaveValue("0.025");
-  await expect(page.getByLabel("Maintenance margin ratio high threshold")).toHaveValue("0.1");
-  await expect(page.getByLabel("Liquidation distance medium threshold")).toHaveValue("0.5");
-  await expect(page.getByLabel("Liquidation distance high threshold")).toHaveValue("0.2");
-  await expect(page.getByLabel("Loan LTV medium threshold")).toHaveValue("0.7");
-  await expect(page.getByLabel("Loan LTV high threshold")).toHaveValue("0.8");
-  await expect(page.getByText("At or below", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Maintenance margin ratio medium threshold")).toHaveValue("2.5");
+  await expect(page.getByLabel("Maintenance margin ratio high threshold")).toHaveValue("10");
+  await expect(page.getByLabel("Liquidation distance medium threshold")).toHaveValue("50");
+  await expect(page.getByLabel("Liquidation distance high threshold")).toHaveValue("20");
+  await expect(page.getByLabel("Loan LTV medium threshold")).toHaveValue("70");
+  await expect(page.getByLabel("Loan LTV high threshold")).toHaveValue("80");
+  await expect(page.getByText("at or below", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("No metric reaches a threshold. No alert.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Sends a WARNING to the warning channel\./)).toBeVisible();
+  await expect(page.getByText(/Sends a CRITICAL to the critical channel\./)).toBeVisible();
+  await expect(page.getByText("What is rated", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText("Negative adjusted equity is HIGH immediately.", { exact: false }),
+  ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save thresholds", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save channels", exact: true })).toHaveCount(0);
 
   await page.getByLabel("Real leverage high threshold").fill("3.5");
   await page.getByRole("tab", { name: /User alert channels/ }).click();
-  await expect(
-    page.getByText("These alert channels apply to every portfolio you own.", { exact: true }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: "About user alert channels" }).click();
+  await expect(page.getByRole("tooltip")).toContainText(
+    "Alert channels are per user. These alert channels apply to every portfolio you own. Changes apply on next Overview read or alert.",
+  );
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Save channels", exact: true })).toBeVisible();
   await expect(thresholdsTab).toHaveAttribute(
     "aria-label",
@@ -241,7 +249,9 @@ test("Risk config loads and saves thresholds and channels independently", async 
   await expect(channelRegion(page, "Critical channel")).toBeVisible();
   await expect(page.getByText("Configured")).toHaveCount(2);
 
-  await channelRegion(page, "Critical channel").getByLabel("Chat ID").fill("-1001234567890");
+  await channelRegion(page, "Critical channel")
+    .getByLabel("Chat ID", { exact: true })
+    .fill("-1001234567890");
   await page.getByRole("button", { name: "Save channels", exact: true }).click();
   await expect.poll(() => state.channelWrites.length).toBe(1);
   expect(state.channelWrites[0]?.version).toBe("3");
@@ -273,8 +283,8 @@ test("Invalid thresholds and invalid channels block their own saves", async ({ p
   // Liquidation distance is the inverted pair: its medium threshold must be
   // above the high threshold.
   await page.getByLabel("Real leverage high threshold").fill("4");
-  await page.getByLabel("Liquidation distance medium threshold").fill("0.2");
-  await page.getByLabel("Liquidation distance high threshold").fill("0.5");
+  await page.getByLabel("Liquidation distance medium threshold").fill("20");
+  await page.getByLabel("Liquidation distance high threshold").fill("50");
   await page.getByRole("button", { name: "Save thresholds", exact: true }).click();
   await expect(thresholdsPanel.getByText("Must be above the high threshold.")).toBeVisible();
   await expect(page.getByLabel("Liquidation distance medium threshold")).toBeFocused();
@@ -291,7 +301,7 @@ test("Invalid thresholds and invalid channels block their own saves", async ({ p
   await expect(warning.getByLabel("Warning channel bot token", { exact: true })).toBeFocused();
   expect(state.channelWrites).toHaveLength(0);
 
-  await warning.getByLabel("Chat ID").fill("@plutus_warn");
+  await warning.getByLabel("Chat ID", { exact: true }).fill("@plutus_warn");
   await warning.getByLabel("Warning channel bot token", { exact: true }).fill("123456:new-token");
   await page.getByRole("button", { name: "Save channels", exact: true }).click();
   await expect.poll(() => state.channelWrites.length).toBe(1);
@@ -301,7 +311,7 @@ test("Invalid thresholds and invalid channels block their own saves", async ({ p
 
   await page.getByRole("tab", { name: /Portfolio thresholds/ }).click();
   await expect(page.getByLabel("Real leverage medium threshold")).toHaveValue("3");
-  await expect(page.getByLabel("Liquidation distance medium threshold")).toHaveValue("0.2");
+  await expect(page.getByLabel("Liquidation distance medium threshold")).toHaveValue("20");
 });
 
 test("Each channel tests its stored token and a typed replacement", async ({ page }) => {
@@ -357,6 +367,40 @@ test("Each channel tests its stored token and a typed replacement", async ({ pag
   await expect(page.getByText("Bad Request: chat not found")).toBeVisible();
 });
 
+test("Risk config exposes channel and field help", async ({ page }) => {
+  await fixture(page, {
+    channels: channels({
+      channels: {
+        warning: channelConfig({
+          enabled: true,
+          chatId: "@plutus_warn",
+          tokenConfigured: true,
+          tokenSetAt: "2026-10-01T00:00:00Z",
+        }),
+        critical: channelConfig(),
+      },
+    }),
+  });
+  await page.goto(`/p/${portfolioId}/risk/config?tab=channels`);
+
+  await page.getByRole("button", { name: "Warning channel", exact: true }).click();
+  await expect(page.getByRole("tooltip")).toContainText(
+    "Delivers accounts at MEDIUM risk. One message per portfolio per cycle.",
+  );
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "About bot token", exact: true }).first().click();
+  await expect(page.getByRole("tooltip")).toContainText(
+    "Enter the BotFather token as id:secret. It is stored sealed and never returned by the API.",
+  );
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "About chat ID", exact: true }).first().click();
+  await expect(page.getByRole("tooltip")).toContainText(
+    "Numeric group or channel ID, or @username for a public channel.",
+  );
+});
+
 test("A threshold conflict reloads only the threshold form", async ({ page }) => {
   const state = await fixture(page, {
     thresholds: thresholds({ version: 3 }),
@@ -386,7 +430,7 @@ test("A threshold conflict reloads only the threshold form", async ({ page }) =>
 
   await page.getByRole("tab", { name: "User alert channels", exact: true }).click();
   const warning = channelRegion(page, "Warning channel");
-  await warning.getByLabel("Chat ID").fill("@unsaved");
+  await warning.getByLabel("Chat ID", { exact: true }).fill("@unsaved");
   await page.getByRole("tab", { name: /Portfolio thresholds/ }).click();
 
   state.thresholdsConflict = false;
@@ -395,9 +439,9 @@ test("A threshold conflict reloads only the threshold form", async ({ page }) =>
   await expect(page.getByLabel("Real leverage high threshold")).toHaveValue("3");
 
   await page.getByRole("tab", { name: /User alert channels/ }).click();
-  await expect(channelRegion(page, "Warning channel").getByLabel("Chat ID")).toHaveValue(
-    "@unsaved",
-  );
+  await expect(
+    channelRegion(page, "Warning channel").getByLabel("Chat ID", { exact: true }),
+  ).toHaveValue("@unsaved");
 });
 
 test("A channel conflict reloads only the channel form", async ({ page }) => {
@@ -407,7 +451,9 @@ test("A channel conflict reloads only the channel form", async ({ page }) => {
   });
   await page.goto(`/p/${portfolioId}/risk/config?tab=channels`);
 
-  await channelRegion(page, "Warning channel").getByLabel("Chat ID").fill("@unsaved");
+  await channelRegion(page, "Warning channel")
+    .getByLabel("Chat ID", { exact: true })
+    .fill("@unsaved");
   state.channelsConflict = true;
   await page.getByRole("button", { name: "Save channels", exact: true }).click();
   await expect(
@@ -416,14 +462,16 @@ test("A channel conflict reloads only the channel form", async ({ page }) => {
     ),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Save channels", exact: true })).toBeDisabled();
-  await expect(channelRegion(page, "Warning channel").getByLabel("Chat ID")).toHaveValue(
-    "@unsaved",
-  );
+  await expect(
+    channelRegion(page, "Warning channel").getByLabel("Chat ID", { exact: true }),
+  ).toHaveValue("@unsaved");
 
   state.channelsConflict = false;
   await page.getByRole("button", { name: "Reload", exact: true }).click();
   await expect(page.getByRole("button", { name: "Save channels", exact: true })).toBeEnabled();
-  await expect(channelRegion(page, "Warning channel").getByLabel("Chat ID")).toHaveValue("");
+  await expect(
+    channelRegion(page, "Warning channel").getByLabel("Chat ID", { exact: true }),
+  ).toHaveValue("");
 });
 
 test("A token save without the master key focuses the token field", async ({ page }) => {
@@ -433,7 +481,7 @@ test("A token save without the master key focuses the token field", async ({ pag
 
   const critical = channelRegion(page, "Critical channel");
   await critical.getByText("Send HIGH risk alerts to Telegram").click();
-  await critical.getByLabel("Chat ID").fill("@plutus_critical");
+  await critical.getByLabel("Chat ID", { exact: true }).fill("@plutus_critical");
   await critical
     .getByLabel("Critical channel bot token", { exact: true })
     .fill("123456:new-secret");
@@ -454,12 +502,12 @@ test("Both submitted tokens stay editable when the master key is missing", async
   const warning = channelRegion(page, "Warning channel");
   const critical = channelRegion(page, "Critical channel");
   await warning.getByText("Send MEDIUM risk alerts to Telegram").click();
-  await warning.getByLabel("Chat ID").fill("@plutus_warn");
+  await warning.getByLabel("Chat ID", { exact: true }).fill("@plutus_warn");
   await warning
     .getByLabel("Warning channel bot token", { exact: true })
     .fill("123456:warning-secret");
   await critical.getByText("Send HIGH risk alerts to Telegram").click();
-  await critical.getByLabel("Chat ID").fill("@plutus_critical");
+  await critical.getByLabel("Chat ID", { exact: true }).fill("@plutus_critical");
   await critical
     .getByLabel("Critical channel bot token", { exact: true })
     .fill("654321:critical-secret");

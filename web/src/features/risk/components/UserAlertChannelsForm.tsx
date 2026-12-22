@@ -17,6 +17,7 @@ import { useAuthenticatedWrite } from "@/shared/lib/useAuthenticatedWrite";
 import { ActionButton } from "@/shared/ui/ActionButton";
 import { Badge } from "@/shared/ui/Badge";
 import { TextInput, Toggle } from "@/shared/ui/FormControls";
+import { HoverDetails } from "@/shared/ui/HoverDetails";
 import { PasswordInput } from "@/shared/ui/PasswordInput";
 import { Check, Lock } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
@@ -39,6 +40,9 @@ type ChannelForm = {
 const CONFLICT = "These alert channels changed elsewhere. Reload the latest values before saving.";
 const SAVED_JUST_NOW = "Saved just now";
 const SAVED = "Saved";
+const TOKEN_HINT =
+  "Enter the BotFather token as id:secret. It is stored sealed and never returned by the API.";
+const CHAT_HINT = "Numeric group or channel ID, or @username for a public channel.";
 
 const FIELD_ORDER: readonly RiskField[] = [
   "warningToken",
@@ -169,6 +173,12 @@ export function UserAlertChannelsForm({
 
   function channelLabel(channel: ChannelKey): string {
     return channel === "warning" ? "warning channel" : "critical channel";
+  }
+
+  function channelDescription(channel: ChannelKey): string {
+    return channel === "warning"
+      ? "Delivers accounts at MEDIUM risk. One message per portfolio per cycle."
+      : "Delivers accounts at HIGH risk. One message per portfolio per cycle.";
   }
 
   function channelErrors(channel: ChannelKey): RiskFieldErrors {
@@ -406,21 +416,22 @@ export function UserAlertChannelsForm({
     const chatDescribedBy = `${chatHintId}${fieldErrors[chatField] ? ` ${chatErrorId}` : ""}`;
     const warningChannel = channel === "warning";
     return (
-      <section className={styles.card} aria-labelledby={`${baseId}-title`}>
+      <section className={styles.channel} aria-labelledby={`${baseId}-title`}>
         <div className={styles.channelHead}>
           <div className={styles.channelTitle}>
             <Badge tone={warningChannel ? "warn" : "bad"}>
               {warningChannel ? "WARNING" : "CRITICAL"}
             </Badge>
             <h2 id={`${baseId}-title`}>
-              {warningChannel ? "Warning channel" : "Critical channel"}
+              <HoverDetails
+                name={warningChannel ? "Warning channel" : "Critical channel"}
+                panelClassName={styles.helpPanel}
+                label={warningChannel ? "Warning channel" : "Critical channel"}
+              >
+                <p className={styles.helpText}>{channelDescription(channel)}</p>
+              </HoverDetails>
             </h2>
           </div>
-          <p className={styles.cardSub}>
-            {warningChannel
-              ? "Delivers accounts at MEDIUM risk. One message per portfolio per cycle."
-              : "Delivers accounts at HIGH risk. One message per portfolio per cycle."}
-          </p>
         </div>
 
         <div className={styles.toggleRow}>
@@ -438,132 +449,152 @@ export function UserAlertChannelsForm({
               ? "Send MEDIUM risk alerts to Telegram"
               : "Send HIGH risk alerts to Telegram"}
           </Toggle>
-          <p className={styles.hint}>Repeats every cycle while the level holds.</p>
         </div>
 
-        <div className={shared.field}>
-          <span>Bot token</span>
-          {configured && !form.tokenEditing ? (
-            <>
-              <div className={styles.secretRow}>
-                <span className={styles.secretIcon} aria-hidden="true">
-                  <Lock size={iconSize.sm} />
-                </span>
-                <span className={styles.secretText}>
-                  <span className={styles.secretTitle}>Configured</span>
-                  <span className={styles.secretMeta}>
-                    Sealed with the master key · updated{" "}
-                    {formatRelativeTime(
-                      warningChannel
-                        ? baseline.channels.warning.tokenSetAt
-                        : baseline.channels.critical.tokenSetAt,
-                    )}
+        <div className={styles.fieldRow}>
+          <div className={styles.fieldLabel}>
+            <HoverDetails
+              name="About bot token"
+              panelClassName={styles.helpPanel}
+              label={<span>Bot token</span>}
+            >
+              <p className={styles.helpText}>{TOKEN_HINT}</p>
+            </HoverDetails>
+          </div>
+          <div className={styles.fieldBody}>
+            {configured && !form.tokenEditing ? (
+              <>
+                <div className={styles.secretRow}>
+                  <span className={styles.secretIcon} aria-hidden="true">
+                    <Lock size={iconSize.sm} />
                   </span>
-                </span>
-                <ActionButton
-                  type="button"
-                  tone="secondary"
-                  disabled={busy}
-                  onClick={() => startReplace(channel)}
-                >
-                  Replace
-                </ActionButton>
-              </div>
-              {form.stagedToken ? (
-                <p className={styles.hint}>
-                  A replacement token is ready; save the form to store it.
-                </p>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <PasswordInput
-                id={`${baseId}-token`}
-                ref={warningChannel ? warningTokenRef : criticalTokenRef}
-                fieldName={`${channelLabel(channel)} bot token`}
-                aria-label={
-                  warningChannel ? "Warning channel bot token" : "Critical channel bot token"
-                }
-                autoComplete="off"
-                value={form.tokenInput}
-                disabled={busy}
-                aria-invalid={Boolean(fieldErrors[field])}
-                aria-describedby={tokenDescribedBy}
-                onChange={(event) => {
-                  updateChannel(channel, { tokenInput: event.target.value });
-                  clearFieldError(field);
-                  edited();
-                }}
-                onBlur={() =>
-                  setFieldErrors((current) => ({
-                    ...current,
-                    [field]: tokenError(form.tokenInput, form.enabled && !configured) ?? undefined,
-                  }))
-                }
-              />
-              {configured ? (
-                <div className={shared.actions}>
+                  <span className={styles.secretText}>
+                    <span className={styles.secretTitle}>Configured</span>
+                    <span className={styles.secretMeta}>
+                      Sealed with the master key · updated{" "}
+                      {formatRelativeTime(
+                        warningChannel
+                          ? baseline.channels.warning.tokenSetAt
+                          : baseline.channels.critical.tokenSetAt,
+                      )}
+                    </span>
+                  </span>
                   <ActionButton
                     type="button"
                     tone="secondary"
                     disabled={busy}
-                    onClick={() => stageToken(channel)}
+                    onClick={() => startReplace(channel)}
                   >
-                    Use token
-                  </ActionButton>
-                  <ActionButton
-                    type="button"
-                    tone="ghost"
-                    disabled={busy}
-                    onClick={() => cancelReplace(channel)}
-                  >
-                    Cancel
+                    Replace
                   </ActionButton>
                 </div>
-              ) : null}
-            </>
-          )}
-          <p id={tokenHintId} className={styles.hint}>
-            Enter the BotFather token as id:secret. It is stored sealed and never returned by the
-            API.
-          </p>
-          {fieldErrors[field] ? (
-            <p id={tokenErrorId} className={styles.fieldError} role="alert">
-              {fieldErrors[field]}
-            </p>
-          ) : null}
+                {form.stagedToken ? (
+                  <p className={styles.hint}>
+                    A replacement token is ready; save the form to store it.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <PasswordInput
+                  id={`${baseId}-token`}
+                  ref={warningChannel ? warningTokenRef : criticalTokenRef}
+                  fieldName={`${channelLabel(channel)} bot token`}
+                  aria-label={
+                    warningChannel ? "Warning channel bot token" : "Critical channel bot token"
+                  }
+                  autoComplete="off"
+                  value={form.tokenInput}
+                  disabled={busy}
+                  aria-invalid={Boolean(fieldErrors[field])}
+                  aria-describedby={tokenDescribedBy}
+                  onChange={(event) => {
+                    updateChannel(channel, { tokenInput: event.target.value });
+                    clearFieldError(field);
+                    edited();
+                  }}
+                  onBlur={() =>
+                    setFieldErrors((current) => ({
+                      ...current,
+                      [field]:
+                        tokenError(form.tokenInput, form.enabled && !configured) ?? undefined,
+                    }))
+                  }
+                />
+                {configured ? (
+                  <div className={shared.actions}>
+                    <ActionButton
+                      type="button"
+                      tone="secondary"
+                      disabled={busy}
+                      onClick={() => stageToken(channel)}
+                    >
+                      Use token
+                    </ActionButton>
+                    <ActionButton
+                      type="button"
+                      tone="ghost"
+                      disabled={busy}
+                      onClick={() => cancelReplace(channel)}
+                    >
+                      Cancel
+                    </ActionButton>
+                  </div>
+                ) : null}
+              </>
+            )}
+            <span id={tokenHintId} className={shared.srOnly}>
+              {TOKEN_HINT}
+            </span>
+            {fieldErrors[field] ? (
+              <p id={tokenErrorId} className={styles.fieldError} role="alert">
+                {fieldErrors[field]}
+              </p>
+            ) : null}
+          </div>
         </div>
 
-        <div className={shared.field}>
-          <label htmlFor={`${baseId}-chat`}>Chat ID</label>
-          <TextInput
-            id={`${baseId}-chat`}
-            ref={warningChannel ? warningChatRef : criticalChatRef}
-            value={form.chatId}
-            disabled={busy}
-            autoComplete="off"
-            aria-invalid={Boolean(fieldErrors[chatField])}
-            aria-describedby={chatDescribedBy}
-            onChange={(event) => {
-              updateChannel(channel, { chatId: event.target.value });
-              clearFieldError(chatField);
-              edited();
-            }}
-            onBlur={() =>
-              setFieldErrors((current) => ({
-                ...current,
-                [chatField]: chatIdError(form.chatId, form.enabled) ?? undefined,
-              }))
-            }
-          />
-          <p id={chatHintId} className={styles.hint}>
-            Numeric group or channel ID, or @username for a public channel.
-          </p>
-          {fieldErrors[chatField] ? (
-            <p id={chatErrorId} className={styles.fieldError} role="alert">
-              {fieldErrors[chatField]}
-            </p>
-          ) : null}
+        <div className={styles.fieldRow}>
+          <div className={styles.fieldLabel}>
+            <HoverDetails
+              name="About chat ID"
+              panelClassName={styles.helpPanel}
+              label={<span>Chat ID</span>}
+            >
+              <p className={styles.helpText}>{CHAT_HINT}</p>
+            </HoverDetails>
+          </div>
+          <div className={styles.fieldBody}>
+            <TextInput
+              id={`${baseId}-chat`}
+              ref={warningChannel ? warningChatRef : criticalChatRef}
+              value={form.chatId}
+              disabled={busy}
+              autoComplete="off"
+              aria-label="Chat ID"
+              aria-invalid={Boolean(fieldErrors[chatField])}
+              aria-describedby={chatDescribedBy}
+              onChange={(event) => {
+                updateChannel(channel, { chatId: event.target.value });
+                clearFieldError(chatField);
+                edited();
+              }}
+              onBlur={() =>
+                setFieldErrors((current) => ({
+                  ...current,
+                  [chatField]: chatIdError(form.chatId, form.enabled) ?? undefined,
+                }))
+              }
+            />
+            <span id={chatHintId} className={shared.srOnly}>
+              {CHAT_HINT}
+            </span>
+            {fieldErrors[chatField] ? (
+              <p id={chatErrorId} className={styles.fieldError} role="alert">
+                {fieldErrors[chatField]}
+              </p>
+            ) : null}
+          </div>
         </div>
 
         <div className={styles.testRow}>
@@ -592,9 +623,11 @@ export function UserAlertChannelsForm({
   }
 
   return (
-    <form className={shared.form} onSubmit={(event) => void onSubmit(event)} noValidate>
-      <p className={shared.notice}>These alert channels apply to every portfolio you own.</p>
-
+    <form
+      className={`${shared.form} ${styles.configForm}`}
+      onSubmit={(event) => void onSubmit(event)}
+      noValidate
+    >
       {renderChannel("warning")}
       {renderChannel("critical")}
 

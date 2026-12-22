@@ -7,8 +7,10 @@ import {
   leverageThresholdError,
   LEVERAGE_MESSAGE,
   ORDER_MESSAGE,
+  percentToRatio,
   RATE_MESSAGE,
   rateThresholdError,
+  ratioToPercent,
   thresholdOrderError,
   tokenError,
   TOKEN_MESSAGE,
@@ -25,16 +27,39 @@ describe("leverage threshold validation", () => {
 });
 
 describe("rate threshold validation", () => {
-  it.each(["0.0001", "0.025", "0.1", "10", "9.9999", "0.5", "0.7"])("accepts %s", (value) => {
+  it.each(["0.01", "2.5", "10", "1000", "1000.00", "9.99", "50", "70"])("accepts %s", (value) => {
     expect(rateThresholdError(value)).toBeNull();
   });
 
-  it.each(["", "0", "0.00001", "10.0001", "0.02501", ".5", "-0.1", "abc"])(
+  it.each(["", "0", "0.009", "1000.01", "2.501", "0.001", "10000", ".5", "-0.1", "abc"])(
     "rejects %s",
     (value) => {
       expect(rateThresholdError(value)).toBe(RATE_MESSAGE);
     },
   );
+});
+
+describe("rate editor conversion", () => {
+  it("shows API fractions as percentages", () => {
+    expect(ratioToPercent("0.0001")).toBe("0.01");
+    expect(ratioToPercent("0.025")).toBe("2.5");
+    expect(ratioToPercent("0.1")).toBe("10");
+    expect(ratioToPercent("0.5")).toBe("50");
+    expect(ratioToPercent("10")).toBe("1000");
+  });
+
+  it("saves editor percentages as API fractions", () => {
+    expect(percentToRatio("0.01")).toBe("0.0001");
+    expect(percentToRatio("2.5")).toBe("0.025");
+    expect(percentToRatio("10")).toBe("0.1");
+    expect(percentToRatio("50")).toBe("0.5");
+    expect(percentToRatio("1000")).toBe("10");
+  });
+
+  it("leaves malformed values for validation to reject", () => {
+    expect(ratioToPercent("abc")).toBe("abc");
+    expect(percentToRatio("abc")).toBe("abc");
+  });
 });
 
 describe("threshold order", () => {

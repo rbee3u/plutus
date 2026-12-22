@@ -491,39 +491,48 @@ level.
 `Config` has two in-page tabs, `Portfolio thresholds` (default) and
 `User alert channels`, remembered as `?tab=channels`. Thresholds belong to the
 current portfolio; alert channels belong to the user and apply to every
-portfolio. The page states both scopes, and each tab loads and saves its own
-resource. Changing tabs keeps the unsaved draft in each tab; an inactive tab
-with unsaved edits shows a dot. Each tab has its own Save and version, and a
-version conflict blocks only that tab's Save and offers Reload without
-discarding the other tab's draft.
+portfolio. The help control beside the tabs states the active tab's scope, and
+each tab loads and saves its own resource. Changing tabs keeps the unsaved draft
+in each tab; an inactive tab with unsaved edits shows a dot. Each tab has its
+own Save and version, and a version conflict blocks only that tab's Save and
+offers Reload without discarding the other tab's draft.
 
 `Portfolio thresholds` is a matrix with one row per metric (`Real leverage`,
 `Maintenance margin ratio (MMR)`, `Liquidation distance`, `Loan LTV`) and two
-columns (`Medium threshold`, `High threshold`). Each row names its comparison
-direction (`At or above` or, for liquidation distance, `At or below`) because
-the table mixes both directions. Leverage accepts 0.1 to 100 with at most two
-decimals; MMR, distance, and LTV accept 0.0001 to 10 with at most four decimals
-and are entered as ratios (`0.025 = 2.5%`, `0.5 = 50%`, `0.7 = 70%`). Rising
-metrics keep the medium value strictly below the high value; liquidation
-distance keeps it strictly above. The level legend names the three levels and
-their channels without implying a direction, and the adjusted-equity rule sits
-below it. `What is rated` lists the covered scopes, the
-closest-reported-position distance rule, and the highest-reported-loan rule. The
-tab's card heading is `Portfolio thresholds`; its only scope explanation is
-`These thresholds apply only to <portfolio>.` The Save action is
-`Save thresholds`.
+columns (`Medium threshold`, `High threshold`). Each row places its comparison
+direction (`at or above` or, for liquidation distance, `at or below`) beside the
+metric name because the table mixes both directions. Leverage accepts 0.1 to 100
+with at most two decimals and uses an `x` suffix. MMR, distance, and LTV are
+entered as percentages with at most two decimals and a `%` suffix; the API still
+stores the equivalent fractions, and the editor converts in both directions.
+Rising metrics keep the medium value strictly below the high value; liquidation
+distance keeps it strictly above. The two value columns are 105px wide, about
+three quarters of their former 140px width, and fit `1000.00`. The table uses
+the page content width with 67px gaps between columns, so both headers stay on
+one line at the normal type size and keep clear space between them. Each metric
+name opens help for its formula and accepted range. The legend names all three
+levels and their channels. The adjusted-equity rule and the covered-scope list
+are not shown in Config; Overview still names accounts that cannot be rated. The
+Save action is `Save thresholds`.
 
-`User alert channels` states
-`These alert channels apply to every portfolio you own.` and shows one card per
-level: `Warning channel` (`WARNING`, `MEDIUM`) and `Critical channel`
-(`CRITICAL`, `HIGH`). Each has an enable switch, a bot token, a chat ID, and
-`Send test message`. A stored token renders as a `Configured` row with
-`Replace`; it is never echoed, and replacing it requires the full new token. A
-switch controls delivery only. Both channels may use the same token and chat ID.
-The test uses the form's current values, saves nothing, works while the channel
-is off, and reports the bot username, chat title, and message id. Validation
-errors appear beside their field, and the first invalid field receives focus.
-The Save action is `Save channels`.
+`User alert channels` shows two cardless sections: `Warning channel` (`WARNING`,
+`MEDIUM`) and `Critical channel` (`CRITICAL`, `HIGH`). Each heading opens help
+for the channel's delivery description; `Bot token` and `Chat ID` are help
+controls for their instructions. Each field places its label in a fixed left
+column and its content to the right. The token status and the chat ID input
+share one content width and right edge, and the labels are vertically centered
+in their rows. A stored token renders as a `Configured` row with `Replace`; it
+is never echoed, and replacing it requires the full new token. A switch controls
+delivery only. Both channels may use the same token and chat ID. The test uses
+the form's current values, saves nothing, works while the channel is off, and
+reports the bot username, chat title, and message id. Validation errors appear
+beside their field, and the first invalid field receives focus. The Save action
+is `Save channels`.
+
+Help panels share one 400px reading width on desktop and clamp to the viewport
+on narrow screens. Their text wraps at word boundaries without manually inserted
+line breaks, and their height follows the content. They open from pointer hover,
+keyboard focus, or activation so the same help works on touch.
 
 ## Holding tables
 

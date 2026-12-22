@@ -2,20 +2,20 @@ import { keys } from "@/api";
 import { PortfolioThresholdsForm } from "@/features/risk/components/PortfolioThresholdsForm";
 import { UserAlertChannelsForm } from "@/features/risk/components/UserAlertChannelsForm";
 import { useRiskChannels, useRiskThresholds } from "@/features/risk/hooks/useRiskConfig";
+import { iconSize } from "@/shared/icons/iconSizes";
 import { useSessionScope } from "@/shared/lib/session";
 import { usePortfolios } from "@/shared/lib/usePortfolios";
+import { HoverDetails } from "@/shared/ui/HoverDetails";
 import { QueryRecovery } from "@/shared/ui/QueryRecovery";
 import { SegmentedControl } from "@/shared/ui/SegmentedControl";
 import { useQueryClient } from "@tanstack/react-query";
+import { Info } from "lucide-react";
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import styles from "@/features/risk/styles.module.css";
 import shared from "@/shared/styles/page.module.css";
 
 type ConfigTab = "thresholds" | "channels";
-
-const LEAD =
-  "Thresholds are per portfolio; alert channels are per user. Each saves separately; changes apply on next Overview read or alert.";
 
 export function RiskConfigPage() {
   const { portfolioId = "" } = useParams();
@@ -38,25 +38,44 @@ export function RiskConfigPage() {
 
   return (
     <section className={styles.page}>
-      <p className={shared.lead}>{LEAD}</p>
-
-      <SegmentedControl<ConfigTab>
-        value={tab}
-        onChange={selectTab}
-        label="Risk configuration sections"
-        options={[
-          {
-            value: "thresholds",
-            label: "Portfolio thresholds",
-            dirty: tab !== "thresholds" && thresholdsDirty,
-          },
-          {
-            value: "channels",
-            label: "User alert channels",
-            dirty: tab !== "channels" && channelsDirty,
-          },
-        ]}
-      />
+      <div className={styles.tabRow}>
+        <SegmentedControl<ConfigTab>
+          value={tab}
+          onChange={selectTab}
+          label="Risk configuration sections"
+          options={[
+            {
+              value: "thresholds",
+              label: "Portfolio thresholds",
+              dirty: tab !== "thresholds" && thresholdsDirty,
+            },
+            {
+              value: "channels",
+              label: "User alert channels",
+              dirty: tab !== "channels" && channelsDirty,
+            },
+          ]}
+        />
+        <HoverDetails
+          name={tab === "thresholds" ? "About portfolio thresholds" : "About user alert channels"}
+          className={styles.helpTrigger}
+          panelClassName={styles.helpPanel}
+          label={<Info size={iconSize.sm} aria-hidden="true" />}
+        >
+          {tab === "thresholds" ? (
+            <p className={styles.helpText}>
+              Thresholds are per portfolio. These thresholds apply only to{" "}
+              <strong>{portfolioName ?? "this portfolio"}</strong>. Changes apply on next Overview
+              read or alert.
+            </p>
+          ) : (
+            <p className={styles.helpText}>
+              Alert channels are per user. These alert channels apply to every portfolio you own.
+              Changes apply on next Overview read or alert.
+            </p>
+          )}
+        </HoverDetails>
+      </div>
 
       <div role="tabpanel" aria-label="Portfolio thresholds" hidden={tab !== "thresholds"}>
         <QueryRecovery
@@ -66,7 +85,6 @@ export function RiskConfigPage() {
         {thresholdsQuery.data ? (
           <PortfolioThresholdsForm
             portfolioId={portfolioId}
-            portfolioName={portfolioName}
             initial={thresholdsQuery.data}
             onSaved={(next) => {
               queryClient.setQueryData(keys.riskThresholds(userId, portfolioId), next);

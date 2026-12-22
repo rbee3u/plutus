@@ -98,12 +98,14 @@ export function HoverDetails({
   children,
   name,
   className,
+  panelClassName,
   preferredPlacement = "above",
 }: {
   label: ReactNode;
   children: ReactNode;
   name: string;
   className?: string;
+  panelClassName?: string;
   preferredPlacement?: "above" | "below" | "right";
 }) {
   const id = useId();
@@ -264,7 +266,7 @@ export function HoverDetails({
               id={id}
               role="tooltip"
               data-placement={position.placement}
-              className={styles.panel}
+              className={`${styles.panel}${panelClassName ? ` ${panelClassName}` : ""}`}
               style={
                 {
                   left: position.left,
